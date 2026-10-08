@@ -10,20 +10,21 @@
     <link href="dist-widget/weather-widget.css?v=20260928-weather-desc-1" rel="stylesheet" />
     <link href="dist-window/window-manager-widget.css?v=20261004-taskbar-state-feedback-1" rel="stylesheet" />
     <link rel="stylesheet" href="assets/css/main.css?v=20261005-calendar-year-picker-1">
-    <link href="assets/css/context_menu.css?v=20261003-iconmenu-1" rel="stylesheet" />
+    <link href="assets/css/context_menu.css?v=20261007-power-menu-brand-icons-1" rel="stylesheet" />
     <link rel="stylesheet" href="assets/css/desktalk.css?v=20260818-presence-layout-5">
     <link rel="stylesheet" href="assets/css/disaster-alerts.css?v=20261006-alerts-3">
+    <link rel="stylesheet" href="assets/css/company-business-folder.css?v=20261009-company-folder-1">
     <link rel="stylesheet" href="dist-weather/weather-widget.css?v=20261005-weather-geometry-1">
     <!-- Markdown 解析 + 安全清洗 + 代码高亮（CDN） -->
     <link href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" rel="stylesheet"/>
     <!-- 引入预编译后的 WeatherTimeWidget 组件 -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <script src="assets/js/contextmenu-guard.js?v=20260726-3"></script>
-    <script src="assets/js/webwindows-message.js?v=20260927-cursor-manager-1"></script>
+    <script src="assets/js/webwindows-message.js?v=20261007-webwindows-logo-1"></script>
     <script src="assets/js/locale-region.js?v=20260819-language-source-1"></script>
     <script src="assets/js/cursor-theme-inline.js?v=1"></script>
     <script src="assets/js/cursor-themes.js?v=20260928-loading-pointer-2"></script>
-    <script defer src="assets/js/system-session.js?v=20261007-webwindows-dialog-1"></script>
+    <script defer src="assets/js/system-session.js?v=20261007-session-brand-icons-1"></script>
     <script defer src="assets/js/auth-session.js?v=20261005-auth-state-events-1"></script>
     <script defer src="assets/js/device-storage-provider.js?v=20260825-storage-2"></script>
     <script defer src="assets/js/device-api.js?v=20261005-native-brightness-1"></script>
@@ -58,68 +59,72 @@
 
         <div class="power-menu" id="power-menu" style="display:none" aria-label="WebWindows 会话与设备操作">
             <button class="power-item" type="button" data-device-operation="lock">
-                <span class="emoji">
-                    🔒
-                </span>
+                <svg class="emoji power-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+                    <circle cx="12" cy="15" r="1"></circle>
+                    <path d="M12 16v2"></path>
+                </svg>
                 <span>
                     锁定 WebWindows
                 </span>
             </button>
             <button class="power-item" type="button" data-device-operation="sleep">
-                <span class="emoji">
-                    🌙
-                </span>
+                <svg class="emoji power-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M20.4 14.1A8.5 8.5 0 0 1 9.9 3.6 8.7 8.7 0 1 0 20.4 14.1Z"></path>
+                </svg>
                 <span>
                     休眠 WebWindows 会话
                 </span>
             </button>
             <button class="power-item" type="button" data-device-operation="shutdown">
-                <span class="emoji">
-                    ⏻
-                </span>
+                <svg class="emoji power-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 2v10"></path>
+                    <path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path>
+                </svg>
                 <span>
                     关闭 WebWindows 会话
                 </span>
             </button>
             <button class="power-item" type="button" data-device-operation="restart">
-                <span class="emoji">
-                    🔄
-                </span>
+                <svg class="emoji power-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M20 7v5h-5"></path>
+                    <path d="M19 12a7 7 0 0 0-12-5L4 10"></path>
+                    <path d="M4 17v-5h5"></path>
+                    <path d="M5 12a7 7 0 0 0 12 5l3-3"></path>
+                </svg>
                 <span>
                     重新启动 WebWindows
                 </span>
             </button>
         </div>
-        <div class="icon" id="web" title="网站建设" onclick="window.openWindow('web', '网站建设', 'web.html', 'assets/icons/web.png')">
-            <img src="assets/icons/web.png" />
-            <label>
-                网站建设
-            </label>
+        <div class="icon" id="web" title="公司业务" aria-haspopup="dialog" aria-expanded="false" onclick="window.WebWindowsCompanyFolder?.toggle(event)">
+            <img src="assets/icons/folder.png" alt="" />
+            <label>公司业务</label>
         </div>
-        <div class="icon" id="cloud" title="云服务" onclick="window.openWindow('cloud', '云服务', 'cloud.html', 'assets/icons/cloud.png')">
-            <img src="assets/icons/cloud.png" />
-            <label>
-                云服务
-            </label>
-        </div>
-        <div class="icon" id="yunmishu" title="云秘书" onclick="window.openWindow('yunmishu_root', '云秘书', '', 'assets/icons/cloud_secretary.png')">
-            <img src="assets/icons/cloud_secretary.png" />
-            <label>
-                云秘书
-            </label>
-        </div>
-        <div class="icon" id="software" title="软件开发" onclick="window.openWindow('software', '软件开发', 'software.html', 'assets/icons/code.png')">
-            <img src="assets/icons/code.png" />
-            <label>
-                软件开发
-            </label>
-        </div>
-        <div class="icon" id="japan" title="对日外包" onclick="window.openWindow('japan', '对日外包', 'japan.html', 'assets/icons/japan.png')">
-            <img src="assets/icons/japan.png" />
-            <label>
-                对日外包
-            </label>
-        </div>
+        <section class="company-business-folder-panel" id="company-business-folder-panel" role="dialog" aria-label="公司业务" aria-hidden="true" hidden>
+            <header class="company-business-folder-header">
+                <strong>公司业务</strong>
+                <button type="button" class="company-business-folder-close" aria-label="关闭" onclick="window.WebWindowsCompanyFolder?.close()">×</button>
+            </header>
+            <div class="company-business-folder-apps">
+                <button type="button" class="company-business-app" onclick="window.openWindow('web', '网站建设', 'web.html', 'assets/icons/web.png');window.WebWindowsCompanyFolder?.close()">
+                    <img src="assets/icons/web.png" alt="" /><span>Web 开发</span>
+                </button>
+                <button type="button" class="company-business-app" onclick="window.openWindow('cloud', '云服务', 'cloud.html', 'assets/icons/cloud.png');window.WebWindowsCompanyFolder?.close()">
+                    <img src="assets/icons/cloud.png" alt="" /><span>云服务</span>
+                </button>
+                <button type="button" class="company-business-app" onclick="window.openWindow('yunmishu_root', '云秘书', '', 'assets/icons/cloud_secretary.png');window.WebWindowsCompanyFolder?.close()">
+                    <img src="assets/icons/cloud_secretary.png" alt="" /><span>云秘书</span>
+                </button>
+                <button type="button" class="company-business-app" onclick="window.openWindow('software', '软件开发', 'software.html', 'assets/icons/code.png');window.WebWindowsCompanyFolder?.close()">
+                    <img src="assets/icons/code.png" alt="" /><span>软件开发</span>
+                </button>
+                <button type="button" class="company-business-app" onclick="window.openWindow('japan', '对日外包', 'japan.html', 'assets/icons/japan.png');window.WebWindowsCompanyFolder?.close()">
+                    <img src="assets/icons/japan.png" alt="" /><span>对日外包</span>
+                </button>
+            </div>
+        </section>
         <div class="icon" id="news" title="新闻中心" data-function-id="com.aryansoft.webwindows.news" onclick="window.WebWindows.apps.launch('com.aryansoft.webwindows.news')">
             <img src="assets/icons/news.png" />
             <label>
@@ -663,5 +668,6 @@
     <script src="assets/js/tw.js?v=20261005-weather-widget-i18n-1"></script>
     <script src="assets/js/i18n-shell.js?v=20261005-workspaces-i18n-2"></script>
     <script src="assets/js/disaster-alerts.js?v=20261006-alerts-3"></script>
+<script src="assets/js/company-business-folder.js?v=20261009-company-folder-1"></script>
 </body>
 </html>

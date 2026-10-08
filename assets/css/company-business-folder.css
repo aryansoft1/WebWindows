@@ -1,0 +1,91 @@
+.company-business-folder-panel[hidden] {
+  display: none !important;
+}
+
+.company-business-folder-panel {
+  position: fixed;
+  z-index: 2500;
+  width: min(360px, calc(100vw - 32px));
+  padding: 12px;
+  color: #17243a;
+  background: rgba(245, 250, 255, .96);
+  border: 1px solid rgba(255, 255, 255, .78);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(0, 19, 48, .3);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.company-business-folder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 0 2px 8px 6px;
+  border-bottom: 1px solid rgba(28, 65, 108, .12);
+}
+
+.company-business-folder-header strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.company-business-folder-close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  color: #40536a;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.company-business-folder-close:hover,
+.company-business-app:hover {
+  background: rgba(74, 145, 225, .14);
+}
+
+.company-business-folder-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.company-business-app {
+  display: flex;
+  min-width: 0;
+  min-height: 88px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.company-business-app:focus-visible,
+.company-business-folder-close:focus-visible {
+  outline: 2px solid #3187e8;
+  outline-offset: 2px;
+}
+
+.company-business-app img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.company-business-app span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

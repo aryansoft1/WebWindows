@@ -6,7 +6,7 @@
   <title>WebWindows Write Editor</title>
   <script src="assets/js/locale-region.js?v=20260802-1"></script>
   <script defer src="assets/js/tw.js?v=20260802-device-experience-3"></script>
-  <script defer src="assets/js/i18n-editors.js?v=20261009-write-ribbon-1"></script>
+  <script defer src="assets/js/i18n-editors.js?v=20261009-write-icons-picker-1"></script>
   <link rel="icon" href="assets/icons/writeeditor.svg">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js"></script>
@@ -32,6 +32,9 @@
     .ribbon-group:first-child{padding-left:2px}.ribbon-group:last-child{border-right:0}.ribbon-group-label{position:absolute;right:8px;bottom:0;left:8px;color:#64748b;text-align:center;font-size:10px;line-height:13px;white-space:nowrap}
     .ribbon-tools{display:flex;align-items:center;gap:3px;min-height:31px;flex-wrap:wrap}.ribbon-tools+.ribbon-tools{margin-top:2px}
     .toolbar button{min-width:31px;padding:0 8px;font-weight:600;white-space:nowrap}.toolbar button.active{background:#dbeafe;color:#1d4ed8}.toolbar select{padding:0 8px;border-color:#d9e1ea;background:#fff;max-width:150px}.toolbar .font{width:145px}.toolbar .size{width:67px}
+    .tool-icon{display:block;width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .icon-sprite{position:absolute;width:0;height:0;overflow:hidden}.toolbar button.has-icon,.appbar button.has-icon,.templatebar button.has-icon,.academicbar button.has-icon{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+    .toolbar button.icon-only,.appbar button.icon-only{width:34px;min-width:34px;padding:0}.toolbar .ribbon-tab.has-icon{gap:6px}
     .toolbar input[data-color-command]{width:30px;padding:3px;border:1px solid #d9e1ea;background:#fff}.divider{width:1px;height:24px;margin:0 4px;background:#d9e1ea;flex:none}
     .style-gallery{display:flex;gap:5px;align-items:stretch}.toolbar .style-tile{width:83px;height:67px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:5px 7px;border:1px solid #d5dde7;border-radius:3px;background:#fff;color:#334155;text-align:left;font-weight:400}
     .toolbar .style-tile:hover,.toolbar .style-tile.active{border-color:#60a5fa;background:#eff6ff;color:#1d4ed8}.style-sample{display:block;max-width:100%;overflow:hidden;color:#1f2937;white-space:nowrap;text-overflow:ellipsis}.style-sample.body{font-size:13px}.style-sample.h1{font-size:17px;font-weight:700}.style-sample.h2{font-size:15px;font-weight:700}.style-sample.h3{font-size:13px;font-weight:700}.style-sample.quote{font-size:13px;font-style:italic;border-left:2px solid #94a3b8;padding-left:4px}
@@ -95,6 +98,51 @@
     <span id="save-status" class="status">就绪</span>
   </header>
   <div id="notice" class="notice"></div>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="write-icon-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></symbol>
+    <symbol id="write-icon-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0 0 14h2"/></symbol>
+    <symbol id="write-icon-bold" viewBox="0 0 24 24"><path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z"/></symbol>
+    <symbol id="write-icon-italic" viewBox="0 0 24 24"><path d="M14 4h6M4 20h6M14 4 10 20"/></symbol>
+    <symbol id="write-icon-underline" viewBox="0 0 24 24"><path d="M6 4v6a6 6 0 0 0 12 0V4M4 21h16"/></symbol>
+    <symbol id="write-icon-strike" viewBox="0 0 24 24"><path d="M5 7a5 5 0 0 1 9-2M19 17a5 5 0 0 1-9 2M3 12h18"/></symbol>
+    <symbol id="write-icon-superscript" viewBox="0 0 24 24"><path d="m3 7 8 10M11 7 3 17M14 7l4-4 3 1-1 3-5 4h6"/></symbol>
+    <symbol id="write-icon-subscript" viewBox="0 0 24 24"><path d="m3 5 8 10M11 5l-8 10M14 13l4 3 3-1-1-3-5-4h6"/></symbol>
+    <symbol id="write-icon-align-left" viewBox="0 0 24 24"><path d="M4 5h16M4 10h11M4 15h16M4 20h11"/></symbol>
+    <symbol id="write-icon-align-center" viewBox="0 0 24 24"><path d="M4 5h16M7 10h10M4 15h16M7 20h10"/></symbol>
+    <symbol id="write-icon-align-right" viewBox="0 0 24 24"><path d="M4 5h16M9 10h11M4 15h16M9 20h11"/></symbol>
+    <symbol id="write-icon-align-justify" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></symbol>
+    <symbol id="write-icon-bullets" viewBox="0 0 24 24"><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M10 6h10M10 12h10M10 18h10"/></symbol>
+    <symbol id="write-icon-numbering" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5h2v3M4 11h2v3H4l2-3M4 17h2v3H4"/></symbol>
+    <symbol id="write-icon-outdent" viewBox="0 0 24 24"><path d="M10 5h10M10 10h10M10 15h10M10 20h10M6 8l-3 4 3 4"/></symbol>
+    <symbol id="write-icon-indent" viewBox="0 0 24 24"><path d="M10 5h10M10 10h10M10 15h10M10 20h10M3 8l3 4-3 4"/></symbol>
+    <symbol id="write-icon-quote" viewBox="0 0 24 24"><path d="M4 11h6v8H3v-7a7 7 0 0 1 7-7M14 11h6v8h-7v-7a7 7 0 0 1 7-7"/></symbol>
+    <symbol id="write-icon-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="write-icon-clear" viewBox="0 0 24 24"><path d="m4 14 8-9 8 7-8 9H7zM3 21h18M14 9l5 5"/></symbol>
+    <symbol id="write-icon-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></symbol>
+    <symbol id="write-icon-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></symbol>
+    <symbol id="write-icon-cloud-image" viewBox="0 0 24 24"><path d="M7 16H5a4 4 0 1 1 1-7.9A6 6 0 0 1 17 8h1a4 4 0 0 1 0 8h-2"/><rect x="8" y="13" width="9" height="7" rx="1"/><circle cx="11" cy="15" r=".8"/><path d="m9 19 2-2 2 2 1-1 2 2"/></symbol>
+    <symbol id="write-icon-image-link" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="13" rx="2"/><circle cx="6.5" cy="8" r="1"/><path d="m3 14 4-4 3 3 2-2 3 3M15 19l2 2a3 3 0 0 0 4-4l-2-2M12 18l-1-1a3 3 0 0 1 4-4l1 1"/></symbol>
+    <symbol id="write-icon-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 8l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 1) scale(.92)"/></symbol>
+    <symbol id="write-icon-horizontal" viewBox="0 0 24 24"><path d="M4 12h16M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
+    <symbol id="write-icon-page-break" viewBox="0 0 24 24"><path d="M5 3h10l4 4v4M15 3v5h5M5 3v7M5 21h14M5 17h14"/><path d="M9 14h6" stroke-dasharray="2 2"/></symbol>
+    <symbol id="write-icon-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3M7 17h3"/></symbol>
+    <symbol id="write-icon-page-number" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v5h5M9 12h7M9 16h3"/><path d="M3 10v7M2 12l1-2 1 2M2 17h2"/></symbol>
+    <symbol id="write-icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="write-icon-count" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="7" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="17" cy="19" r="2"/></symbol>
+    <symbol id="write-icon-select" viewBox="0 0 24 24"><path d="M4 4h5M15 4h5M4 4v5M20 4v5M4 15v5M4 20h5M20 15v5M15 20h5M8 8l8 8M8 8v4M8 8h4"/></symbol>
+    <symbol id="write-icon-paste" viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8M8 16h8"/></symbol>
+    <symbol id="write-icon-outline" viewBox="0 0 24 24"><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M10 6h10M10 12h10M10 18h10"/></symbol>
+    <symbol id="write-icon-document" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h5M8 12h8M8 16h8"/></symbol>
+    <symbol id="write-icon-degree" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v5c4 3 8 3 12 0v-5M22 9v7"/><circle cx="22" cy="18" r="1.5"/></symbol>
+    <symbol id="write-icon-toc" viewBox="0 0 24 24"><path d="M8 5h13M8 10h13M8 15h13M8 20h13"/><path d="m3 5 1 1 2-2M3 10h3M3 15h3M3 20h3"/></symbol>
+    <symbol id="write-icon-citation" viewBox="0 0 24 24"><path d="M4 11h6v8H3v-7a7 7 0 0 1 7-7M14 11h6v8h-7v-7a7 7 0 0 1 7-7"/></symbol>
+    <symbol id="write-icon-footnote" viewBox="0 0 24 24"><path d="M5 4v16M5 8h9M5 13h9M5 18h9"/><circle cx="18" cy="6" r="3"/><path d="M18 4v4M17 5h2"/></symbol>
+    <symbol id="write-icon-book" viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v14a3 3 0 0 0-3-3H4zM20 4h-3a3 3 0 0 0-3 3v14a3 3 0 0 1 3-3h3z"/></symbol>
+    <symbol id="write-icon-format" viewBox="0 0 24 24"><path d="M4 5h16M4 10h10M4 15h16M4 20h10"/><path d="m17 9 3 3-5 7-3 1 1-3z"/></symbol>
+    <symbol id="write-icon-header-footer" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 7h16M4 17h16M8 5h8M8 19h8"/></symbol>
+    <symbol id="write-icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="write-icon-layout" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h8M8 11h8M8 15h5M8 18h8"/></symbol>
+  </svg>
   <div id="toolbar" class="toolbar">
     <nav class="ribbon-tabs" role="tablist" aria-label="编辑功能区">
       <button id="ribbon-tab-home" class="ribbon-tab active" type="button" role="tab" aria-controls="ribbon-panel-home" aria-selected="true" data-ribbon-tab="home">开始</button>
@@ -127,7 +175,7 @@
       <div class="ribbon-group"><div class="ribbon-tools"><button type="button" title="清除格式" data-command="removeFormat">清除格式</button></div><span class="ribbon-group-label">编辑</span></div>
     </div>
     <div id="ribbon-panel-insert" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-insert" aria-hidden="true" data-ribbon-panel="insert">
-      <div class="ribbon-group"><div class="ribbon-tools"><button id="table-button" type="button" title="插入表格">表格</button><button id="image-cloud-button" type="button" title="从云资料插入图片">图片</button><button id="image-url-button" type="button" title="插入网络图片">图链</button><button id="link-button" type="button" title="插入链接">链接</button><button id="hr-button" type="button" title="插入水平线">横线</button></div><span class="ribbon-group-label">插入对象</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="table-button" type="button" title="插入表格">表格</button><button id="image-local-button" type="button" title="从本地选择图片">本地图片</button><button id="image-cloud-button" type="button" title="从云资料选择图片">云资料图片</button><button id="image-url-button" type="button" title="插入在线图片 URL">图片 URL</button><button id="link-button" type="button" title="插入链接">链接</button><button id="hr-button" type="button" title="插入水平线">横线</button><input id="local-image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden aria-label="从本地选择图片"></div><span class="ribbon-group-label">插入对象</span></div>
       <div class="ribbon-group"><div class="ribbon-tools"><button id="pagebreak-button" type="button" title="插入分页符">分页</button><button id="datetime-button" type="button" title="插入日期时间">日期</button><button id="pagenum-button" type="button" title="插入页码占位">页码</button><select id="symbol-select" aria-label="插入符号" title="插入符号"><option value="">符号</option><option value="©">©</option><option value="®">®</option><option value="™">™</option><option value="★">★</option><option value="☆">☆</option><option value="→">→</option></select></div><span class="ribbon-group-label">页面与符号</span></div>
       <div class="templatebar ribbon-group" id="templatebar"><div class="template-actions"><span>模板：</span><button type="button" data-template="meeting">会议纪要</button><button type="button" data-template="report">工作报告</button><button type="button" data-template="letter">公函</button></div><span class="template-note">支持把 .docx/.html/.txt 拖入编辑区自动导入</span><span class="ribbon-group-label">快速模板</span></div>
     </div>
@@ -247,6 +295,12 @@
     <div class="academic-form"><label>注释内容 <input id="footnote-text" autocomplete="off" placeholder="输入注释内容"></label></div>
     <div class="row"><button type="button" id="footnote-cancel">取消</button><button type="button" id="footnote-insert">插入注释</button></div>
   </div></div>
+  <div class="modal" id="image-url-modal" role="dialog" aria-modal="true" aria-labelledby="image-url-title"><div class="box">
+    <h3 id="image-url-title">插入在线图片 URL</h3>
+    <p class="dialog-note">此入口只用于网络图片。选择本地文件请使用“本地图片”，选择云端文件请使用“云资料图片”。</p>
+    <div class="academic-form"><label for="image-url-input">图片 URL <input id="image-url-input" type="url" autocomplete="url" placeholder="https://example.com/image.png"></label></div>
+    <div class="row"><button type="button" id="image-url-cancel">取消</button><button type="button" id="image-url-insert">插入图片</button></div>
+  </div></div>
   <script>
   (function(){
     "use strict";
@@ -276,6 +330,53 @@
     const outline = document.getElementById("outline");
     const findpanel = document.getElementById("findpanel");
     const state = { buffer: null, dirty: false, revision: 0, saving: false, saveAgain: false, timer: 0, mode: "edit", loading: true, autosave: true, createdAt: new Date().toISOString(), headerText: "", footerText: "", references: [], footnotes: [], academicFormatting: false, citationStyle: "numeric", selectionRange: null };
+
+    function decorateIconButton(button, iconName, iconOnly) {
+      if (!button || !iconName) return;
+      const accessibleName = button.getAttribute("aria-label") || button.getAttribute("title") || button.textContent.trim();
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      icon.classList.add("tool-icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.setAttribute("focusable", "false");
+      use.setAttribute("href", "#write-icon-" + iconName);
+      icon.appendChild(use);
+      button.insertBefore(icon, button.firstChild);
+      button.classList.add("has-icon");
+      if (iconOnly) {
+        button.classList.add("icon-only");
+        button.setAttribute("aria-label", accessibleName);
+        button.textContent = "";
+        button.appendChild(icon);
+      }
+    }
+    const commandIcons = {
+      undo: ["undo", true], redo: ["redo", true], bold: ["bold", true], italic: ["italic", true],
+      underline: ["underline", true], strikeThrough: ["strike", true], superscript: ["superscript", true],
+      subscript: ["subscript", true], justifyLeft: ["align-left", true], justifyCenter: ["align-center", true],
+      justifyRight: ["align-right", true], justifyFull: ["align-justify", true],
+      insertUnorderedList: ["bullets", false], insertOrderedList: ["numbering", false],
+      outdent: ["outdent", true], indent: ["indent", true], removeFormat: ["clear", false]
+    };
+    document.querySelectorAll("[data-command]").forEach(function(button){
+      const spec = commandIcons[button.dataset.command];
+      if (spec) decorateIconButton(button, spec[0], spec[1]);
+    });
+    const buttonIcons = {
+      "save-button": "document", "table-button": "table", "image-local-button": "image",
+      "image-cloud-button": "cloud-image", "image-url-button": "image-link", "link-button": "link",
+      "hr-button": "horizontal", "pagebreak-button": "page-break", "datetime-button": "calendar",
+      "pagenum-button": "page-number", "quote-button": "quote", "code-button": "code",
+      "academic-template-button": "degree", "toc-button": "toc", "citation-button": "citation",
+      "footnote-button": "footnote", "references-button": "book", "academic-format-button": "format",
+      "find-button": "search", "count-button": "count", "selectall-button": "select",
+      "paste-text-button": "paste", "clear-format-button": "clear", "outline-button": "outline",
+      "hf-toggle-button": "header-footer", "ribbon-tab-home": "document", "ribbon-tab-insert": "image",
+      "ribbon-tab-layout": "layout", "ribbon-tab-references": "book", "ribbon-tab-review": "format",
+      "ribbon-tab-view": "eye"
+    };
+    Object.keys(buttonIcons).forEach(function(id){ decorateIconButton(document.getElementById(id), buttonIcons[id], false); });
+    document.querySelectorAll("[data-template]").forEach(function(button){ decorateIconButton(button, "document", false); });
 
     document.getElementById("filename").textContent = resource.name;
     document.getElementById("readonly-pill").hidden = !readOnly;
@@ -1083,6 +1184,8 @@
       });
     }
     async function insertImageFromCloud() {
+      if (readOnly) return;
+      rememberSelection();
       try {
         const selected = await WebWindows.fileDialog.open({
           title: "选择图片",
@@ -1100,7 +1203,7 @@
           }
         } catch (_) {}
         if (!src) { showNotice("图片读取地址无效。"); return; }
-        editor.focus();
+        restoreSelection();
         document.execCommand("insertImage", false, src);
         markDirty();
       } catch (error) { showNotice(error.message); }
@@ -1416,13 +1519,52 @@
       if (op) tableOp(String(op).trim());
     });
     document.getElementById("image-cloud-button").addEventListener("click", insertImageFromCloud);
-    document.getElementById("image-url-button").addEventListener("click", () => {
-      const value = prompt("请输入图片地址（https://…）");
-      if (!value) return;
+    const localImageInput = document.getElementById("local-image-input");
+    document.getElementById("image-local-button").addEventListener("click", function(){
+      if (readOnly) return;
+      rememberSelection();
+      localImageInput.click();
+    });
+    localImageInput.addEventListener("change", async function(event){
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      if ((file.type || "").indexOf("image/") !== 0) { showNotice("请选择有效的图片文件。"); return; }
+      if (file.size > 15 * 1024 * 1024) { showNotice("图片不能大于 15 MB。"); return; }
       try {
-        const url = new URL(value, location.href);
+        const dataUrl = await blobToDataUrl(file);
+        restoreSelection();
+        document.execCommand("insertImage", false, dataUrl);
+        markDirty();
+      } catch (error) { showNotice(error.message || "图片读取失败。"); }
+    });
+    const imageUrlModal = document.getElementById("image-url-modal");
+    const imageUrlInput = document.getElementById("image-url-input");
+    function closeImageUrlDialog() {
+      imageUrlModal.classList.remove("show");
+      document.getElementById("image-url-button").focus();
+    }
+    document.getElementById("image-url-button").addEventListener("click", function(){
+      if (readOnly) return;
+      rememberSelection();
+      imageUrlInput.value = "";
+      imageUrlModal.classList.add("show");
+      imageUrlInput.focus();
+    });
+    document.getElementById("image-url-cancel").addEventListener("click", closeImageUrlDialog);
+    imageUrlModal.addEventListener("click", function(event){ if (event.target === imageUrlModal) closeImageUrlDialog(); });
+    imageUrlModal.addEventListener("keydown", function(event){
+      if (event.key === "Escape") { event.preventDefault(); closeImageUrlDialog(); }
+      if (event.key === "Enter" && event.target === imageUrlInput) { event.preventDefault(); document.getElementById("image-url-insert").click(); }
+    });
+    document.getElementById("image-url-insert").addEventListener("click", function(){
+      const value = imageUrlInput.value.trim();
+      if (!value || !imageUrlInput.checkValidity()) { imageUrlInput.reportValidity(); return; }
+      try {
+        const url = new URL(value);
         if (["http:","https:"].indexOf(url.protocol) === -1) throw new Error();
-        editor.focus();
+        closeImageUrlDialog();
+        restoreSelection();
         document.execCommand("insertImage", false, url.toString());
         markDirty();
       } catch (_) { showNotice("图片地址无效。"); }

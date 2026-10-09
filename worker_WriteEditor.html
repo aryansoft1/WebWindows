@@ -6,7 +6,7 @@
   <title>WebWindows Write Editor</title>
   <script src="assets/js/locale-region.js?v=20260802-1"></script>
   <script defer src="assets/js/tw.js?v=20260802-device-experience-3"></script>
-  <script defer src="assets/js/i18n-editors.js?v=20261009-write-icons-picker-1"></script>
+  <script defer src="assets/js/i18n-editors.js?v=20261009-editor-parity-1"></script>
   <link rel="icon" href="assets/icons/writeeditor.svg">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js"></script>
@@ -79,7 +79,8 @@
     .modal .academic-form{display:grid;gap:9px}.modal .academic-form label{display:grid;gap:4px;font-size:12px;color:#475569}.modal .academic-form input,.modal .academic-form select{width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1f2937}
     .modal .academic-form[hidden]{display:none}
     .modal .dialog-note{font-size:12px;color:#64748b;line-height:1.5;margin:0 0 10px}.modal .box.wide{width:min(500px,calc(100vw - 32px));max-height:90vh;overflow:auto}
-    @media(max-width:850px){.page{width:calc(100vw - 36px);min-height:calc((100vw - 36px)*1.414);padding:9vw}.font,.filename{display:none}.ribbon-panel{min-height:94px;padding-right:6px;padding-left:6px}.toolbar .style-tile{width:70px}}
+    @media(max-width:850px){.page{width:calc(100vw - 36px);min-height:calc((100vw - 36px)*1.414);padding:9vw}.font,.filename{display:none}.appbar{height:auto;min-height:44px;flex-wrap:wrap;padding:4px 8px}.ribbon-panel{min-height:0;max-height:min(34vh,220px);padding:7px 6px 5px;flex-wrap:wrap;overflow:auto}.ribbon-group{min-width:fit-content;max-width:100%;flex:1 1 auto}.ribbon-tools{flex-wrap:wrap}.toolbar .style-tile{width:70px}}
+    @media(max-width:560px){.ribbon-panel{max-height:32vh;gap:4px}.ribbon-group{padding-right:5px;padding-left:5px}.ribbon-group-label{display:none}.toolbar .ribbon-panel button.has-icon .tool-label,.templatebar .template-actions>span,.templatebar .template-note{display:none}.toolbar .ribbon-panel button.has-icon{width:34px;min-width:34px;padding:0}.toolbar .ribbon-panel select{max-width:105px}.toolbar .ribbon-tabs{padding:0 4px}.toolbar .ribbon-tab{min-width:46px;padding:0 7px}.templatebar{min-width:0}.templatebar .template-actions{flex-wrap:wrap}}
     @media print{.appbar,.toolbar,.academicbar,.notice,.footer,.templatebar,.findpanel,.hfbar,.outline,.context-menu{display:none!important}.workspace{overflow:visible;background:#fff}.view{padding:0}.page{box-shadow:none;margin:0;width:auto;min-height:0}}
   </style>
 </head>
@@ -121,6 +122,7 @@
     <symbol id="write-icon-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></symbol>
     <symbol id="write-icon-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></symbol>
     <symbol id="write-icon-cloud-image" viewBox="0 0 24 24"><path d="M7 16H5a4 4 0 1 1 1-7.9A6 6 0 0 1 17 8h1a4 4 0 0 1 0 8h-2"/><rect x="8" y="13" width="9" height="7" rx="1"/><circle cx="11" cy="15" r=".8"/><path d="m9 19 2-2 2 2 1-1 2 2"/></symbol>
+    <symbol id="write-icon-cloud-document" viewBox="0 0 24 24"><path d="M7 17H5a4 4 0 1 1 1-7.9A6 6 0 0 1 17 9h1a4 4 0 0 1 0 8h-2"/><path d="M9 12h7v9H9zM11 15h3M11 18h3"/></symbol>
     <symbol id="write-icon-image-link" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="13" rx="2"/><circle cx="6.5" cy="8" r="1"/><path d="m3 14 4-4 3 3 2-2 3 3M15 19l2 2a3 3 0 0 0 4-4l-2-2M12 18l-1-1a3 3 0 0 1 4-4l1 1"/></symbol>
     <symbol id="write-icon-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 8l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 1) scale(.92)"/></symbol>
     <symbol id="write-icon-horizontal" viewBox="0 0 24 24"><path d="M4 12h16M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
@@ -175,9 +177,9 @@
       <div class="ribbon-group"><div class="ribbon-tools"><button type="button" title="清除格式" data-command="removeFormat">清除格式</button></div><span class="ribbon-group-label">编辑</span></div>
     </div>
     <div id="ribbon-panel-insert" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-insert" aria-hidden="true" data-ribbon-panel="insert">
-      <div class="ribbon-group"><div class="ribbon-tools"><button id="table-button" type="button" title="插入表格">表格</button><button id="image-local-button" type="button" title="从本地选择图片">本地图片</button><button id="image-cloud-button" type="button" title="从云资料选择图片">云资料图片</button><button id="image-url-button" type="button" title="插入在线图片 URL">图片 URL</button><button id="link-button" type="button" title="插入链接">链接</button><button id="hr-button" type="button" title="插入水平线">横线</button><input id="local-image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden aria-label="从本地选择图片"></div><span class="ribbon-group-label">插入对象</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="table-button" type="button" title="插入表格">表格</button><button id="import-cloud-button" type="button" title="从云资料导入内容">导入云资料</button><button id="image-cloud-button" type="button" title="从云资料选择图片">云资料图片</button><button id="image-url-button" type="button" title="插入在线图片 URL">图片 URL</button><button id="link-button" type="button" title="插入链接">链接</button><button id="hr-button" type="button" title="插入水平线">横线</button></div><span class="ribbon-group-label">插入对象</span></div>
       <div class="ribbon-group"><div class="ribbon-tools"><button id="pagebreak-button" type="button" title="插入分页符">分页</button><button id="datetime-button" type="button" title="插入日期时间">日期</button><button id="pagenum-button" type="button" title="插入页码占位">页码</button><select id="symbol-select" aria-label="插入符号" title="插入符号"><option value="">符号</option><option value="©">©</option><option value="®">®</option><option value="™">™</option><option value="★">★</option><option value="☆">☆</option><option value="→">→</option></select></div><span class="ribbon-group-label">页面与符号</span></div>
-      <div class="templatebar ribbon-group" id="templatebar"><div class="template-actions"><span>模板：</span><button type="button" data-template="meeting">会议纪要</button><button type="button" data-template="report">工作报告</button><button type="button" data-template="letter">公函</button></div><span class="template-note">支持把 .docx/.html/.txt 拖入编辑区自动导入</span><span class="ribbon-group-label">快速模板</span></div>
+      <div class="templatebar ribbon-group" id="templatebar"><div class="template-actions"><span>模板：</span><button type="button" data-template="meeting">会议纪要</button><button type="button" data-template="report">工作报告</button><button type="button" data-template="letter">公函</button></div><span class="template-note">支持从云资料导入 .docx/.html/.txt 或图片</span><span class="ribbon-group-label">快速模板</span></div>
     </div>
     <div id="ribbon-panel-layout" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-layout" aria-hidden="true" data-ribbon-panel="layout">
       <div class="ribbon-group"><div class="ribbon-tools"><button id="hf-toggle-button" type="button" title="页眉页脚设置">页眉页脚</button></div><span class="ribbon-group-label">页眉和页脚</span></div>
@@ -297,7 +299,7 @@
   </div></div>
   <div class="modal" id="image-url-modal" role="dialog" aria-modal="true" aria-labelledby="image-url-title"><div class="box">
     <h3 id="image-url-title">插入在线图片 URL</h3>
-    <p class="dialog-note">此入口只用于网络图片。选择本地文件请使用“本地图片”，选择云端文件请使用“云资料图片”。</p>
+    <p class="dialog-note">此入口只用于网络图片。文档和图片文件请从 WebWindows 云资料中选择。</p>
     <div class="academic-form"><label for="image-url-input">图片 URL <input id="image-url-input" type="url" autocomplete="url" placeholder="https://example.com/image.png"></label></div>
     <div class="row"><button type="button" id="image-url-cancel">取消</button><button type="button" id="image-url-insert">插入图片</button></div>
   </div></div>
@@ -341,13 +343,19 @@
       icon.setAttribute("focusable", "false");
       use.setAttribute("href", "#write-icon-" + iconName);
       icon.appendChild(use);
-      button.insertBefore(icon, button.firstChild);
       button.classList.add("has-icon");
       if (iconOnly) {
         button.classList.add("icon-only");
         button.setAttribute("aria-label", accessibleName);
         button.textContent = "";
         button.appendChild(icon);
+      } else {
+        const label = document.createElement("span");
+        label.className = "tool-label";
+        label.textContent = button.textContent.trim();
+        button.textContent = "";
+        button.append(icon, label);
+        if (!button.hasAttribute("aria-label")) button.setAttribute("aria-label", accessibleName);
       }
     }
     const commandIcons = {
@@ -363,7 +371,7 @@
       if (spec) decorateIconButton(button, spec[0], spec[1]);
     });
     const buttonIcons = {
-      "save-button": "document", "table-button": "table", "image-local-button": "image",
+      "save-button": "document", "table-button": "table", "import-cloud-button": "cloud-document",
       "image-cloud-button": "cloud-image", "image-url-button": "image-link", "link-button": "link",
       "hr-button": "horizontal", "pagebreak-button": "page-break", "datetime-button": "calendar",
       "pagenum-button": "page-number", "quote-button": "quote", "code-button": "code",
@@ -650,9 +658,8 @@
     }
     async function fetchBuffer() {
       if (!resource.readUrl) return null;
-      const response = await fetch(resource.readUrl, { credentials: "same-origin", cache: "no-store" });
-      if (!response.ok) throw new Error("文档读取失败（" + response.status + "）");
-      const buffer = await response.arrayBuffer();
+      const blob = await WebWindows.fileDialog.read(resource);
+      const buffer = await blob.arrayBuffer();
       if (!buffer.byteLength) throw new Error("文档内容为空。");
       return buffer;
     }
@@ -1343,7 +1350,7 @@
       rememberSelection();
       markDirty();
     }
-    function readDroppedFile(file) {
+    function insertImportedFile(file) {
       const name = (file.name || "").toLowerCase();
       if (/\.docx$/.test(name)) {
         const reader = new FileReader();
@@ -1351,11 +1358,12 @@
           const buffer = reader.result;
           if (!window.mammoth || !window.mammoth.convertToHtml) { showNotice("DOCX 编辑转换组件加载失败。"); return; }
           mammoth.convertToHtml({ arrayBuffer: buffer }).then(function(result){
+            restoreSelection();
             editor.focus();
             try { document.execCommand("insertHTML", false, safeHtml(result.value || "")); }
             catch (_) { editor.insertAdjacentHTML("beforeend", safeHtml(result.value || "")); }
             markDirty();
-            showNotice("已导入拖入的 DOCX 内容。");
+            showNotice("已插入云资料中的 DOCX 内容。");
           }).catch(function(e){ showNotice("DOCX 导入失败：" + e.message); });
         };
         reader.readAsArrayBuffer(file);
@@ -1363,6 +1371,7 @@
         const reader = new FileReader();
         reader.onload = function(){
           const text = String(reader.result || "");
+          restoreSelection();
           editor.focus();
           if (/\.html?$/.test(name)) {
             try { document.execCommand("insertHTML", false, safeHtml(text)); }
@@ -1373,17 +1382,18 @@
             catch (_) { editor.insertAdjacentHTML("beforeend", "<p>" + escaped + "</p>"); }
           }
           markDirty();
-          showNotice("已导入拖入的文档内容。");
+          showNotice("已插入云资料中的文档内容。");
         };
         reader.readAsText(file, "utf-8");
       } else if ((file.type || "").indexOf("image/") === 0 || /\.(png|jpe?g|gif|webp|bmp)$/.test(name)) {
         blobToDataUrl(file).then(function(dataUrl){
+          restoreSelection();
           editor.focus();
           document.execCommand("insertImage", false, dataUrl);
           markDirty();
         }).catch(function(e){ showNotice(e.message); });
       } else {
-        showNotice("仅支持拖入 .docx/.html/.txt 或图片。");
+        showNotice("导入云资料仅支持 .docx/.html/.txt 或图片。");
       }
     }
     async function initialize() {
@@ -1463,14 +1473,15 @@
       document.getElementById("footnote-modal").classList.remove("show");
       if (menuWasOpen) restoreSelection();
     });
-    editor.addEventListener("dragover", function(e){ if (!readOnly) e.preventDefault(); });
-    editor.addEventListener("drop", function(e){
-      if (readOnly) return;
+    document.addEventListener("dragover", function(e){
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) e.preventDefault();
+    }, true);
+    document.addEventListener("drop", function(e){
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
       e.preventDefault();
-      const items = (e.dataTransfer && e.dataTransfer.files) || [];
-      if (!items.length) return;
-      Array.from(items).forEach(readDroppedFile);
-    });
+      e.stopPropagation();
+      if (!readOnly) showNotice("请先将文件保存到 WebWindows 云资料，再使用“导入云资料”插入内容。");
+    }, true);
     document.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => runCommand(button.dataset.command)));
     toolbar.querySelectorAll("[data-ribbon-tab]").forEach(function(button){
       button.addEventListener("click", function(){
@@ -1519,24 +1530,26 @@
       if (op) tableOp(String(op).trim());
     });
     document.getElementById("image-cloud-button").addEventListener("click", insertImageFromCloud);
-    const localImageInput = document.getElementById("local-image-input");
-    document.getElementById("image-local-button").addEventListener("click", function(){
+    document.getElementById("import-cloud-button").addEventListener("click", async function(){
       if (readOnly) return;
       rememberSelection();
-      localImageInput.click();
-    });
-    localImageInput.addEventListener("change", async function(event){
-      const file = event.target.files && event.target.files[0];
-      event.target.value = "";
-      if (!file) return;
-      if ((file.type || "").indexOf("image/") !== 0) { showNotice("请选择有效的图片文件。"); return; }
-      if (file.size > 15 * 1024 * 1024) { showNotice("图片不能大于 15 MB。"); return; }
       try {
-        const dataUrl = await blobToDataUrl(file);
+        const selected = await WebWindows.fileDialog.open({
+          title: "从云资料导入内容",
+          fileTypes: [
+            { name: "Word 文档", extensions: ["docx"] },
+            { name: "网页或文本", extensions: ["html", "htm", "txt"] },
+            { name: "图片", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }
+          ],
+          multiple: false,
+          purpose: "write-editor-import-content"
+        });
+        if (!selected) return;
+        const blob = await WebWindows.fileDialog.read(selected);
+        const file = new File([blob], selected.name, { type: blob.type });
         restoreSelection();
-        document.execCommand("insertImage", false, dataUrl);
-        markDirty();
-      } catch (error) { showNotice(error.message || "图片读取失败。"); }
+        insertImportedFile(file);
+      } catch (error) { showNotice(error.message || "云资料导入失败。"); }
     });
     const imageUrlModal = document.getElementById("image-url-modal");
     const imageUrlInput = document.getElementById("image-url-input");

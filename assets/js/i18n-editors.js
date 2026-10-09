@@ -1531,4 +1531,67 @@
     "页面视图": "ページ表示",
     "缩放": "ズーム"
   });
+  Object.assign(catalog.tw, {
+    "从云资料导入到当前工作表": "從雲端資料匯入至目前工作表",
+    "从云资料插入图片": "從雲端資料插入圖片",
+    "插入在线图片链接": "插入線上圖片連結",
+    "待保存到云资料": "待儲存至雲端資料",
+    "导入云资料": "匯入雲端資料",
+    "从云资料导入内容": "從雲端資料匯入內容",
+    "支持从云资料导入 .docx/.html/.txt 或图片": "支援從雲端資料匯入 .docx/.html/.txt 或圖片",
+    "下划线": "底線",
+    "编号": "編號",
+    "项目符号": "項目符號",
+    "文字色": "文字色彩",
+    "云资料图片": "雲端資料圖片",
+    "在线图片": "線上圖片",
+    "从云资料选择图片": "從雲端資料選擇圖片",
+    "请先将文件保存到 WebWindows 云资料，再使用“导入云资料”插入内容。": "請先將檔案儲存至 WebWindows 雲端資料，再使用「匯入雲端資料」插入內容。",
+    "请先将工作簿保存到 WebWindows 云资料，再使用“从云资料导入到当前工作表”。": "請先將工作簿儲存至 WebWindows 雲端資料，再使用「從雲端資料匯入至目前工作表」。",
+    "请先将图片保存到 WebWindows 云资料，再使用“云资料图片”插入。": "請先將圖片儲存至 WebWindows 雲端資料，再使用「雲端資料圖片」插入。",
+    "请先将文件保存到 WebWindows 云资料，再使用“从云资料打开”或“云资料图片”选择。": "請先將檔案儲存至 WebWindows 雲端資料，再使用「從雲端資料開啟」或「雲端資料圖片」選取。",
+    "已从云资料插入图片。": "已從雲端資料插入圖片。"
+  });
+  Object.assign(catalog.en, {
+    "从云资料导入到当前工作表": "Import from Cloud Files to Current Sheet",
+    "从云资料插入图片": "Insert Image from Cloud Files",
+    "插入在线图片链接": "Insert Image Link",
+    "待保存到云资料": "Ready to save to Cloud Files",
+    "导入云资料": "Import from Cloud Files",
+    "从云资料导入内容": "Import Content from Cloud Files",
+    "支持从云资料导入 .docx/.html/.txt 或图片": "Import .docx/.html/.txt files or images from Cloud Files",
+    "下划线": "Underline",
+    "编号": "Numbering",
+    "项目符号": "Bullets",
+    "文字色": "Text Color",
+    "云资料图片": "Cloud Image",
+    "在线图片": "Online Image",
+    "从云资料选择图片": "Choose Image from Cloud Files",
+    "请先将文件保存到 WebWindows 云资料，再使用“导入云资料”插入内容。": "Save the file to WebWindows Cloud Files first, then use “Import from Cloud Files” to insert it.",
+    "请先将工作簿保存到 WebWindows 云资料，再使用“从云资料导入到当前工作表”。": "Save the workbook to WebWindows Cloud Files first, then use “Import from Cloud Files to Current Sheet”.",
+    "请先将图片保存到 WebWindows 云资料，再使用“云资料图片”插入。": "Save the image to WebWindows Cloud Files first, then insert it with “Cloud Image”.",
+    "请先将文件保存到 WebWindows 云资料，再使用“从云资料打开”或“云资料图片”选择。": "Save the file to WebWindows Cloud Files first, then choose it with “Open from Cloud Files” or “Cloud Image”.",
+    "已从云资料插入图片。": "Image inserted from Cloud Files."
+  });
+  Object.assign(catalog.jp, {
+    "从云资料导入到当前工作表": "クラウド資料から現在のシートに取り込む",
+    "从云资料插入图片": "クラウド資料から画像を挿入",
+    "插入在线图片链接": "オンライン画像リンクを挿入",
+    "待保存到云资料": "クラウド資料への保存待ち",
+    "导入云资料": "クラウド資料から取り込む",
+    "从云资料导入内容": "クラウド資料から内容を取り込む",
+    "支持从云资料导入 .docx/.html/.txt 或图片": ".docx/.html/.txt または画像をクラウド資料から取り込めます",
+    "下划线": "下線",
+    "编号": "番号付きリスト",
+    "项目符号": "箇条書き",
+    "文字色": "文字色",
+    "云资料图片": "クラウド資料の画像",
+    "在线图片": "オンライン画像",
+    "从云资料选择图片": "クラウド資料から画像を選択",
+    "请先将文件保存到 WebWindows 云资料，再使用“导入云资料”插入内容。": "ファイルを WebWindows クラウド資料に保存してから、「クラウド資料から取り込む」で挿入してください。",
+    "请先将工作簿保存到 WebWindows 云资料，再使用“从云资料导入到当前工作表”。": "ブックを WebWindows クラウド資料に保存してから、「現在のシートに取り込む」を使用してください。",
+    "请先将图片保存到 WebWindows 云资料，再使用“云资料图片”插入。": "画像を WebWindows クラウド資料に保存してから、「クラウド資料の画像」で挿入してください。",
+    "请先将文件保存到 WebWindows 云资料，再使用“从云资料打开”或“云资料图片”选择。": "ファイルを WebWindows クラウド資料に保存してから、「クラウド資料から開く」または「クラウド資料の画像」を選択してください。",
+    "已从云资料插入图片。": "クラウド資料から画像を挿入しました。"
+  });
 })();

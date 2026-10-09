@@ -6,7 +6,7 @@
   <title>WebWindows Slide Editor</title>
   <script src="assets/js/locale-region.js?v=20260802-1"></script>
   <script defer src="assets/js/tw.js?v=20260802-device-experience-3"></script>
-  <script defer src="assets/js/i18n-editors.js?v=20260930-1"></script>
+  <script defer src="assets/js/i18n-editors.js?v=20261009-editor-parity-1"></script>
   <link rel="icon" href="assets/icons/slideeditor.svg">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptx-preview@1.0.7/dist/pptx-preview.umd.js"></script>
@@ -25,6 +25,9 @@
     .toolbar button,.toolbar select,.toolbar input{height:28px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;padding:0 8px;cursor:pointer}
     .toolbar button:hover{background:#fff7ed}.toolbar .sep{width:1px;height:22px;background:#e2e8f0}
     .toolbar input[type=text]{cursor:text;min-width:140px}
+    .toolbar .slide-icon,.appbar .slide-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .toolbar button.has-icon,.appbar button.has-icon{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+    .toolbar .tool-label,.appbar .app-label{white-space:nowrap}
     .notice{display:none;padding:7px 12px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#854d0e;font-size:12px;flex:none}.notice.show{display:block}
     .workspace{position:relative;flex:1;min-height:0;display:flex;overflow:hidden;background:#dfe3e9}
     .thumbs{width:172px;flex:none;overflow-y:auto;background:#eef1f5;border-right:1px solid #d8e0e8;padding:10px;display:flex;flex-direction:column;gap:8px}
@@ -64,44 +67,59 @@
     .overlay .pbar{flex:none;display:flex;align-items:center;gap:12px;padding:12px 20px;background:rgba(255,255,255,.08);font-size:13px}
     .overlay .pbar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
     .urlbar{display:none;gap:6px;align-items:center}.urlbar.show{display:inline-flex}
-    @media(max-width:760px){.brand,.filename{display:none}.stage{padding:16px 8px 44px}.thumbs{width:128px}#deck-canvas{padding:24px}}
+    @media(max-width:900px){.appbar{gap:4px;padding:4px 8px}.toolbar{gap:4px;padding:5px 8px}}
+    @media(max-width:760px){.brand,.filename,.pill{display:none}.stage{padding:16px 8px 44px}.thumbs{width:128px}#deck-canvas{padding:24px}}
+    @media(max-width:560px){
+      .appbar{gap:3px;padding:4px;justify-content:flex-start}.appbar button,.appbar select{height:34px;padding:0 7px}
+      .appbar .app-label,.appbar .menu-caret,.toolbar .tool-label,.toolbar .hint,.toolbar .bg-label{display:none}
+      .appbar button.has-icon,.toolbar button.has-icon{width:36px;min-width:36px;padding:0}
+      .toolbar{gap:3px;padding:4px}.toolbar button,.toolbar select,.toolbar input{height:34px;padding:0 6px}
+      .toolbar select#font-size-select{width:64px;max-width:64px}.toolbar input[type=color]{width:36px;min-width:36px;padding:4px}
+      .toolbar .urlbar.show{display:flex;flex:1 1 100%;min-width:0}.toolbar .urlbar input{flex:1;min-width:0}
+      .thumbs{width:92px;padding:5px}.notesbar{padding:6px;gap:5px}.notesbar textarea{min-height:40px}
+    }
     @media print{.appbar,.toolbar,.notice,.footer,.thumbs,.notesbar{display:none!important}.workspace{overflow:visible;background:#fff}.stage{padding:0}#deck-canvas{box-shadow:none;border-radius:0}}
   </style>
 </head>
 <body>
   <header class="appbar">
-    <button id="file-menu-button" type="button">文件 ▾</button>
-    <button id="slide-menu-button" type="button">幻灯片 ▾</button>
-    <button id="theme-menu-button" type="button">主题 ▾</button>
-    <button id="present-menu-button" type="button">放映 ▾</button>
-    <button id="view-menu-button" type="button">视图 ▾</button>
+    <button id="file-menu-button" type="button" data-icon="file">文件 ▾</button>
+    <button id="slide-menu-button" type="button" data-icon="slides">幻灯片 ▾</button>
+    <button id="theme-menu-button" type="button" data-icon="theme">主题 ▾</button>
+    <button id="present-menu-button" type="button" data-icon="present">放映 ▾</button>
+    <button id="view-menu-button" type="button" data-icon="view">视图 ▾</button>
     <span class="brand">Slide Editor</span>
-    <button id="previous-button" type="button">‹ 上一页</button>
+    <button id="previous-button" type="button" data-icon="previous">‹ 上一页</button>
     <span id="page-label">1 / 1</span>
-    <button id="next-button" type="button">下一页 ›</button>
+    <button id="next-button" type="button" data-icon="next">下一页 ›</button>
     <select id="zoom-select" aria-label="缩放">
       <option value="0.6">60%</option><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.2">120%</option>
     </select>
-    <button id="fullscreen-button" type="button">全屏放映</button>
+    <button id="fullscreen-button" type="button" data-icon="fullscreen">全屏放映</button>
     <span class="pill">可编辑</span>
     <span id="filename" class="filename">新建演示文稿.pptx</span>
     <span id="status" class="status">就绪</span>
   </header>
   <div class="toolbar" id="edit-toolbar">
-    <button type="button" data-cmd="bold"><b>B</b></button>
-    <button type="button" data-cmd="italic"><i>I</i></button>
-    <button type="button" data-align="left">左对齐</button>
-    <button type="button" data-align="center">居中</button>
-    <button type="button" data-align="right">右对齐</button>
+    <button type="button" data-cmd="bold" data-icon="bold" title="加粗"><span class="tool-label">加粗</span></button>
+    <button type="button" data-cmd="italic" data-icon="italic" title="斜体"><span class="tool-label">斜体</span></button>
+    <button type="button" data-cmd="underline" data-icon="underline" title="下划线"><span class="tool-label">下划线</span></button>
+    <button type="button" data-align="left" data-icon="align-left" title="左对齐"><span class="tool-label">左对齐</span></button>
+    <button type="button" data-align="center" data-icon="align-center" title="居中"><span class="tool-label">居中</span></button>
+    <button type="button" data-align="right" data-icon="align-right" title="右对齐"><span class="tool-label">右对齐</span></button>
+    <button type="button" data-list="insertUnorderedList" data-icon="bullets" title="项目符号"><span class="tool-label">项目符号</span></button>
+    <button type="button" data-list="insertOrderedList" data-icon="numbering" title="编号列表"><span class="tool-label">编号</span></button>
     <select id="font-size-select" aria-label="字号">
       <option value="16">16号</option><option value="20" selected>20号</option><option value="24">24号</option><option value="28">28号</option><option value="32">32号</option><option value="40">40号</option>
     </select>
     <span class="sep"></span>
-    <span>背景</span><input id="bg-color" type="color" value="#ffffff" aria-label="背景色">
+    <label class="bg-label" for="font-color">文字色</label><input id="font-color" type="color" value="#1f2937" aria-label="文字颜色" title="文字颜色">
+    <label class="bg-label" for="bg-color">背景</label><input id="bg-color" type="color" value="#ffffff" aria-label="背景色">
     <span class="sep"></span>
-    <button type="button" id="insert-image-url-button">插入图片</button>
-    <span class="urlbar" id="urlbar"><input id="image-url-input" type="text" placeholder="粘贴图片链接后回车"><button type="button" id="image-url-ok">确定</button></span>
-    <span style="color:#94a3b8">图片也可直接拖拽到画布</span>
+    <button type="button" id="insert-image-cloud-button" data-icon="cloud-image" title="从云资料插入图片"><span class="tool-label">云资料图片</span></button>
+    <button type="button" id="insert-image-url-button" data-icon="image-link" title="插入在线图片"><span class="tool-label">在线图片</span></button>
+    <span class="urlbar" id="urlbar"><input id="image-url-input" type="text" placeholder="粘贴 http 或 https 图片链接"><button type="button" id="image-url-ok">插入</button></span>
+    <span class="hint" style="color:#94a3b8">图片从云资料选择</span>
   </div>
   <div id="notice" class="notice"></div>
   <main id="workspace" class="workspace">
@@ -223,6 +241,49 @@
       deck: null, themeIndex: 0, dirty: false, saving: false, timer: 0,
       showOriginal: false, zoom: 1, revision: 0, openedPptx: false
     };
+    const slideIconPaths = {
+      file: '<path d="M4 3h10l6 6v12H4zM14 3v6h6M8 13h8M8 17h8"/>',
+      slides: '<rect x="3" y="4" width="14" height="14" rx="1"/><path d="M7 8h6M7 11h6M7 14h4M18 7h3v14H7v-3"/>',
+      theme: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>',
+      present: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 2.5-5 2.5zM8 21h8M12 17v4"/>',
+      view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+      previous: '<path d="m15 18-6-6 6-6"/>', next: '<path d="m9 18 6-6-6-6"/>',
+      fullscreen: '<path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>',
+      bold: '<path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z"/>',
+      italic: '<path d="M15 4H9M15 20H9M14 4l-4 16"/>',
+      underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4M4 21h16"/>',
+      "align-left": '<path d="M4 5h16M4 10h11M4 15h16M4 20h11"/>',
+      "align-center": '<path d="M4 5h16M7 10h10M4 15h16M7 20h10"/>',
+      "align-right": '<path d="M4 5h16M9 10h11M4 15h16M9 20h11"/>',
+      bullets: '<circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M10 6h10M10 12h10M10 18h10"/>',
+      numbering: '<path d="M10 6h10M10 12h10M10 18h10M4 5h2v3M4 11h2v3H4l2-3M4 17h2v3H4"/>',
+      "cloud-image": '<path d="M7 16H5a4 4 0 1 1 1-7.9A6 6 0 0 1 17 8h1a4 4 0 0 1 0 8h-2"/><rect x="8" y="13" width="9" height="7" rx="1"/><circle cx="11" cy="15" r=".8"/><path d="m9 19 2-2 2 2 1-1 2 2"/>',
+      "image-link": '<rect x="2" y="4" width="14" height="13" rx="2"/><circle cx="6.5" cy="8" r="1"/><path d="m3 14 4-4 3 3 2-2 3 3M15 19l2 2a3 3 0 0 0 4-4l-2-2M12 18l-1-1a3 3 0 0 1 4-4l1 1"/>'
+    };
+    document.querySelectorAll("[data-icon]").forEach(function(button){
+      const labelText = (button.title || button.textContent || "").replace(/^[‹›]\s*/, "").replace(/\s*[‹›▾]+\s*$/, "").trim();
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.classList.add("slide-icon");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML = slideIconPaths[button.dataset.icon] || slideIconPaths.file;
+      const label = document.createElement("span");
+      label.className = button.closest(".toolbar") ? "tool-label" : "app-label";
+      label.textContent = labelText;
+      const hasMenuCaret = /▾/.test(button.textContent);
+      button.textContent = "";
+      button.append(icon, label);
+      if (hasMenuCaret) {
+        const caret = document.createElement("span");
+        caret.className = "menu-caret";
+        caret.setAttribute("aria-hidden", "true");
+        caret.textContent = "▾";
+        button.appendChild(caret);
+      }
+      button.classList.add("has-icon");
+      button.setAttribute("aria-label", labelText);
+      if (!button.title) button.title = labelText;
+    });
     document.getElementById("filename").textContent = resource.name;
 
     function showNotice(text) {
@@ -446,6 +507,47 @@
     function escapeHtml(s) {
       return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
+    function cleanRichHtml(value) {
+      const host = document.createElement("div");
+      host.innerHTML = String(value || "");
+      const allowed = new Set(["B", "STRONG", "I", "EM", "U", "S", "STRIKE", "SUB", "SUP", "SPAN", "P", "DIV", "BR", "UL", "OL", "LI", "A"]);
+      Array.from(host.querySelectorAll("*" )).forEach(function(element){
+        if (!allowed.has(element.tagName)) {
+          element.replaceWith.apply(element, Array.from(element.childNodes));
+          return;
+        }
+        const oldStyle = element.style;
+        const oldHref = element.getAttribute("href");
+        const styles = {
+          color: /^(#[0-9a-f]{3,8}|rgba?\([0-9.,%\s]+\))$/i.test(oldStyle.color) ? oldStyle.color : "",
+          fontSize: /^\d{1,3}px$/.test(oldStyle.fontSize) ? oldStyle.fontSize : "",
+          textAlign: ["left", "center", "right", "justify"].indexOf(oldStyle.textAlign) >= 0 ? oldStyle.textAlign : "",
+          fontWeight: ["normal", "bold", "600", "700", "800", "900"].indexOf(oldStyle.fontWeight) >= 0 ? oldStyle.fontWeight : "",
+          fontStyle: ["normal", "italic"].indexOf(oldStyle.fontStyle) >= 0 ? oldStyle.fontStyle : "",
+          textDecoration: ["underline", "line-through", "underline line-through"].indexOf(oldStyle.textDecoration) >= 0 ? oldStyle.textDecoration : ""
+        };
+        Array.from(element.attributes).forEach(function(attribute){ element.removeAttribute(attribute.name); });
+        const safeStyle = Object.keys(styles).filter(function(key){ return styles[key]; }).map(function(key){
+          const cssName = key.replace(/[A-Z]/g, function(letter){ return "-" + letter.toLowerCase(); });
+          return cssName + ":" + styles[key];
+        }).join(";");
+        if (safeStyle) element.setAttribute("style", safeStyle);
+        if (element.tagName === "A") {
+          try {
+            if (!oldHref) throw new Error();
+            const url = new URL(oldHref, location.href);
+            if (["http:", "https:", "mailto:"].indexOf(url.protocol) >= 0) {
+              element.setAttribute("href", url.href);
+              element.setAttribute("rel", "noopener noreferrer");
+            } else element.replaceWith.apply(element, Array.from(element.childNodes));
+          } catch (_) { element.replaceWith.apply(element, Array.from(element.childNodes)); }
+        }
+      });
+      return host.innerHTML;
+    }
+    function richOrPlain(html, plain) {
+      return html ? cleanRichHtml(html) : escapeHtml(plain);
+    }
     function renderThumbs() {
       thumbs.innerHTML = "";
       if (!state.deck) return;
@@ -469,18 +571,21 @@
       canvas.style.color = theme.fg;
       canvas.style.fontFamily = theme.font;
       const img = s.image ? "<img data-img='1' src='" + escapeHtml(s.image) + "' alt=''>" : "";
-      const bullets = (s.bullets || []).map(function(b){ return "<li>" + escapeHtml(b) + "</li>"; }).join("");
+      const bullets = (s.bullets || []).map(function(b, i){ return "<li>" + richOrPlain((s.bulletHtmls || [])[i], b) + "</li>"; }).join("");
+      const titleContent = richOrPlain(s.titleHtml, s.title);
+      const bodyContent = richOrPlain(s.bodyHtml, s.body);
       let body = "";
-      if (s.layout === "title") body = "<h1 data-f='title' contenteditable='true'>" + escapeHtml(s.title) + "</h1><p style='color:" + theme.accent + "'>■ ■ ■</p><div data-f='body' contenteditable='true'>" + escapeHtml(s.body) + "</div>";
+      if (s.layout === "title") body = "<h1 data-f='title' contenteditable='true'>" + titleContent + "</h1><p style='color:" + theme.accent + "'>■ ■ ■</p><div data-f='body' contenteditable='true'>" + bodyContent + "</div>";
       else if (s.layout === "two-col") {
         const half = Math.ceil((s.bullets || []).length / 2);
-        const left = (s.bullets || []).slice(0, half).map(function(b){ return "<li>" + escapeHtml(b) + "</li>"; }).join("");
-        const right = (s.bullets || []).slice(half).map(function(b){ return "<li>" + escapeHtml(b) + "</li>"; }).join("");
-        body = "<h2 data-f='title' contenteditable='true'>" + escapeHtml(s.title) + "</h2><div class='cols2'><ul data-f='bullets-a'>" + left + "</ul><ul data-f='bullets-b'>" + right + "</ul></div><div data-f='body' contenteditable='true'>" + escapeHtml(s.body) + "</div>";
-      } else if (s.layout === "pic-text") body = "<h2 data-f='title' contenteditable='true'>" + escapeHtml(s.title) + "</h2><div class='pictext'><div>" + img + "</div><div><ul data-f='bullets'>" + bullets + "</ul><div data-f='body' contenteditable='true'>" + escapeHtml(s.body) + "</div></div></div>";
-      else if (s.layout === "blank") body = "<div data-f='body' contenteditable='true' style='min-height:300px'>" + escapeHtml(s.body || "点击输入内容") + "</div>";
-      else body = "<h2 data-f='title' contenteditable='true'>" + escapeHtml(s.title) + "</h2><ul data-f='bullets'>" + bullets + "</ul><div data-f='body' contenteditable='true'>" + escapeHtml(s.body) + "</div>" + (s.layout === "title-content" && img ? img : "");
+        const left = (s.bullets || []).slice(0, half).map(function(b, i){ return "<li>" + richOrPlain((s.bulletHtmls || [])[i], b) + "</li>"; }).join("");
+        const right = (s.bullets || []).slice(half).map(function(b, i){ return "<li>" + richOrPlain((s.bulletHtmls || [])[i + half], b) + "</li>"; }).join("");
+        body = "<h2 data-f='title' contenteditable='true'>" + titleContent + "</h2><div class='cols2'><ul data-f='bullets-a'>" + left + "</ul><ul data-f='bullets-b'>" + right + "</ul></div><div data-f='body' contenteditable='true'>" + bodyContent + "</div>";
+      } else if (s.layout === "pic-text") body = "<h2 data-f='title' contenteditable='true'>" + titleContent + "</h2><div class='pictext'><div>" + img + "</div><div><ul data-f='bullets'>" + bullets + "</ul><div data-f='body' contenteditable='true'>" + bodyContent + "</div></div></div>";
+      else if (s.layout === "blank") body = "<div data-f='body' contenteditable='true' style='min-height:300px'>" + bodyContent + "</div>";
+      else body = "<h2 data-f='title' contenteditable='true'>" + titleContent + "</h2><ul data-f='bullets'>" + bullets + "</ul><div data-f='body' contenteditable='true'>" + bodyContent + "</div>" + (s.layout === "title-content" && img ? img : "");
       canvas.innerHTML = body;
+      canvasSelection = null;
       notesInput.value = s.notes || "";
       renderHost.style.zoom = state.zoom;
       canvas.style.zoom = state.zoom;
@@ -490,15 +595,14 @@
       if (!s) return;
       const t = canvas.querySelector("[data-f='title']");
       const b = canvas.querySelector("[data-f='body']");
-      if (t) s.title = t.innerText.replace(/\n+$/, "").slice(0, 200);
-      if (b) s.body = b.innerText.replace(/\n+$/, "").slice(0, 4000);
-      const ul = canvas.querySelector("[data-f='bullets']");
-      if (ul) s.bullets = Array.from(ul.querySelectorAll("li")).map(function(li){ return li.innerText.replace(/\n+$/, "").slice(0, 300); }).filter(function(x){ return x; });
-      const ua = canvas.querySelector("[data-f='bullets-a']");
-      const ub = canvas.querySelector("[data-f='bullets-b']");
-      if (ua || ub) {
-        s.bullets = [];
-        [ua, ub].forEach(function(u){ if (u) Array.from(u.querySelectorAll("li")).forEach(function(li){ const v = li.innerText.replace(/\n+$/, "").slice(0, 300); if (v) s.bullets.push(v); }); });
+      if (t) { s.title = t.innerText.replace(/\n+$/, "").slice(0, 200); s.titleHtml = cleanRichHtml(t.innerHTML); }
+      if (b) { s.body = b.innerText.replace(/\n+$/, "").slice(0, 4000); s.bodyHtml = cleanRichHtml(b.innerHTML); }
+      const bulletItems = Array.from(canvas.querySelectorAll("[data-f='bullets'] li, [data-f='bullets-a'] li, [data-f='bullets-b'] li")).map(function(li){
+        return { text: li.innerText.replace(/\n+$/, "").slice(0, 300), html: cleanRichHtml(li.innerHTML) };
+      }).filter(function(item){ return item.text; });
+      if (bulletItems.length || canvas.querySelector("[data-f^='bullets']")) {
+        s.bullets = bulletItems.map(function(item){ return item.text; });
+        s.bulletHtmls = bulletItems.map(function(item){ return item.html; });
       }
     }
     function renderAll() { renderThumbs(); renderCanvas(); updateNavigation(); }
@@ -573,8 +677,8 @@
     function deckToHtml(deck) {
       const slides = deck.slides.map(function(s, i){
         const theme = THEMES[s.theme != null ? s.theme : 0] || THEMES[0];
-        const lis = (s.bullets || []).map(function(b){ return "<li>" + escapeHtml(b) + "</li>"; }).join("");
-        return "<section style='background:" + escapeHtml(s.bg || theme.bg) + ";color:" + escapeHtml(theme.fg) + ";padding:48px;page-break-after:always'><h1>" + escapeHtml(s.title) + "</h1><ul>" + lis + "</ul><p>" + escapeHtml(s.body) + "</p>" + (s.image ? "<img src='" + escapeHtml(s.image) + "'>" : "") + "<!-- slide " + (i + 1) + " --></section>";
+        const lis = (s.bullets || []).map(function(b, bulletIndex){ return "<li>" + richOrPlain((s.bulletHtmls || [])[bulletIndex], b) + "</li>"; }).join("");
+        return "<section style='background:" + escapeHtml(s.bg || theme.bg) + ";color:" + escapeHtml(theme.fg) + ";padding:48px;page-break-after:always'><h1>" + richOrPlain(s.titleHtml, s.title) + "</h1><ul>" + lis + "</ul><div>" + richOrPlain(s.bodyHtml, s.body) + "</div>" + (s.image ? "<img src='" + escapeHtml(s.image) + "'>" : "") + "<!-- slide " + (i + 1) + " --></section>";
       }).join("\n");
       return "<!doctype html><html><head><meta charset='utf-8'><title>" + escapeHtml(deck.name || "演示文稿") + "</title><style>body{margin:0;font-family:sans-serif}img{max-width:100%}ul{line-height:1.8}</style></head><body>" + slides + "</body></html>";
     }
@@ -643,8 +747,8 @@
       const host = document.getElementById("present-slide");
       host.style.color = theme.fg;
       document.getElementById("present-overlay").style.background = theme.bg === "#ffffff" ? "#0f172a" : "#0f172a";
-      const lis = (s.bullets || []).map(function(b){ return "<li>" + escapeHtml(b) + "</li>"; }).join("");
-      host.innerHTML = "<h1>" + escapeHtml(s.title) + "</h1><ul>" + lis + "</ul><p>" + escapeHtml(s.body) + "</p>" + (s.image ? "<img src='" + escapeHtml(s.image) + "' style='max-width:60%'>" : "");
+      const lis = (s.bullets || []).map(function(b, bulletIndex){ return "<li>" + richOrPlain((s.bulletHtmls || [])[bulletIndex], b) + "</li>"; }).join("");
+      host.innerHTML = "<h1>" + richOrPlain(s.titleHtml, s.title) + "</h1><ul>" + lis + "</ul><div>" + richOrPlain(s.bodyHtml, s.body) + "</div>" + (s.image ? "<img src='" + escapeHtml(s.image) + "' style='max-width:60%'>" : "");
       document.getElementById("present-label").textContent = state.presentIndex + " / " + total;
     }
     function exitPresent() { document.getElementById("present-overlay").classList.remove("show"); if (document.fullscreenElement) document.exitFullscreen().catch(function(){}); }
@@ -653,9 +757,8 @@
       if (extension === "ppt") { renderAll(); showLegacy(); return; }
       if (extension === "pptx" && resource.readUrl) {
         setLoading(true);
-        const response = await fetch(resource.readUrl, { credentials: "same-origin", cache: "no-store" });
-        if (!response.ok) throw new Error("演示文稿读取失败（" + response.status + "）");
-        state.buffer = await response.arrayBuffer();
+        const blob = await WebWindows.fileDialog.read(resource);
+        state.buffer = await blob.arrayBuffer();
         if (!state.buffer.byteLength) throw new Error("演示文稿内容为空。");
         state.slideCount = await countSlides(state.buffer);
         setLoading(true, "正在渲染 " + (state.slideCount || "") + " 张幻灯片…");
@@ -729,11 +832,11 @@
         el.classList.add("show");
       }
     }
-    document.getElementById("file-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("file-menu", event.target); });
-    document.getElementById("slide-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("slide-menu", event.target); });
-    document.getElementById("theme-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("theme-menu", event.target); });
-    document.getElementById("present-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("present-menu", event.target); });
-    document.getElementById("view-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("view-menu", event.target); });
+    document.getElementById("file-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("file-menu", event.currentTarget); });
+    document.getElementById("slide-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("slide-menu", event.currentTarget); });
+    document.getElementById("theme-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("theme-menu", event.currentTarget); });
+    document.getElementById("present-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("present-menu", event.currentTarget); });
+    document.getElementById("view-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("view-menu", event.currentTarget); });
     document.addEventListener("click", function(){ hideMenus(); document.getElementById("ctxmenu").classList.remove("show"); });
     const themeMenu = document.getElementById("theme-menu");
     THEMES.forEach(function(t, i){
@@ -798,40 +901,124 @@
       if (a === "move-up") moveSlide(-1);
       if (a === "move-down") moveSlide(1);
     });
+    let canvasSelection = null;
+    function rememberCanvasSelection() {
+      const selection = window.getSelection();
+      if (!selection || !selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      if (canvas.contains(range.commonAncestorContainer)) canvasSelection = range.cloneRange();
+    }
+    function restoreCanvasSelection() {
+      if (!canvasSelection) return false;
+      try {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(canvasSelection);
+        return true;
+      } catch (_) { return false; }
+    }
+    document.addEventListener("selectionchange", rememberCanvasSelection);
+    canvas.addEventListener("keyup", rememberCanvasSelection);
+    canvas.addEventListener("mouseup", rememberCanvasSelection);
+    function applyInlineStyle(property, value) {
+      restoreCanvasSelection();
+      const selection = window.getSelection();
+      if (!selection || !selection.rangeCount || selection.isCollapsed || !canvas.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+        showNotice("请先选中要格式化的文字。");
+        return;
+      }
+      const range = selection.getRangeAt(0);
+      const wrapper = document.createElement("span");
+      wrapper.style[property] = value;
+      wrapper.appendChild(range.extractContents());
+      range.insertNode(wrapper);
+      const next = document.createRange();
+      next.selectNodeContents(wrapper);
+      selection.removeAllRanges();
+      selection.addRange(next);
+      canvasSelection = next.cloneRange();
+      syncFromCanvas();
+      markDirty();
+    }
+    function runCanvasCommand(command, value) {
+      restoreCanvasSelection();
+      document.execCommand(command, false, value || null);
+      rememberCanvasSelection();
+      syncFromCanvas();
+      markDirty();
+    }
+    const editToolbar = document.getElementById("edit-toolbar");
+    editToolbar.addEventListener("pointerdown", function(event){
+      if (event.target.closest && event.target.closest("button")) {
+        rememberCanvasSelection();
+        event.preventDefault();
+      }
+    });
+    editToolbar.addEventListener("click", function(event){
+      const cmd = event.target.closest ? event.target.closest("[data-cmd]") : null;
+      const al = event.target.closest ? event.target.closest("[data-align]") : null;
+      const list = event.target.closest ? event.target.closest("[data-list]") : null;
+      if (cmd) runCanvasCommand(cmd.dataset.cmd);
+      if (al) runCanvasCommand("justify" + al.dataset.align.charAt(0).toUpperCase() + al.dataset.align.slice(1));
+      if (list) runCanvasCommand(list.dataset.list);
+    });
     canvas.addEventListener("input", function(){ syncFromCanvas(); markDirty(); renderThumbs(); updateNavigation(); });
     canvas.addEventListener("blur", function(){ syncFromCanvas(); markDirty(); }, true);
     notesInput.addEventListener("input", function(){ const s = currentSlide(); if (s) { s.notes = notesInput.value.slice(0, 4000); markDirty(); } });
-    document.getElementById("edit-toolbar").addEventListener("click", function(event){
-      const cmd = event.target.closest ? event.target.closest("[data-cmd]") : null;
-      const al = event.target.closest ? event.target.closest("[data-align]") : null;
-      if (cmd) document.execCommand(cmd.dataset.cmd, false, null);
-      if (al) document.execCommand("justify" + al.dataset.align.charAt(0).toUpperCase() + al.dataset.align.slice(1), false, null);
-    });
-    document.getElementById("font-size-select").addEventListener("change", function(e){ document.execCommand("fontSize", false, "4"); syncFromCanvas(); markDirty(); });
+    document.getElementById("font-size-select").addEventListener("change", function(e){ applyInlineStyle("fontSize", (Number(e.target.value) || 20) + "px"); });
+    document.getElementById("font-color").addEventListener("input", function(e){ applyInlineStyle("color", e.target.value); });
     document.getElementById("bg-color").addEventListener("input", function(e){ const s = currentSlide(); if (s) { s.bg = e.target.value; canvas.style.background = s.bg; markDirty(); } });
     document.getElementById("insert-image-url-button").addEventListener("click", function(){ document.getElementById("urlbar").classList.toggle("show"); document.getElementById("image-url-input").focus(); });
     async function insertImageUrl(url) {
       url = (url || "").trim();
       if (!url) return;
+      let imageUrl;
+      try {
+        imageUrl = new URL(url, location.href);
+        if (imageUrl.protocol !== "https:" && imageUrl.protocol !== "http:") throw new Error();
+      } catch (_) { showNotice("图片链接无效。请使用 http 或 https 地址。"); return; }
       const s = currentSlide(); if (!s) return;
-      s.image = url; if (s.layout === "title-content") s.layout = "pic-text";
+      s.image = imageUrl.href; if (s.layout === "title-content") s.layout = "pic-text";
       markDirty(); renderAll(); showNotice("图片已插入。");
     }
     document.getElementById("image-url-ok").addEventListener("click", function(){ insertImageUrl(document.getElementById("image-url-input").value); });
     document.getElementById("image-url-input").addEventListener("keydown", function(e){ if (e.key === "Enter") insertImageUrl(e.target.value); });
-    canvas.addEventListener("dragover", function(e){ e.preventDefault(); });
+    async function insertImageFromCloud() {
+      try {
+        const selected = await WebWindows.fileDialog.open({
+          title: "从云资料选择图片",
+          fileTypes: [{ name: "图片", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
+          multiple: false,
+          purpose: "slide-editor-insert-image"
+        });
+        if (!selected) return;
+        const blob = await WebWindows.fileDialog.read(selected);
+        const reader = new FileReader();
+        reader.onload = function(){
+          const slide = currentSlide();
+          if (!slide) return;
+          slide.image = String(reader.result || "");
+          if (slide.layout === "title-content") slide.layout = "pic-text";
+          markDirty(); renderAll(); showNotice("已从云资料插入图片。");
+        };
+        reader.onerror = function(){ showNotice("图片读取失败。"); };
+        reader.readAsDataURL(blob);
+      } catch (error) { showNotice(error.message || "云资料图片读取失败。"); }
+    }
+    document.getElementById("insert-image-cloud-button").addEventListener("click", insertImageFromCloud);
+    document.addEventListener("dragover", function(event){
+      if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length) event.preventDefault();
+    }, true);
+    document.addEventListener("drop", function(event){
+      if (!event.dataTransfer || !event.dataTransfer.files || !event.dataTransfer.files.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      showNotice("请先将文件保存到 WebWindows 云资料，再使用“从云资料打开”或“云资料图片”选择。");
+    }, true);
+    canvas.addEventListener("dragover", function(e){ if (e.dataTransfer?.files?.length) e.preventDefault(); });
     canvas.addEventListener("drop", function(e){
-      e.preventDefault();
       const dt = e.dataTransfer;
-      if (dt && dt.files && dt.files.length) {
-        const f = dt.files[0];
-        if (f && f.type && f.type.indexOf("image/") === 0) {
-          const r = new FileReader();
-          r.onload = function(){ const s = currentSlide(); if (s) { s.image = String(r.result); if (s.layout === "title-content") s.layout = "pic-text"; markDirty(); renderAll(); } };
-          r.readAsDataURL(f);
-          return;
-        }
-      }
+      if (dt && dt.files && dt.files.length) { e.preventDefault(); showNotice("请先将图片保存到 WebWindows 云资料，再使用“云资料图片”插入。"); return; }
       const url = dt ? dt.getData("text/uri-list") || dt.getData("text/plain") : "";
       if (url) insertImageUrl(url);
     });

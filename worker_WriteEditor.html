@@ -6,7 +6,7 @@
   <title>WebWindows Write Editor</title>
   <script src="assets/js/locale-region.js?v=20260802-1"></script>
   <script defer src="assets/js/tw.js?v=20260802-device-experience-3"></script>
-  <script defer src="assets/js/i18n-editors.js?v=20260930-1"></script>
+  <script defer src="assets/js/i18n-editors.js?v=20261009-write-ribbon-1"></script>
   <link rel="icon" href="assets/icons/writeeditor.svg">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js"></script>
@@ -23,11 +23,22 @@
     .save{padding:0 15px!important;background:#dbeafe!important;color:#1d4ed8!important;font-weight:700}.filename{margin-left:auto;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569;font-size:12px}
     .pill{padding:4px 8px;border-radius:999px;background:#fff3cd;color:#805b00;font-size:11px;font-weight:700}.status{min-width:62px;text-align:right;color:#64748b;font-size:11px}.status.error{color:#b91c1c}.status.saved{color:#047857}
     .notice{display:none;padding:7px 12px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#854d0e;font-size:12px;flex:none}.notice.show{display:block}
-    .toolbar{min-height:43px;display:flex;align-items:center;gap:3px;padding:5px 9px;background:#fff;border-bottom:1px solid #d8e0e8;flex:none;overflow-x:auto;flex-wrap:nowrap}
-    .toolbar button{min-width:31px;padding:0 8px;font-weight:600;white-space:nowrap}.toolbar button.active{background:#dbeafe;color:#1d4ed8}.toolbar select{padding:0 8px;border-color:#d9e1ea;background:#fff;max-width:150px}.toolbar .style{width:112px}.toolbar .font{width:135px}.toolbar .size{width:67px}
+    .toolbar{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;background:#f8fafc;border-bottom:1px solid #cbd5e1;flex:none;overflow:visible}
+    .ribbon-tabs{height:34px;display:flex;align-items:stretch;gap:2px;padding:0 10px;border-bottom:1px solid #d8e0e8;overflow-x:auto;flex:none}
+    .toolbar .ribbon-tab{height:34px;min-width:58px;padding:0 12px;border:0;border-radius:5px 5px 0 0;background:transparent;color:#334155;font-weight:500;white-space:nowrap}
+    .toolbar .ribbon-tab:hover{background:#edf2f7}.toolbar .ribbon-tab.active{background:#fff;color:#1d4ed8;box-shadow:inset 0 -2px #2563eb}
+    .ribbon-panel{display:none;min-height:102px;align-items:stretch;gap:0;padding:7px 10px 5px;background:#fff;overflow-x:auto;flex:none}
+    .ribbon-panel.active{display:flex}.ribbon-group{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:max-content;padding:0 10px 15px;border-right:1px solid #e2e8f0}
+    .ribbon-group:first-child{padding-left:2px}.ribbon-group:last-child{border-right:0}.ribbon-group-label{position:absolute;right:8px;bottom:0;left:8px;color:#64748b;text-align:center;font-size:10px;line-height:13px;white-space:nowrap}
+    .ribbon-tools{display:flex;align-items:center;gap:3px;min-height:31px;flex-wrap:wrap}.ribbon-tools+.ribbon-tools{margin-top:2px}
+    .toolbar button{min-width:31px;padding:0 8px;font-weight:600;white-space:nowrap}.toolbar button.active{background:#dbeafe;color:#1d4ed8}.toolbar select{padding:0 8px;border-color:#d9e1ea;background:#fff;max-width:150px}.toolbar .font{width:145px}.toolbar .size{width:67px}
     .toolbar input[data-color-command]{width:30px;padding:3px;border:1px solid #d9e1ea;background:#fff}.divider{width:1px;height:24px;margin:0 4px;background:#d9e1ea;flex:none}
-    .templatebar{display:flex;align-items:center;gap:6px;padding:5px 10px;background:#f1f5f9;border-bottom:1px solid #d8e0e8;font-size:12px;flex:none;overflow-x:auto}
-    .templatebar button{border:1px solid #cbd5e1;border-radius:6px;background:#fff;padding:4px 10px;cursor:pointer;white-space:nowrap}
+    .style-gallery{display:flex;gap:5px;align-items:stretch}.toolbar .style-tile{width:83px;height:67px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:5px 7px;border:1px solid #d5dde7;border-radius:3px;background:#fff;color:#334155;text-align:left;font-weight:400}
+    .toolbar .style-tile:hover,.toolbar .style-tile.active{border-color:#60a5fa;background:#eff6ff;color:#1d4ed8}.style-sample{display:block;max-width:100%;overflow:hidden;color:#1f2937;white-space:nowrap;text-overflow:ellipsis}.style-sample.body{font-size:13px}.style-sample.h1{font-size:17px;font-weight:700}.style-sample.h2{font-size:15px;font-weight:700}.style-sample.h3{font-size:13px;font-weight:700}.style-sample.quote{font-size:13px;font-style:italic;border-left:2px solid #94a3b8;padding-left:4px}
+    .templatebar{display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:220px;padding:0 10px 15px;font-size:12px}.templatebar .template-actions{display:flex;align-items:center;gap:5px}.templatebar button{height:29px!important;border:1px solid #cbd5e1!important;border-radius:5px!important;background:#fff!important;padding:0 9px!important;cursor:pointer;white-space:nowrap}.templatebar .template-note{color:#94a3b8;font-size:10px;white-space:nowrap}
+    .academicbar{align-items:center;font-size:12px}
+    .academicbar button,.academicbar select{height:29px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;padding:0 9px;color:#263446;cursor:pointer;white-space:nowrap}
+    .academicbar button:hover,.academicbar select:hover{background:#eff6ff;border-color:#93c5fd}.academicbar button.active{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8}
     .findpanel{display:none;align-items:center;gap:6px;padding:6px 10px;background:#fffbeb;border-bottom:1px solid #fde68a;font-size:12px;flex:none;flex-wrap:wrap}
     .findpanel.show{display:flex}.findpanel input{border:1px solid #cbd5e1;border-radius:5px;height:30px;padding:0 8px}
     .hfbar{display:none;gap:6px;padding:6px 10px;background:#eff6ff;border-bottom:1px solid #bfdbfe;font-size:12px;flex:none;flex-wrap:wrap;align-items:center}
@@ -40,6 +51,16 @@
     #preview-host{display:none}.docx-wrapper{background:transparent!important;padding:0!important}.docx-wrapper>section.docx{box-shadow:0 2px 12px rgba(15,23,42,.16)!important;margin:0 auto 24px!important}
     .page{width:794px;min-height:1123px;margin:0 auto;padding:86px 82px;background:#fff;box-shadow:0 2px 12px rgba(15,23,42,.16);outline:none;line-height:1.65;color:#111827;overflow-wrap:anywhere}
     .page:focus{box-shadow:0 3px 18px rgba(37,99,235,.2)}.page p{margin:0 0 10px}.page h1{font-size:28px}.page h2{font-size:23px}.page h3{font-size:19px}.page img{max-width:100%;height:auto}.page table{border-collapse:collapse;width:100%;margin:10px 0}.page td,.page th{border:1px solid #94a3b8;padding:6px 8px}.page blockquote{margin:12px 0;padding:8px 16px;border-left:4px solid #60a5fa;background:#eff6ff}
+    .page.academic-format{font-family:"Times New Roman","SimSun",serif;font-size:16px;line-height:1.5}
+    .page.academic-format p:not(.thesis-title):not(.thesis-meta):not(.thesis-keywords){text-align:justify;text-indent:2em;margin:0 0 8px}
+    .page.academic-format h1,.page.academic-format h2,.page.academic-format h3{font-family:"Microsoft YaHei","SimHei",sans-serif;text-indent:0;line-height:1.4}
+    .page.academic-format h1{text-align:center;font-size:24px;margin:24px 0 16px}.page.academic-format h2{font-size:20px;margin:20px 0 10px}.page.academic-format h3{font-size:17px;margin:16px 0 8px}
+    .page .thesis-title{text-align:center;text-indent:0;font-family:"SimHei","Microsoft YaHei",sans-serif;font-size:28px;font-weight:700;margin:72px 0 30px}
+    .page .thesis-meta{text-align:center;text-indent:0;line-height:2;margin:0}
+    .page .thesis-keywords{text-indent:0;font-weight:600}
+    .page .generated-toc ol{list-style:none;padding-left:0}.page .generated-toc li{margin:5px 0}.page .generated-toc .toc-level-2{padding-left:18px}.page .generated-toc .toc-level-3{padding-left:36px}
+    .page .citation{font-size:.92em;white-space:nowrap}.page .footnote-marker{font-size:.8em;vertical-align:super}.page .references-section,.page .footnotes-section{page-break-before:auto}
+    .page .references-section ol,.page .references-section ul,.page .footnotes-section ol{padding-left:28px}.page .references-section ul{list-style:none;padding-left:0}.page .references-section li,.page .footnotes-section li{padding-left:4px;margin:0 0 7px;text-indent:0;overflow-wrap:anywhere}
     .page pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;white-space:pre-wrap}
     .doc-header,.doc-footer{border:1px dashed #93c5fd;background:#f8fbff;color:#475569;font-size:12px;padding:8px 12px;margin-bottom:12px}
     .doc-footer{margin-bottom:0;margin-top:16px}.pagebreak{border-top:2px dashed #94a3b8;margin:18px 0;height:0}
@@ -48,9 +69,15 @@
     .footer{height:31px;display:flex;align-items:center;gap:16px;padding:0 12px;background:#f8fafc;border-top:1px solid #d8e0e8;color:#64748b;font-size:11px;flex:none}.footer .zoom{margin-left:auto;display:flex;gap:6px;align-items:center}
     .footer button{border:0;background:transparent;cursor:pointer;color:#64748b}.footer button:hover{color:#1d4ed8}
     .menu{position:fixed;top:39px;left:8px;z-index:20;display:none;min-width:220px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.18)}.menu.show{display:block}.menu button{display:block;width:100%;height:34px;padding:0 10px;border:0;border-radius:5px;background:#fff;text-align:left;cursor:pointer}.menu button:hover{background:#eff6ff}.menu button:disabled{color:#94a3b8;cursor:not-allowed}.mode-buttons{display:flex;gap:2px}
+    .context-menu{position:fixed;z-index:60;display:none;width:250px;max-height:80vh;overflow:auto;padding:5px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 12px 34px rgba(15,23,42,.22);font-size:13px}
+    .context-menu.show{display:block}.context-menu button{width:100%;height:31px;padding:0 9px;border:0;border-radius:5px;background:#fff;color:#263446;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+    .context-menu button:hover,.context-menu button:focus-visible{background:#eff6ff;outline:none}.context-menu button:disabled{color:#a0aab8;cursor:not-allowed}.context-menu kbd{color:#94a3b8;font:inherit;font-size:11px}.context-menu .separator{height:1px;margin:4px 3px;background:#e2e8f0}
     .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(15,23,42,.4);z-index:50}.modal.show{display:grid}.modal .box{background:#fff;border-radius:10px;padding:18px;min-width:300px;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.modal h3{margin:0 0 10px}.modal .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
-    @media(max-width:850px){.page{width:calc(100vw - 36px);min-height:calc((100vw - 36px)*1.414);padding:9vw}.font,.filename{display:none}}
-    @media print{.appbar,.toolbar,.notice,.footer,.templatebar,.findpanel,.hfbar,.outline{display:none!important}.workspace{overflow:visible;background:#fff}.view{padding:0}.page{box-shadow:none;margin:0;width:auto;min-height:0}}
+    .modal .academic-form{display:grid;gap:9px}.modal .academic-form label{display:grid;gap:4px;font-size:12px;color:#475569}.modal .academic-form input,.modal .academic-form select{width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1f2937}
+    .modal .academic-form[hidden]{display:none}
+    .modal .dialog-note{font-size:12px;color:#64748b;line-height:1.5;margin:0 0 10px}.modal .box.wide{width:min(500px,calc(100vw - 32px));max-height:90vh;overflow:auto}
+    @media(max-width:850px){.page{width:calc(100vw - 36px);min-height:calc((100vw - 36px)*1.414);padding:9vw}.font,.filename{display:none}.ribbon-panel{min-height:94px;padding-right:6px;padding-left:6px}.toolbar .style-tile{width:70px}}
+    @media print{.appbar,.toolbar,.academicbar,.notice,.footer,.templatebar,.findpanel,.hfbar,.outline,.context-menu{display:none!important}.workspace{overflow:visible;background:#fff}.view{padding:0}.page{box-shadow:none;margin:0;width:auto;min-height:0}}
   </style>
 </head>
 <body>
@@ -62,7 +89,6 @@
     <div class="mode-buttons">
       <button id="edit-mode-button" type="button">编辑</button>
       <button id="read-mode-button" type="button">阅读</button>
-      <button id="outline-button" type="button" title="大纲导航">大纲</button>
     </div>
     <span id="readonly-pill" class="pill" hidden>只读</span>
     <span id="filename" class="filename">新建文档.docx</span>
@@ -70,65 +96,57 @@
   </header>
   <div id="notice" class="notice"></div>
   <div id="toolbar" class="toolbar">
-    <select class="style" aria-label="段落样式" data-format="formatBlock">
-      <option value="p">正文</option><option value="h1">标题 1</option><option value="h2">标题 2</option><option value="h3">标题 3</option><option value="blockquote">引用</option><option value="pre">代码</option>
-    </select>
-    <select class="font" aria-label="字体" data-format="fontName">
-      <option>Microsoft YaHei</option><option>SimSun</option><option>SimHei</option><option>Arial</option><option>Times New Roman</option>
-    </select>
-    <select class="size" aria-label="字号" data-format="fontSize">
-      <option value="2">10</option><option value="3" selected>12</option><option value="4">14</option><option value="5">18</option><option value="6">24</option><option value="7">36</option>
-    </select>
-    <div class="divider"></div>
-    <button type="button" title="粗体" data-command="bold">B</button>
-    <button type="button" title="斜体" data-command="italic"><i>I</i></button>
-    <button type="button" title="下划线" data-command="underline"><u>U</u></button>
-    <button type="button" title="删除线" data-command="strikeThrough"><s>S</s></button>
-    <button type="button" title="上标" data-command="superscript">X²</button>
-    <button type="button" title="下标" data-command="subscript">X₂</button>
-    <input data-color-command="foreColor" value="#111827" title="文字颜色" aria-label="文字颜色">
-    <input data-color-command="hiliteColor" value="#fff59d" title="文字高亮" aria-label="文字高亮">
-    <div class="divider"></div>
-    <button type="button" title="左对齐" data-command="justifyLeft">左</button>
-    <button type="button" title="居中" data-command="justifyCenter">中</button>
-    <button type="button" title="右对齐" data-command="justifyRight">右</button>
-    <button type="button" title="两端对齐" data-command="justifyFull">齐</button>
-    <select id="lineheight-select" aria-label="行距" title="行距">
-      <option value="">行距</option><option value="1.0">1.0</option><option value="1.5">1.5</option><option value="2.0">2.0</option>
-    </select>
-    <div class="divider"></div>
-    <button type="button" title="项目符号" data-command="insertUnorderedList">• 列表</button>
-    <button type="button" title="编号" data-command="insertOrderedList">1. 列表</button>
-    <button type="button" title="减少缩进" data-command="outdent">‹</button>
-    <button type="button" title="增加缩进" data-command="indent">›</button>
-    <button type="button" title="引用块" id="quote-button">引用</button>
-    <button type="button" title="代码块" id="code-button">代码</button>
-    <button type="button" title="清除格式" data-command="removeFormat">清除格式</button>
-    <div class="divider"></div>
-    <button id="table-button" type="button" title="插入表格">表格</button>
-    <button id="image-cloud-button" type="button" title="从云资料插入图片">图片</button>
-    <button id="image-url-button" type="button" title="插入网络图片">图链</button>
-    <button id="link-button" type="button" title="插入链接">链接</button>
-    <button id="hr-button" type="button" title="插入水平线">横线</button>
-    <button id="pagebreak-button" type="button" title="插入分页符">分页</button>
-    <button id="datetime-button" type="button" title="插入日期时间">日期</button>
-    <button id="pagenum-button" type="button" title="插入页码占位">页码</button>
-    <select id="symbol-select" aria-label="插入符号" title="插入符号">
-      <option value="">符号</option><option value="©">©</option><option value="®">®</option><option value="™">™</option><option value="★">★</option><option value="☆">☆</option><option value="→">→</option>
-    </select>
-    <div class="divider"></div>
-    <button id="find-button" type="button" title="查找替换">查找</button>
-    <button id="count-button" type="button" title="字数统计">字数</button>
-    <button id="selectall-button" type="button" title="全选">全选</button>
-    <button id="paste-text-button" type="button" title="粘贴为纯文本">纯粘贴</button>
-    <button id="clear-format-button" type="button" title="选择性清除格式">清格式</button>
-  </div>
-  <div class="templatebar" id="templatebar">
-    <span>模板：</span>
-    <button type="button" data-template="meeting">会议纪要</button>
-    <button type="button" data-template="report">工作报告</button>
-    <button type="button" data-template="letter">公函</button>
-    <span style="color:#94a3b8">支持把 .docx/.html/.txt 拖入编辑区自动导入</span>
+    <nav class="ribbon-tabs" role="tablist" aria-label="编辑功能区">
+      <button id="ribbon-tab-home" class="ribbon-tab active" type="button" role="tab" aria-controls="ribbon-panel-home" aria-selected="true" data-ribbon-tab="home">开始</button>
+      <button id="ribbon-tab-insert" class="ribbon-tab" type="button" role="tab" aria-controls="ribbon-panel-insert" aria-selected="false" data-ribbon-tab="insert">插入</button>
+      <button id="ribbon-tab-layout" class="ribbon-tab" type="button" role="tab" aria-controls="ribbon-panel-layout" aria-selected="false" data-ribbon-tab="layout">布局</button>
+      <button id="ribbon-tab-references" class="ribbon-tab" type="button" role="tab" aria-controls="ribbon-panel-references" aria-selected="false" data-ribbon-tab="references">参考文献</button>
+      <button id="ribbon-tab-review" class="ribbon-tab" type="button" role="tab" aria-controls="ribbon-panel-review" aria-selected="false" data-ribbon-tab="review">审阅</button>
+      <button id="ribbon-tab-view" class="ribbon-tab" type="button" role="tab" aria-controls="ribbon-panel-view" aria-selected="false" data-ribbon-tab="view">视图</button>
+    </nav>
+    <div id="ribbon-panel-home" class="ribbon-panel active" role="tabpanel" aria-labelledby="ribbon-tab-home" aria-hidden="false" data-ribbon-panel="home">
+      <div class="ribbon-group"><div class="style-gallery" aria-label="样式库">
+        <button class="style-tile active" type="button" data-style-block="p"><span class="style-sample body">Aa</span><span>正文</span></button>
+        <button class="style-tile" type="button" data-style-block="h1"><span class="style-sample h1">Aa</span><span>标题 1</span></button>
+        <button class="style-tile" type="button" data-style-block="h2"><span class="style-sample h2">Aa</span><span>标题 2</span></button>
+        <button class="style-tile" type="button" data-style-block="h3"><span class="style-sample h3">Aa</span><span>标题 3</span></button>
+        <button class="style-tile" type="button" data-style-block="blockquote"><span class="style-sample quote">Aa</span><span>引用</span></button>
+      </div><span class="ribbon-group-label">样式库</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools">
+        <select class="font" aria-label="字体" data-format="fontName"><option>Microsoft YaHei</option><option>SimSun</option><option>SimHei</option><option>Arial</option><option>Times New Roman</option></select>
+        <select class="size" aria-label="字号" data-format="fontSize"><option value="2">10</option><option value="3" selected>12</option><option value="4">14</option><option value="5">18</option><option value="6">24</option><option value="7">36</option></select>
+      </div><div class="ribbon-tools">
+        <button type="button" title="粗体" data-command="bold">B</button><button type="button" title="斜体" data-command="italic"><i>I</i></button><button type="button" title="下划线" data-command="underline"><u>U</u></button><button type="button" title="删除线" data-command="strikeThrough"><s>S</s></button><button type="button" title="上标" data-command="superscript">X²</button><button type="button" title="下标" data-command="subscript">X₂</button><input data-color-command="foreColor" value="#111827" title="文字颜色" aria-label="文字颜色"><input data-color-command="hiliteColor" value="#fff59d" title="文字高亮" aria-label="文字高亮">
+      </div><span class="ribbon-group-label">字体</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools">
+        <button type="button" title="左对齐" data-command="justifyLeft">左</button><button type="button" title="居中" data-command="justifyCenter">中</button><button type="button" title="右对齐" data-command="justifyRight">右</button><button type="button" title="两端对齐" data-command="justifyFull">齐</button>
+        <select id="lineheight-select" aria-label="行距" title="行距"><option value="">行距</option><option value="1.0">1.0</option><option value="1.5">1.5</option><option value="2.0">2.0</option></select>
+      </div><div class="ribbon-tools">
+        <button type="button" title="项目符号" data-command="insertUnorderedList">• 列表</button><button type="button" title="编号" data-command="insertOrderedList">1. 列表</button><button type="button" title="减少缩进" data-command="outdent">‹</button><button type="button" title="增加缩进" data-command="indent">›</button><button type="button" title="引用块" id="quote-button">引用</button><button type="button" title="代码块" id="code-button">代码</button>
+      </div><span class="ribbon-group-label">段落</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button type="button" title="清除格式" data-command="removeFormat">清除格式</button></div><span class="ribbon-group-label">编辑</span></div>
+    </div>
+    <div id="ribbon-panel-insert" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-insert" aria-hidden="true" data-ribbon-panel="insert">
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="table-button" type="button" title="插入表格">表格</button><button id="image-cloud-button" type="button" title="从云资料插入图片">图片</button><button id="image-url-button" type="button" title="插入网络图片">图链</button><button id="link-button" type="button" title="插入链接">链接</button><button id="hr-button" type="button" title="插入水平线">横线</button></div><span class="ribbon-group-label">插入对象</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="pagebreak-button" type="button" title="插入分页符">分页</button><button id="datetime-button" type="button" title="插入日期时间">日期</button><button id="pagenum-button" type="button" title="插入页码占位">页码</button><select id="symbol-select" aria-label="插入符号" title="插入符号"><option value="">符号</option><option value="©">©</option><option value="®">®</option><option value="™">™</option><option value="★">★</option><option value="☆">☆</option><option value="→">→</option></select></div><span class="ribbon-group-label">页面与符号</span></div>
+      <div class="templatebar ribbon-group" id="templatebar"><div class="template-actions"><span>模板：</span><button type="button" data-template="meeting">会议纪要</button><button type="button" data-template="report">工作报告</button><button type="button" data-template="letter">公函</button></div><span class="template-note">支持把 .docx/.html/.txt 拖入编辑区自动导入</span><span class="ribbon-group-label">快速模板</span></div>
+    </div>
+    <div id="ribbon-panel-layout" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-layout" aria-hidden="true" data-ribbon-panel="layout">
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="hf-toggle-button" type="button" title="页眉页脚设置">页眉页脚</button></div><span class="ribbon-group-label">页眉和页脚</span></div>
+    </div>
+    <div id="academicbar" class="academicbar ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-references" aria-hidden="true" data-ribbon-panel="references" aria-label="论文写作工具">
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="academic-template-button" type="button" title="插入毕业论文结构">毕业论文结构</button><button id="toc-button" type="button" title="生成或更新目录">更新目录</button></div><span class="ribbon-group-label">论文结构</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="citation-button" type="button" title="添加文献并插入引文">插入引文</button><button id="footnote-button" type="button" title="插入文末注释">文末注释</button><button id="references-button" type="button" title="跳转到参考文献">参考文献</button></div><div class="ribbon-tools"><select id="citation-style" aria-label="引文样式" title="引文样式"><option value="numeric">顺序编码制 [1]</option><option value="author-year">著者-年份</option></select></div><span class="ribbon-group-label">引文和注释</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="academic-format-button" type="button" title="应用基础学术排版">论文排版</button></div><span class="ribbon-group-label">文档格式</span></div>
+    </div>
+    <div id="ribbon-panel-review" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-review" aria-hidden="true" data-ribbon-panel="review">
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="find-button" type="button" title="查找替换">查找</button><button id="count-button" type="button" title="字数统计">字数</button></div><span class="ribbon-group-label">校对</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="selectall-button" type="button" title="全选">全选</button><button id="paste-text-button" type="button" title="粘贴为纯文本">纯粘贴</button><button id="clear-format-button" type="button" title="选择性清除格式">清格式</button></div><span class="ribbon-group-label">编辑</span></div>
+    </div>
+    <div id="ribbon-panel-view" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-view" aria-hidden="true" data-ribbon-panel="view">
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="outline-button" type="button" title="大纲导航">大纲</button></div><span class="ribbon-group-label">导航</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><label for="zoom-select">缩放</label><select id="zoom-select" aria-label="缩放"><option value="80">80%</option><option value="100" selected>100%</option><option value="120">120%</option><option value="150">150%</option></select></div><span class="ribbon-group-label">页面视图</span></div>
+    </div>
   </div>
   <div class="findpanel" id="findpanel">
     <label>查找 <input id="find-text" placeholder="关键词"></label>
@@ -164,12 +182,7 @@
     <button id="word-count" type="button" title="点击查看字数统计">0 字</button>
     <span id="mode-label">编辑模式</span>
     <label style="display:flex;gap:4px;align-items:center"><input id="autosave-toggle" checked style="width:14px;height:14px" aria-label="自动保存">自动保存</label>
-    <button id="hf-toggle-button" type="button" title="页眉页脚设置">页眉页脚</button>
-    <span class="zoom">A4 ·
-      <select id="zoom-select" aria-label="缩放">
-        <option value="80">80%</option><option value="100" selected>100%</option><option value="120">120%</option><option value="150">150%</option>
-      </select>
-    </span>
+    <span style="margin-left:auto">A4</span>
   </footer>
   <div id="file-menu" class="menu">
     <button type="button" data-file-action="new">新建空白文档</button>
@@ -183,15 +196,60 @@
     <button type="button" data-file-action="download-original">保存原文件副本到云资料</button>
     <button type="button" data-file-action="print">打印</button>
   </div>
+  <div id="editor-context-menu" class="context-menu" role="menu" aria-label="编辑区操作">
+    <button type="button" role="menuitem" data-context-action="undo">撤销 <kbd>Ctrl+Z</kbd></button>
+    <button type="button" role="menuitem" data-context-action="redo">重做 <kbd>Ctrl+Y</kbd></button>
+    <div class="separator"></div>
+    <button type="button" role="menuitem" data-context-action="cut">剪切 <kbd>Ctrl+X</kbd></button>
+    <button type="button" role="menuitem" data-context-action="copy">复制 <kbd>Ctrl+C</kbd></button>
+    <button type="button" role="menuitem" data-context-action="paste">粘贴为纯文本 <kbd>Ctrl+Shift+V</kbd></button>
+    <div class="separator"></div>
+    <button type="button" role="menuitem" data-context-action="bold">粗体</button>
+    <button type="button" role="menuitem" data-context-action="italic">斜体</button>
+    <button type="button" role="menuitem" data-context-action="underline">下划线</button>
+    <button type="button" role="menuitem" data-context-action="paragraph">正文</button>
+    <button type="button" role="menuitem" data-context-action="heading1">标题 1</button>
+    <button type="button" role="menuitem" data-context-action="heading2">标题 2</button>
+    <button type="button" role="menuitem" data-context-action="heading3">标题 3</button>
+    <div class="separator"></div>
+    <button type="button" role="menuitem" data-context-action="citation">插入引文</button>
+    <button type="button" role="menuitem" data-context-action="footnote">插入文末注释</button>
+    <button type="button" role="menuitem" data-context-action="toc">更新目录</button>
+    <button type="button" role="menuitem" data-context-action="table">插入表格</button>
+    <button type="button" role="menuitem" data-context-action="pagebreak">插入分页符</button>
+    <button type="button" role="menuitem" data-context-action="count">字数统计</button>
+  </div>
   <div class="modal" id="props-modal"><div class="box">
     <h3>文档属性</h3>
     <div id="props-body" style="font-size:13px;line-height:1.8;color:#334155"></div>
     <div class="row"><button type="button" id="props-close-button">关闭</button></div>
   </div></div>
+  <div class="modal" id="citation-modal" role="dialog" aria-modal="true" aria-labelledby="citation-title"><div class="box wide">
+    <h3 id="citation-title">插入文献引文</h3>
+    <p class="dialog-note">新文献会加入文末参考文献表。重复引用已有文献时，可从列表中选择。</p>
+    <div class="academic-form">
+      <label>选择已有文献或新建
+        <select id="citation-existing"><option value="new">新建参考文献…</option></select>
+      </label>
+      <div id="citation-fields" class="academic-form">
+        <label>作者 <input id="ref-author" autocomplete="off" placeholder="如：张三；Li, Wei"></label>
+        <label>题名 <input id="ref-title" autocomplete="off" placeholder="论文或著作题名"></label>
+        <label>来源 <input id="ref-source" autocomplete="off" placeholder="期刊、出版社、学校或网址"></label>
+        <label>年份 <input id="ref-year" inputmode="numeric" autocomplete="off" placeholder="2026"></label>
+        <label>DOI（可选） <input id="ref-doi" autocomplete="off" placeholder="10.xxxx/xxxxx"></label>
+      </div>
+    </div>
+    <div class="row"><button type="button" id="citation-cancel">取消</button><button type="button" id="citation-insert">插入引文</button></div>
+  </div></div>
+  <div class="modal" id="footnote-modal" role="dialog" aria-modal="true" aria-labelledby="footnote-title"><div class="box wide">
+    <h3 id="footnote-title">插入文末注释</h3>
+    <p class="dialog-note">正文会插入编号标记，文末自动生成对应注释，兼容 DOCX 导出。</p>
+    <div class="academic-form"><label>注释内容 <input id="footnote-text" autocomplete="off" placeholder="输入注释内容"></label></div>
+    <div class="row"><button type="button" id="footnote-cancel">取消</button><button type="button" id="footnote-insert">插入注释</button></div>
+  </div></div>
   <script>
   (function(){
     "use strict";
-    document.addEventListener("contextmenu", event => event.preventDefault());
     const params = new URLSearchParams(location.search);
     const resource = {
       source: params.get("source") || "",
@@ -213,10 +271,11 @@
     const status = document.getElementById("save-status");
     const notice = document.getElementById("notice");
     const fileMenu = document.getElementById("file-menu");
+    const contextMenu = document.getElementById("editor-context-menu");
     const saveButton = document.getElementById("save-button");
     const outline = document.getElementById("outline");
     const findpanel = document.getElementById("findpanel");
-    const state = { buffer: null, dirty: false, revision: 0, saving: false, saveAgain: false, timer: 0, mode: "edit", loading: true, autosave: true, createdAt: new Date().toISOString(), headerText: "", footerText: "" };
+    const state = { buffer: null, dirty: false, revision: 0, saving: false, saveAgain: false, timer: 0, mode: "edit", loading: true, autosave: true, createdAt: new Date().toISOString(), headerText: "", footerText: "", references: [], footnotes: [], academicFormatting: false, citationStyle: "numeric", selectionRange: null };
 
     document.getElementById("filename").textContent = resource.name;
     document.getElementById("readonly-pill").hidden = !readOnly;
@@ -253,9 +312,228 @@
       document.getElementById("word-count").textContent = s.chars + " 字 · " + s.words + " 词";
       return s;
     }
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>\"]/g, function(ch){ return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]; });
+    }
+    function rememberSelection() {
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount && editor.contains(selection.anchorNode)) {
+        state.selectionRange = selection.getRangeAt(0).cloneRange();
+      }
+    }
+    function updateStyleGallery() {
+      const selection = window.getSelection();
+      let node = selection && selection.anchorNode ? (selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentNode) : null;
+      while (node && node !== editor && !/^(P|H1|H2|H3|BLOCKQUOTE|PRE)$/i.test(node.tagName || "")) node = node.parentNode;
+      const block = node && node !== editor ? node.tagName.toLowerCase() : "p";
+      toolbar.querySelectorAll("[data-style-block]").forEach(function(button){
+        button.classList.toggle("active", button.getAttribute("data-style-block") === block);
+      });
+    }
+    function restoreSelection() {
+      editor.focus();
+      if (!state.selectionRange || !editor.contains(state.selectionRange.commonAncestorContainer)) return;
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(state.selectionRange);
+    }
+    function collapseSavedSelectionToEnd() {
+      restoreSelection();
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount && editor.contains(selection.anchorNode)) {
+        selection.collapseToEnd();
+        rememberSelection();
+      }
+    }
+    function insertHtmlAtSelection(html) {
+      restoreSelection();
+      document.execCommand("insertHTML", false, safeHtml(html));
+      rememberSelection();
+      markDirty();
+    }
+    function academicHeadings() {
+      return Array.from(editor.querySelectorAll("h1,h2,h3")).filter(function(heading){
+        return !heading.classList.contains("thesis-title") && !heading.closest("[data-generated-toc],[data-generated-references],[data-generated-footnotes]");
+      });
+    }
+    function buildTableOfContents() {
+      const headings = academicHeadings();
+      if (!headings.length) { showNotice("文档中还没有标题。先将章节名称设为标题 1–3，再更新目录。"); return; }
+      let section = editor.querySelector("[data-generated-toc]");
+      if (!section) {
+        section = document.createElement("section");
+        section.className = "generated-toc";
+        section.setAttribute("data-generated-toc", "true");
+        const title = document.createElement("h2");
+        title.textContent = "目录";
+        section.appendChild(title);
+        restoreSelection();
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount && editor.contains(selection.anchorNode)) {
+          let block = selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentNode;
+          while (block && block.parentNode !== editor) block = block.parentNode;
+          if (block && block.parentNode === editor) editor.insertBefore(section, block.nextSibling);
+          else editor.appendChild(section);
+        } else editor.appendChild(section);
+      }
+      let list = section.querySelector("ol");
+      if (!list) { list = document.createElement("ol"); section.appendChild(list); }
+      Array.from(section.children).filter(function(child){ return child.tagName === "P"; }).forEach(function(placeholder){ placeholder.remove(); });
+      list.replaceChildren();
+      headings.forEach(function(heading, index){
+        if (!heading.id) heading.id = "ww-heading-" + (index + 1);
+        const item = document.createElement("li");
+        item.className = "toc-level-" + heading.tagName.slice(1);
+        const link = document.createElement("a");
+        link.href = "#" + heading.id;
+        link.textContent = (heading.innerText || "").trim() || ("标题 " + (index + 1));
+        item.appendChild(link);
+        list.appendChild(item);
+      });
+      markDirty();
+      showNotice("目录已根据标题 1–3 更新。");
+    }
+    function renderReferences() {
+      let section = editor.querySelector("[data-generated-references]");
+      if (!state.references.length) return;
+      if (!section) {
+        section = document.createElement("section");
+        section.className = "references-section";
+        section.setAttribute("data-generated-references", "true");
+        editor.appendChild(section);
+      }
+      section.replaceChildren();
+      const title = document.createElement("h2");
+      title.textContent = "参考文献";
+      section.appendChild(title);
+      const list = document.createElement(state.citationStyle === "author-year" ? "ul" : "ol");
+      const references = state.references.map(function(reference, index){ return { reference: reference, index: index }; });
+      if (state.citationStyle === "author-year") references.sort(function(a, b){ return a.reference.author.localeCompare(b.reference.author); });
+      references.forEach(function(entry){
+        const reference = entry.reference;
+        const index = entry.index;
+        const item = document.createElement("li");
+        item.id = reference.id;
+        const sourceParts = [];
+        if (reference.author) sourceParts.push(reference.author + ".");
+        if (reference.year) sourceParts.push("(" + reference.year + ").");
+        if (reference.title) sourceParts.push(reference.title + ".");
+        if (reference.source) sourceParts.push(reference.source + ".");
+        if (reference.doi) sourceParts.push("DOI: " + reference.doi);
+        item.textContent = sourceParts.join(" ") || ("未填写文献信息 " + (index + 1));
+        list.appendChild(item);
+      });
+      section.appendChild(list);
+      editor.appendChild(section);
+    }
+    function renderFootnotes() {
+      let section = editor.querySelector("[data-generated-footnotes]");
+      if (!state.footnotes.length) { if (section) section.remove(); return; }
+      if (!section) {
+        section = document.createElement("section");
+        section.className = "footnotes-section";
+        section.setAttribute("data-generated-footnotes", "true");
+        editor.appendChild(section);
+      }
+      section.replaceChildren();
+      const title = document.createElement("h2");
+      title.textContent = "注释";
+      section.appendChild(title);
+      const list = document.createElement("ol");
+      state.footnotes.forEach(function(note, index){
+        const item = document.createElement("li");
+        item.id = note.id;
+        item.textContent = note.text || ("注释 " + (index + 1));
+        list.appendChild(item);
+      });
+      section.appendChild(list);
+      const references = editor.querySelector("[data-generated-references]");
+      if (references) editor.insertBefore(section, references);
+      else editor.appendChild(section);
+    }
+    function citationLabel(reference, index) {
+      if (state.citationStyle === "author-year") {
+        const author = reference.author ? reference.author.split(/[，,;；]/)[0].trim() : "Anon.";
+        const year = reference.year || "n.d.";
+        return "(" + author + ", " + year + ")";
+      }
+      return "[" + (index + 1) + "]";
+    }
+    function insertCitation(reference) {
+      const index = state.references.findIndex(function(item){ return item.id === reference.id; });
+      if (index < 0) return;
+      collapseSavedSelectionToEnd();
+      const label = citationLabel(reference, index);
+      insertHtmlAtSelection('<a class="citation" data-reference-id="' + escapeHtml(reference.id) + '" href="#' + escapeHtml(reference.id) + '" title="跳转到参考文献">' + escapeHtml(label) + '</a>');
+      renderReferences();
+      updateCount();
+      document.getElementById("citation-modal").classList.remove("show");
+    }
+    function openCitationDialog() {
+      rememberSelection();
+      const select = document.getElementById("citation-existing");
+      select.replaceChildren();
+      const create = document.createElement("option");
+      create.value = "new";
+      create.textContent = "新建参考文献…";
+      select.appendChild(create);
+      state.references.forEach(function(reference, index){
+        const option = document.createElement("option");
+        option.value = reference.id;
+        option.textContent = "[" + (index + 1) + "] " + (reference.author || "未知作者") + " · " + (reference.title || "未命名文献");
+        select.appendChild(option);
+      });
+      document.getElementById("citation-fields").hidden = false;
+      document.getElementById("citation-modal").classList.add("show");
+      if (state.references.length) select.focus(); else document.getElementById("ref-author").focus();
+    }
+    function submitCitation() {
+      const selectedId = document.getElementById("citation-existing").value;
+      if (selectedId !== "new") {
+        const existing = state.references.find(function(reference){ return reference.id === selectedId; });
+        if (existing) insertCitation(existing);
+        return;
+      }
+      const title = document.getElementById("ref-title").value.trim();
+      if (!title) { document.getElementById("ref-title").focus(); showNotice("请填写文献题名。"); return; }
+      const reference = {
+        id: "ww-reference-" + (state.references.length + 1),
+        author: document.getElementById("ref-author").value.trim(),
+        title: title,
+        source: document.getElementById("ref-source").value.trim(),
+        year: document.getElementById("ref-year").value.trim(),
+        doi: document.getElementById("ref-doi").value.trim()
+      };
+      state.references.push(reference);
+      insertCitation(reference);
+      document.getElementById("ref-author").value = "";
+      document.getElementById("ref-title").value = "";
+      document.getElementById("ref-source").value = "";
+      document.getElementById("ref-year").value = "";
+      document.getElementById("ref-doi").value = "";
+    }
+    function openFootnoteDialog() {
+      rememberSelection();
+      document.getElementById("footnote-text").value = "";
+      document.getElementById("footnote-modal").classList.add("show");
+      document.getElementById("footnote-text").focus();
+    }
+    function submitFootnote() {
+      const text = document.getElementById("footnote-text").value.trim();
+      if (!text) { document.getElementById("footnote-text").focus(); return; }
+      collapseSavedSelectionToEnd();
+      const note = { id: "ww-footnote-" + (state.footnotes.length + 1), text: text };
+      state.footnotes.push(note);
+      const number = state.footnotes.length;
+      insertHtmlAtSelection('<sup class="footnote-marker"><a href="#' + note.id + '" title="跳转到注释">' + number + '</a></sup>');
+      renderFootnotes();
+      updateCount();
+      document.getElementById("footnote-modal").classList.remove("show");
+    }
     function setEditable(enabled) {
       editor.contentEditable = enabled ? "true" : "false";
-      toolbar.querySelectorAll("button,select,input").forEach(control => control.disabled = !enabled);
+      toolbar.querySelectorAll("button:not(.ribbon-tab):not(#outline-button),select:not(#zoom-select),input").forEach(control => control.disabled = !enabled);
+      document.getElementById("academicbar").querySelectorAll("button,select").forEach(control => control.disabled = !enabled);
       document.querySelectorAll('[data-command="undo"],[data-command="redo"]').forEach(control => control.disabled = !enabled);
       saveButton.disabled = false;
     }
@@ -323,10 +601,24 @@
       }
       editor.innerHTML = safeHtml(payload.html);
       state.revision = Number(payload.revision) || 0;
+      state.references = Array.isArray(payload.references) ? payload.references.map(function(item, index){ return {
+        id: String(item.id || ("ww-reference-" + (index + 1))).replace(/[^a-zA-Z0-9_-]/g, ""),
+        author: String(item.author || ""), title: String(item.title || ""), source: String(item.source || ""), year: String(item.year || ""), doi: String(item.doi || "")
+      }; }) : [];
+      state.footnotes = Array.isArray(payload.footnotes) ? payload.footnotes.map(function(item, index){ return {
+        id: String(item.id || ("ww-footnote-" + (index + 1))).replace(/[^a-zA-Z0-9_-]/g, ""), text: String(item.text || "")
+      }; }) : [];
+      state.academicFormatting = payload.academicFormatting === true;
+      state.citationStyle = payload.citationStyle === "author-year" ? "author-year" : "numeric";
+      editor.classList.toggle("academic-format", state.academicFormatting);
+      document.getElementById("academic-format-button").classList.toggle("active", state.academicFormatting);
+      document.getElementById("citation-style").value = state.citationStyle;
       if (payload.headerText) state.headerText = String(payload.headerText).slice(0, 200);
       if (payload.footerText) state.footerText = String(payload.footerText).slice(0, 200);
       if (payload.createdAt) state.createdAt = String(payload.createdAt);
       renderHeaderFooter();
+      renderReferences();
+      renderFootnotes();
       showNotice("已恢复上次保存的 Write Editor 编辑副本；原始 DOCX 未被覆盖。");
       return true;
     }
@@ -338,6 +630,7 @@
           editHost.style.display = "none";
           previewHost.style.display = "block";
           toolbar.style.display = "none";
+          contextMenu.classList.remove("show");
           state.mode = "read";
           document.getElementById("mode-label").textContent = "阅读模式";
         } finally { setLoading(false); }
@@ -413,6 +706,10 @@
           createdAt: state.createdAt,
           headerText: state.headerText,
           footerText: state.footerText,
+          references: state.references,
+          footnotes: state.footnotes,
+          academicFormatting: state.academicFormatting,
+          citationStyle: state.citationStyle,
           html: safeHtml(editor.innerHTML)
         };
         await uploadEditorBytes(new TextEncoder().encode(JSON.stringify(payload)));
@@ -438,13 +735,20 @@
       return head + safeHtml(editor.innerHTML) + foot;
     }
     function documentHtml() {
+      const bodyClass = state.academicFormatting ? " class=\"academic-format\"" : "";
       return "<!doctype html><html><head><meta charset=\"utf-8\"><style>\n" +
         "body{font-family:\"Microsoft YaHei\",Arial,sans-serif;font-size:12pt;line-height:1.6}\n" +
+        "body.academic-format{font-family:'Times New Roman','SimSun',serif;font-size:12pt;line-height:1.5}\n" +
+        "body.academic-format p:not(.thesis-title):not(.thesis-meta):not(.thesis-keywords){text-align:justify;text-indent:2em;margin:0 0 6pt}\n" +
+        "body.academic-format h1,body.academic-format h2,body.academic-format h3{font-family:'Microsoft YaHei','SimHei',sans-serif;text-indent:0;line-height:1.4}\n" +
+        ".thesis-title{text-align:center;text-indent:0;font-family:'SimHei','Microsoft YaHei',sans-serif;font-size:22pt;font-weight:bold;margin:54pt 0 24pt}.thesis-meta{text-align:center;text-indent:0;line-height:2;margin:0}\n" +
+        ".generated-toc ol{list-style:none;padding-left:0}.generated-toc li{margin:5pt 0}.toc-level-2{padding-left:18pt}.toc-level-3{padding-left:36pt}\n" +
+        ".references-section ol,.references-section ul,.footnotes-section ol{padding-left:28pt}.references-section ul{list-style:none;padding-left:0}.references-section li,.footnotes-section li{margin:0 0 5pt;text-indent:0}\n" +
         "h1{font-size:24pt}h2{font-size:18pt}h3{font-size:15pt}\n" +
         "table{border-collapse:collapse;width:100%}td,th{border:1px solid #777;padding:5px}\n" +
         "img{max-width:100%}\n" +
         ".pagebreak{page-break-before:always}\n" +
-        "</style></head><body>" + innerBodyHtml() + "</body></html>";
+        "</style></head><body" + bodyClass + ">" + innerBodyHtml() + "</body></html>";
     }
     function createDocxBlob() {
       if (!window.htmlDocx || !window.htmlDocx.asBlob) {
@@ -577,7 +881,17 @@
       state.revision = 0;
       state.headerText = "";
       state.footerText = "";
+      state.references = [];
+      state.footnotes = [];
+      state.academicFormatting = false;
+      state.citationStyle = "numeric";
+      state.selectionRange = null;
+      editor.classList.remove("academic-format");
+      document.getElementById("academic-format-button").classList.remove("active");
+      document.getElementById("citation-style").value = "numeric";
       renderHeaderFooter();
+      renderReferences();
+      renderFootnotes();
       resource.name = "新建文档.docx";
       resource.path = "";
       resource.readUrl = "";
@@ -593,7 +907,7 @@
     }
     function runCommand(command, value) {
       if (readOnly) return;
-      editor.focus();
+      restoreSelection();
       try { document.execCommand("styleWithCSS", false, false); } catch (_) {}
       document.execCommand(command, false, (value === undefined || value === null) ? null : value);
       markDirty();
@@ -709,7 +1023,7 @@
         html += "</tr>";
       }
       html += "</tbody></table><p><br></p>";
-      editor.focus();
+      restoreSelection();
       try {
         if (document.queryCommandSupported && document.queryCommandSupported("insertHTML")) {
           document.execCommand("insertHTML", false, safeHtml(html));
@@ -811,7 +1125,7 @@
       }
     }
     function buildOutline() {
-      const heads = Array.from(editor.querySelectorAll("h1,h2,h3"));
+      const heads = academicHeadings();
       outline.innerHTML = "";
       if (!heads.length) {
         const empty = document.createElement("div");
@@ -832,34 +1146,98 @@
         outline.appendChild(btn);
       });
     }
+    function openEditorContextMenu(event) {
+      if (state.mode !== "edit") return;
+      event.preventDefault();
+      rememberSelection();
+      const selection = window.getSelection();
+      const hasSelection = Boolean(selection && !selection.isCollapsed && editor.contains(selection.anchorNode));
+      contextMenu.querySelectorAll("[data-context-action]").forEach(function(button){
+        const action = button.getAttribute("data-context-action");
+        const writingAction = !["copy", "count"].includes(action);
+        button.disabled = readOnly && writingAction;
+        if ((action === "copy" || action === "cut") && !hasSelection) button.disabled = true;
+      });
+      contextMenu.style.left = Math.max(6, Math.min(event.clientX, window.innerWidth - 260)) + "px";
+      contextMenu.style.top = Math.max(6, Math.min(event.clientY, window.innerHeight - 60)) + "px";
+      contextMenu.classList.add("show");
+      const firstItem = contextMenu.querySelector("button:not(:disabled)");
+      if (firstItem) firstItem.focus();
+      requestAnimationFrame(function(){
+        const rect = contextMenu.getBoundingClientRect();
+        if (rect.bottom > window.innerHeight - 6) contextMenu.style.top = Math.max(6, window.innerHeight - rect.height - 6) + "px";
+      });
+    }
+    function runContextAction(action) {
+      contextMenu.classList.remove("show");
+      if (action === "count") {
+        const stats = updateCount();
+        showNotice("字数（去空白）：" + stats.chars + "　词数：" + stats.words + "　段数：" + stats.paras);
+        return;
+      }
+      if (action === "copy" || action === "cut") {
+        restoreSelection();
+        document.execCommand(action, false, null);
+        if (action === "cut") markDirty();
+        return;
+      }
+      if (action === "paste") { pastePlain(); return; }
+      if (action === "citation") { openCitationDialog(); return; }
+      if (action === "footnote") { openFootnoteDialog(); return; }
+      if (action === "toc") { buildTableOfContents(); return; }
+      if (action === "pagebreak") { collapseSavedSelectionToEnd(); insertHtmlAtSelection('<div class="pagebreak"></div><p><br></p>'); return; }
+      if (action === "table") { restoreSelection(); insertTableAtSelection(3, 3); return; }
+      const commands = { undo: "undo", redo: "redo", bold: "bold", italic: "italic", underline: "underline", paragraph: "formatBlock" };
+      if (/^heading[123]$/.test(action)) { runCommand("formatBlock", "h" + action.slice(-1)); return; }
+      if (action === "paragraph") { runCommand(commands[action], "p"); return; }
+      if (commands[action]) { runCommand(commands[action]); }
+    }
+    function applyAcademicFormatting() {
+      state.academicFormatting = !state.academicFormatting;
+      editor.classList.toggle("academic-format", state.academicFormatting);
+      document.getElementById("academic-format-button").classList.toggle("active", state.academicFormatting);
+      markDirty();
+      showNotice(state.academicFormatting ? "已应用论文排版：宋体正文、两端对齐、首行缩进和 1.5 倍行距。可按院校模板继续调整。" : "已关闭论文排版样式。");
+    }
+    function updateCitationLabels() {
+      state.citationStyle = document.getElementById("citation-style").value === "author-year" ? "author-year" : "numeric";
+      editor.querySelectorAll("[data-reference-id]").forEach(function(link){
+        const index = state.references.findIndex(function(reference){ return reference.id === link.getAttribute("data-reference-id"); });
+        if (index >= 0) link.textContent = citationLabel(state.references[index], index);
+      });
+      renderReferences();
+      markDirty();
+    }
     function applyZoom(value) {
       const pct = Number(value) || 100;
       try { editor.style.zoom = (pct / 100).toString(); }
       catch (_) { editor.style.fontSize = (pct / 100 * 16) + "px"; }
-      const label = document.querySelector(".footer .zoom");
-      if (label && label.firstChild) label.childNodes[0].textContent = "A4 · ";
     }
     function pastePlain() {
       if (readOnly) return;
+      rememberSelection();
       if (navigator.clipboard && navigator.clipboard.readText) {
         navigator.clipboard.readText().then(function(text){
-          editor.focus();
+          restoreSelection();
           document.execCommand("insertText", false, text || "");
+          rememberSelection();
           markDirty();
         }).catch(function(){ showNotice("剪贴板读取被拒绝，请用 Ctrl+Shift+V 粘贴为纯文本。"); });
       } else { showNotice("当前浏览器不支持读取剪贴板，请用 Ctrl+Shift+V 粘贴为纯文本。"); }
     }
     const TEMPLATES = {
+      thesis: '<h1 class="thesis-title">毕业论文题目</h1><p class="thesis-meta">学校：____________________</p><p class="thesis-meta">学院：____________________</p><p class="thesis-meta">专业：____________________</p><p class="thesis-meta">作者：____________________</p><p class="thesis-meta">学号：____________________</p><p class="thesis-meta">指导教师：____________________</p><p class="thesis-meta">提交日期：________年____月</p><div class="pagebreak"></div><h1>摘要</h1><p>在此撰写中文摘要，简要说明研究目的、方法、主要结果与结论。</p><p class="thesis-keywords">关键词：关键词一；关键词二；关键词三</p><h1>Abstract</h1><p>Write the English abstract here.</p><p class="thesis-keywords">Keywords: keyword one; keyword two; keyword three</p><div class="pagebreak"></div><section class="generated-toc" data-generated-toc="true"><h2>目录</h2><p>使用“更新目录”生成章节目录。</p></section><div class="pagebreak"></div><h1>第一章 绪论</h1><h2>1.1 研究背景与意义</h2><p>在此介绍研究背景、问题和研究意义。</p><h2>1.2 研究目标与研究内容</h2><p>在此说明研究目标、研究问题和主要内容。</p><h2>1.3 研究方法与论文结构</h2><p>在此说明研究方法，并概述各章节安排。</p><h1>第二章 文献综述</h1><h2>2.1 核心概念与理论基础</h2><p>在此界定核心概念并介绍理论基础。</p><h2>2.2 国内外研究进展</h2><p>在此梳理相关研究成果，比较主要观点与方法。</p><h2>2.3 研究评述</h2><p>在此总结已有研究的贡献与不足。</p><h1>第三章 研究设计</h1><h2>3.1 研究问题与假设</h2><p>在此列出研究问题或假设。</p><h2>3.2 数据来源与研究方法</h2><p>在此说明样本、数据来源、变量和分析方法。</p><h1>第四章 结果与分析</h1><h2>4.1 主要结果</h2><p>在此呈现主要研究结果。</p><h2>4.2 结果讨论</h2><p>结合文献与理论解释研究结果。</p><h1>第五章 结论与展望</h1><h2>5.1 研究结论</h2><p>在此回答研究问题并归纳主要结论。</p><h2>5.2 研究局限与未来方向</h2><p>在此说明研究局限，并提出后续研究方向。</p><h1>致谢</h1><p>在此感谢对研究提供帮助的个人与机构。</p><section class="references-section" data-generated-references="true"><h1>参考文献</h1><ol></ol></section>',
       meeting: "<h1>会议纪要</h1><p>会议时间：</p><p>参会人员：</p><p>会议议题：</p><h2>一、会议内容</h2><p>1. </p><h2>二、决议事项</h2><p>1. </p><h2>三、下一步行动</h2><p>负责人：　截止：</p>",
       report: "<h1>工作报告</h1><p>汇报人：　日期：</p><h2>一、本期工作总结</h2><p>1. </p><h2>二、存在问题</h2><p>1. </p><h2>三、下期计划</h2><p>1. </p>",
       letter: "<h1 style=\"text-align:center\">公函</h1><p>××单位：</p><p>　　现就××事项函告如下：</p><p>　　一、</p><p>　　特此函达。</p><p style=\"text-align:right\">××单位（盖章）</p><p style=\"text-align:right\">×年×月×日</p>"
     };
     function insertTemplate(kind) {
       if (readOnly) return;
-      editor.focus();
+      restoreSelection();
       const html = safeHtml(TEMPLATES[kind] || "");
       try { document.execCommand("insertHTML", false, html); }
       catch (_) { editor.insertAdjacentHTML("beforeend", html); }
+      rememberSelection();
       markDirty();
     }
     function readDroppedFile(file) {
@@ -953,6 +1331,35 @@
     }
 
     editor.addEventListener("input", markDirty);
+    editor.addEventListener("mouseup", rememberSelection);
+    editor.addEventListener("keyup", rememberSelection);
+    document.addEventListener("selectionchange", function(){ rememberSelection(); updateStyleGallery(); });
+    editor.addEventListener("contextmenu", openEditorContextMenu);
+    contextMenu.addEventListener("click", function(event){
+      const button = event.target.closest("[data-context-action]");
+      if (button && !button.disabled) runContextAction(button.getAttribute("data-context-action"));
+    });
+    contextMenu.addEventListener("keydown", function(event){
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+      const items = Array.from(contextMenu.querySelectorAll("button:not(:disabled)"));
+      if (!items.length) return;
+      event.preventDefault();
+      const current = items.indexOf(document.activeElement);
+      const next = event.key === "Home" ? 0 : (event.key === "End" ? items.length - 1 : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
+      items[next].focus();
+    });
+    contextMenu.addEventListener("contextmenu", function(event){ event.preventDefault(); });
+    document.addEventListener("click", function(event){
+      if (!contextMenu.contains(event.target)) contextMenu.classList.remove("show");
+    });
+    document.addEventListener("keydown", function(event){
+      if (event.key !== "Escape") return;
+      const menuWasOpen = contextMenu.classList.contains("show");
+      contextMenu.classList.remove("show");
+      document.getElementById("citation-modal").classList.remove("show");
+      document.getElementById("footnote-modal").classList.remove("show");
+      if (menuWasOpen) restoreSelection();
+    });
     editor.addEventListener("dragover", function(e){ if (!readOnly) e.preventDefault(); });
     editor.addEventListener("drop", function(e){
       if (readOnly) return;
@@ -962,6 +1369,27 @@
       Array.from(items).forEach(readDroppedFile);
     });
     document.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => runCommand(button.dataset.command)));
+    toolbar.querySelectorAll("[data-ribbon-tab]").forEach(function(button){
+      button.addEventListener("click", function(){
+        const name = button.getAttribute("data-ribbon-tab");
+        toolbar.querySelectorAll("[data-ribbon-tab]").forEach(function(tab){
+          const active = tab === button;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        toolbar.querySelectorAll("[data-ribbon-panel]").forEach(function(panel){
+          const active = panel.getAttribute("data-ribbon-panel") === name;
+          panel.classList.toggle("active", active);
+          panel.setAttribute("aria-hidden", active ? "false" : "true");
+        });
+      });
+    });
+    toolbar.querySelectorAll("[data-style-block]").forEach(function(button){
+      button.addEventListener("click", function(){
+        runCommand("formatBlock", button.getAttribute("data-style-block"));
+        updateStyleGallery();
+      });
+    });
     toolbar.querySelectorAll("[data-format]").forEach(select => select.addEventListener("change", () => runCommand(select.dataset.format, select.value)));
     toolbar.querySelectorAll("[data-color-command]").forEach(function(input){
       const cmd = input.getAttribute("data-color-command");
@@ -1054,6 +1482,32 @@
       } else { showNotice("请先选中要清除格式的文本。"); }
     });
     document.getElementById("outline-button").addEventListener("click", () => { buildOutline(); outline.classList.toggle("show"); });
+    document.getElementById("academic-template-button").addEventListener("click", () => insertTemplate("thesis"));
+    document.getElementById("toc-button").addEventListener("click", buildTableOfContents);
+    document.getElementById("citation-button").addEventListener("click", openCitationDialog);
+    document.getElementById("citation-insert").addEventListener("click", submitCitation);
+    document.getElementById("citation-cancel").addEventListener("click", () => document.getElementById("citation-modal").classList.remove("show"));
+    document.getElementById("citation-existing").addEventListener("change", function(event){
+      document.getElementById("citation-fields").hidden = event.target.value !== "new";
+    });
+    document.getElementById("citation-style").addEventListener("change", updateCitationLabels);
+    document.getElementById("footnote-button").addEventListener("click", openFootnoteDialog);
+    document.getElementById("footnote-insert").addEventListener("click", submitFootnote);
+    document.getElementById("footnote-cancel").addEventListener("click", () => document.getElementById("footnote-modal").classList.remove("show"));
+    document.getElementById("footnote-text").addEventListener("keydown", function(event){
+      if (event.key === "Enter") { event.preventDefault(); submitFootnote(); }
+    });
+    document.getElementById("academic-format-button").addEventListener("click", applyAcademicFormatting);
+    document.getElementById("references-button").addEventListener("click", function(){
+      const section = editor.querySelector("[data-generated-references]");
+      if (section) section.scrollIntoView({ block: "center", behavior: "smooth" });
+      else showNotice("参考文献表还没有条目。插入引文后会自动生成。");
+    });
+    document.querySelectorAll(".modal").forEach(function(modal){
+      modal.addEventListener("click", function(event){
+        if (event.target === modal && modal.id !== "props-modal") modal.classList.remove("show");
+      });
+    });
     document.getElementById("zoom-select").addEventListener("change", function(e){ applyZoom(e.target.value); });
     document.getElementById("autosave-toggle").addEventListener("change", function(e){
       state.autosave = e.target.checked;

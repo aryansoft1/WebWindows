@@ -1,6 +1,6 @@
 # WebWindows 使用向导维护与覆盖清单
 
-最后核对：2026-10-05<br>
+最后核对：2026-10-10（本轮核对键盘章节与关联入口）<br>
 内容版本：由文章最新核对日期自动生成<br>
 权威内容目录：`docs/guide-v2/`<br>
 生成产物：`assets/data/guide-content.json`
@@ -26,6 +26,7 @@
 | 设置 | `settings-device` | 真实设置截图 | 语言、壁纸、个性化、指针、启动项、网络 | device / cursor / startup |
 | 系统信息、新闻中心 | `system-news` | 真实桌面截图 | 记录版本、读新闻、返回 | version / news |
 | 功能中心 | `function-center` | 真实功能中心截图 | 搜索、添加、打开、移除 | function-center / management |
+| 相机 | `function-center`（查找入口） | 功能中心实拍；非相机操作截图 | 搜索相机、打开、核对设备与授权 | system-apps 注册入口；拍摄流程待独立教程 |
 | Developer Studio | `developer-studio` | 开发流程图（待补工作台实拍） | 新建、编辑、验证、预览、构建 | studio workbench / security |
 | 云秘书 | `cloud-secretary` | 服务入口图 | 打开根窗口、进入已注册服务 | legacyWindow |
 | 讯筒与 DeskTalk | `desktalk` | 沟通流程图（待补好友/会话/邮件实拍） | 找人、文字消息、AI、讯址连接、收发邮件 | desktalk / mailbox-center |
@@ -33,10 +34,19 @@
 | Dreama | `dreama` | 嵌入边界图（待补浏览器实拍） | 输入地址、检查、外部打开 | Dreama source / runtime docs |
 | Sheet Editor | `sheet` | Office 流程图（待补表格编辑器实拍） | 打开、编辑、另存、复核 | editor / file dialog |
 | Write Editor | `write` | Office 流程图（待补文档编辑器实拍） | 打开、编辑、另存、复核 | editor / file dialog |
+| WebWindows 键盘（跨应用能力） | `tablet-keyboard` | T30A 的 Write 空白文档与自带键盘真机截图 | 启用、拼音选词、面板切换、日期命令、系统输入 | keyboard-browser / keyboard-tablet / T30A Android 15 真机 |
 | Slide Editor | `slide` | Office 流程图（待补演示编辑器实拍） | 打开、查看、另存、复核 | editor / file dialog |
 | 问道 | `navigation` | 出行流程图（待补问地、问天、问乡界面实拍） | 问地规划、问天航班、问乡直达班次 | navigation / flight / transit |
 
-未直接对应应用 ID 的补充章节：账户与同步、自然语言/AI 文件搜索、文件管理、隐私安全、故障排除。它们覆盖跨应用流程与恢复路径。
+未直接对应应用 ID 的补充章节：账户与同步、自然语言/AI 文件搜索、文件管理、平板键盘与输入法、隐私安全、故障排除。它们覆盖跨应用流程与恢复路径。
+
+## 2026-10-10 键盘章节更新
+
+- 新增自带键盘教程，Write 与故障排除章节增加入口；介绍本地拼音、数字、符号、Unicode Emoji、日期命令、手动桌讯联想与系统输入切换。
+- 修复已有构建覆盖缺口：功能中心章节补充注册表中相机的查找入口与授权提示，不将入口覆盖视为拍摄、扫描或识别流程已完整验收。
+- 记录已完成的 821 项键盘自动化断言和 T30A 真机输入验证；iPad 为模拟验证，其它平板仍需真机覆盖。
+- 明确桌讯在线补候选尚未完成真实登录服务验收，不将固定续词写成用户历史学习；网页键盘不改变系统默认输入法，独立 Android 原生 IME 不作为本章已上线能力。
+- 本轮向导变更只运行构建、向导结构检查和桌面/390px 浏览器显示检查；键盘功能测试沿用同日已完成的验证结果，不重复执行。
 
 ## 本次功能审计结论
 
@@ -45,9 +55,10 @@
 - APlay 当前稳定入口是页面内已配置的音乐、视频、电视和广播；“打开 URL”仍是后续提示，不把云媒体写成现有步骤。
 - DeskTalk 语音、视频、发送文件仍是占位；照相机扫码登录后端在远端代码中明确关闭；设备 Storage v1 不提供写入、创建、删除和重命名。这些能力不得改写为已完成。
 - 工作空间是桌面上的组织视图；切换工作空间不会自动迁移云资料或复制应用数据，删除工作空间前必须说明其窗口/快捷方式影响。
-- 图片覆盖现状：真实界面截图目前仅有桌面、云资料、功能中心和设置 4 张；其它应用章节的流程图不能证明操作界面存在。下一轮素材优先级：问道（问地、问天、问乡各一张）、Developer Studio、DeskTalk/讯筒、文件预览与三种 Office 编辑器、APlay、Dreama。
+- 图片覆盖现状：真实界面截图现有桌面、云资料、功能中心、设置和自带键盘 5 张；键盘图只证明 Write 中的键盘界面，不能代替文档编辑完整流程的截图。其它应用章节的流程图不能证明操作界面存在。下一轮素材优先级：问道（问地、问天、问乡各一张）、Developer Studio、DeskTalk/讯筒、文件预览与三种 Office 编辑器、APlay、Dreama。
 
 ## 素材来源
 
 - `desktop-overview.png`、`cloud-files.png`、`settings.png`、`function-center.png`：截至 2026-10-05 可用的公开站点只读实拍，不含私人账户数据；每张仅对应其自身展示的页面，不可泛化为其它功能截图。
+- `keyboard-tablet.png`：2026-10-10 T30A Android 15 / WebView 153 的实际页面截图，展示公开桌面、空白 Write 文档与自带键盘，不含私人文档或账户内容；保留原始实拍，不把模拟设备截图写成真机证据。
 - SVG 流程图：依据本仓库注册表、页面、接口说明和测试绘制；用于无法安全展示私人数据或版本边界的主题。

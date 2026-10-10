@@ -37,6 +37,7 @@ tested_by: tests/guide-smoke.mjs,tests/system-dialog-smoke.mjs,tests/mobile-fron
 
 ## 常见问题与权限提示
 
+- 平板仍弹出系统大键盘、没有候选或不知道如何切回系统输入：参阅 [平板键盘与输入法](guide.html?topic=tablet-keyboard)。需要加载新版时，先保存文档，再从关机菜单选择“更新 WebWindows”；它只重载页面，未保存文字可能丢失。
 - 不要先清除全部浏览器数据：这可能删除 Developer Studio 本地项目、DeskTalk 本地偏好和未同步草稿；已连接邮箱的邮件由讯址中心同步，不应描述为仅保存在浏览器。
 - AI 429/503：等待自动重试后稍后再发；重复点击会增加压力。
 - 页面拒绝嵌入：改用完整浏览器；不要尝试绕过目标站点策略。

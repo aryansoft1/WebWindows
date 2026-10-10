@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>WebWindows keyboard integration fixture</title>
+  <link rel="stylesheet" href="/assets/css/keyboard.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; font: 16px system-ui; color: #162235; }
+    main { max-width: 780px; margin: auto; }
+    label { display: block; margin: 12px 0; }
+    input, textarea, [contenteditable] { display: block; width: 100%; min-height: 40px; padding: 8px; font: inherit; border: 1px solid #64748b; border-radius: 4px; }
+    textarea { height: 70px; }
+    [contenteditable] { min-height: 64px; }
+    iframe { width: 100%; height: 170px; border: 1px solid #64748b; }
+    #bottom-label { margin-top: 60vh; margin-bottom: 16px; }
+  </style>
+  <script src="/assets/js/keyboard-engines.js" defer></script>
+  <script src="/assets/js/keyboard-core.js" defer></script>
+  <script src="/assets/js/keyboard-ui.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Keyboard integration fixture</h1>
+    <label>Plain input <input id="plain" autocomplete="off"></label>
+    <label>Textarea <textarea id="multiline"></textarea></label>
+    <label>Rich editor <div id="rich" contenteditable="true" role="textbox" aria-multiline="true"></div></label>
+    <label>Password <input id="password" type="password" autocomplete="new-password"></label>
+    <label>Number <input id="number" type="number"></label>
+    <button id="other-window" type="button">Other window</button>
+    <section id="frame-host"><iframe id="app-frame" title="App frame" src="keyboard-child.html?nested=1"></iframe></section>
+    <label id="bottom-label">Bottom editor <input id="bottom" autocomplete="off" inputmode="text"></label>
+  </main>
+  <script>
+    window.keyboardEvents = [];
+    for (const name of ['beforeinput', 'input', 'compositionstart', 'compositionend']) {
+      document.addEventListener(name, event => window.keyboardEvents.push({
+        type: event.type, id: event.target.id, data: event.target.type === 'password' ? undefined : event.data, inputType: event.inputType, composing: event.isComposing
+      }));
+    }
+  </script>
+</body>
+</html>

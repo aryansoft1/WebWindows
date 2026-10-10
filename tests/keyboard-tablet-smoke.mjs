@@ -450,8 +450,30 @@ try {
     maxTouchPoints: 0, coarse: false, screen: { width: 1920, height: 1080 },
     expectedKind: 'desktop', expectedPlatform: 'desktop', autoEnable: false, enabled: false
   };
+  const t30a = {
+    ...androidTablet,
+    userAgent: 'Mozilla/5.0 (Linux; Android 15; T30A Build/AP3A.241105.008; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/153.0.0.0 Safari/537.36 WebWindowsMobile/1.0',
+    platform: 'Linux aarch64', screen: { width: 1138, height: 712 }, exerciseResize: true
+  };
+  // These represent the already validated Device API surface, not an arbitrary
+  // raw bridge object. The keyboard must also handle its asynchronous arrival.
+  const trustedAndroidRuntime = {
+    runtimeName: 'Dreama Runtime', runtimeVersion: '1.0.0', bridgeVersion: '1.0',
+    platform: 'android', platformVersion: '15', engine: 'android-webview', engineVersion: '153',
+    deviceClass: 'tablet', native: true, trusted: true,
+    capabilities: { battery: true, network: true, display: true, audio: true, storage: true, power: false, updater: true }
+  };
+  const trustedWindowsRuntime = {
+    ...trustedAndroidRuntime, platform: 'windows', platformVersion: '11', engine: 'webview2', deviceClass: 'desktop'
+  };
+  const desktopUaTablet = {
+    ...desktop, maxTouchPoints: 5, coarse: true, screen: { width: 1138, height: 712 }
+  };
   const deviceMatrix = [
     { ...androidTablet, name: 'Android tablet defaults to WebWindows input' },
+    { ...t30a, name: 'T30A WebWindowsMobile suffix is not a standalone phone Mobile token' },
+    { ...t30a, name: 'T30A WebWindowsMobile suffix works without client hints', userAgentData: undefined },
+    { ...t30a, name: 'Android client-hint platform identifies a tablet despite a desktop user agent', userAgent: desktop.userAgent },
     { ...androidTablet, name: 'Android tablet defaults with a language-only legacy preference', preference: { language: 'zh-CN' } },
     { ...androidTablet, name: 'Android tablet restores explicit WebWindows choice', preference: webPreference, exerciseTap: true },
     { ...androidTablet, name: 'Android tablet respects system choice', preference: { ...webPreference, choice: 'system', enabled: false }, enabled: false },
@@ -463,6 +485,17 @@ try {
     { ...iPhone, name: 'iPhone retains native input' },
     { ...iPhone, name: 'iPhone never automatically restores WebWindows input', preference: webPreference },
     { ...desktop, name: 'Touchscreen Windows retains native input despite saved WebWindows choice', maxTouchPoints: 10, coarse: true, preference: webPreference },
+    { ...desktopUaTablet, name: 'Trusted Windows runtime keeps a touchscreen PC on system input', runtimeInfo: trustedWindowsRuntime, preference: webPreference },
+    { ...t30a, name: 'Trusted Windows host runtime cannot be overridden by Android-looking browser metadata', runtimeInfo: trustedWindowsRuntime, expectedKind: 'desktop', expectedPlatform: 'desktop', autoEnable: false, enabled: false },
+    { ...desktopUaTablet, name: 'Trusted Android runtime available before keyboard startup identifies its tablet', runtimeInfo: trustedAndroidRuntime, expectedKind: 'tablet', expectedPlatform: 'android', autoEnable: true, enabled: true, exerciseResize: true },
+    { ...desktopUaTablet, name: 'Trusted tablet runtime supplies device class despite a small reported CSS screen', screen: { width: 560, height: 900 }, runtimeInfo: trustedAndroidRuntime, expectedKind: 'tablet', expectedPlatform: 'android', autoEnable: true, enabled: true },
+    { ...t30a, name: 'Trusted Android phone runtime excludes a large-screen phone despite tablet browser metadata', runtimeInfo: { ...trustedAndroidRuntime, deviceClass: 'phone' }, expectedKind: 'phone', autoEnable: false, enabled: false },
+    { ...desktopUaTablet, name: 'Early trusted Android runtime respects the saved system choice', runtimeInfo: trustedAndroidRuntime, expectedKind: 'tablet', expectedPlatform: 'android', autoEnable: true, enabled: false, preference: { ...webPreference, choice: 'system', enabled: false } },
+    { ...desktopUaTablet, name: 'Untrusted Android-looking runtime cannot override touchscreen Windows metadata', runtimeInfo: { ...trustedAndroidRuntime, trusted: false } },
+    { ...desktopUaTablet, name: 'Late trusted Android runtime refines the initial desktop profile once', lateRuntimeInfo: trustedAndroidRuntime, lateExpectedKind: 'tablet', lateExpectedPlatform: 'android', lateAutoEnable: true, lateEnabled: true, exerciseResize: true },
+    { ...desktopUaTablet, name: 'A user system choice made before late trusted runtime remains selected', lateRuntimeInfo: trustedAndroidRuntime, lateExpectedKind: 'tablet', lateExpectedPlatform: 'android', lateAutoEnable: true, lateEnabled: false, chooseSystemBeforeRuntime: true, exerciseResize: true },
+    { ...desktopUaTablet, name: 'Late trusted Android runtime respects a previously saved system choice', lateRuntimeInfo: trustedAndroidRuntime, lateExpectedKind: 'tablet', lateExpectedPlatform: 'android', lateAutoEnable: true, lateEnabled: false, preference: { ...webPreference, choice: 'system', enabled: false } },
+    { ...desktopUaTablet, name: 'Late untrusted Android-looking runtime never enables the keyboard', lateRuntimeInfo: { ...trustedAndroidRuntime, trusted: false }, lateExpectedKind: 'desktop', lateExpectedPlatform: 'desktop', lateAutoEnable: false, lateEnabled: false, expectRuntimeReplacement: false },
     { ...desktop, name: 'Desktop retains native input despite a legacy enabled preference', preference: { enabled: true, touch: true, language: 'zh-CN' } },
     { ...androidPhone, name: 'Android Mobile flag remains conservative on a large screen', screen: { width: 1280, height: 800 }, viewport: { width: 1100, height: 800 } },
     { ...androidTablet, name: 'Android Mobile user-agent flag alone prevents takeover', userAgent: androidPhone.userAgent, expectedKind: 'phone', autoEnable: false, enabled: false },
@@ -488,6 +521,18 @@ try {
         : match(query);
       // Seed once so reload can verify a choice changed by the real controls.
       if (device.preference && localStorage.getItem(preferenceKey) === null) localStorage.setItem(preferenceKey, JSON.stringify(device.preference));
+      if (device.runtimeInfo || device.lateRuntimeInfo) {
+        window.keyboardRuntimeInfo = Object.freeze(device.runtimeInfo || { platform: 'browser', native: false, trusted: false, engine: 'browser', deviceClass: 'unknown' });
+        window.WebWindows = window.WebWindows || {};
+        window.WebWindows.device = Object.freeze({
+          runtime: Object.freeze({ getInfo: () => window.keyboardRuntimeInfo }),
+          ready: () => Promise.resolve(window.WebWindows.device)
+        });
+        window.publishKeyboardRuntime = info => {
+          window.keyboardRuntimeInfo = Object.freeze(info);
+          window.dispatchEvent(new CustomEvent('webwindows:device-ready', { detail: { adapter: info.platform, runtime: window.keyboardRuntimeInfo } }));
+        };
+      }
     }, { preferenceKey, device });
     const preference = await context.newPage();
     preference.on('pageerror', error => errors.push(error.message));
@@ -495,6 +540,7 @@ try {
     await preference.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
     const profileResult = await preference.evaluate(() => {
       const profile = window.WebWindows.keyboard.getDeviceProfile();
+      window.keyboardInitialDeviceProfile = profile;
       return { profile, frozen: Object.isFrozen(profile), keys: Object.keys(profile).sort(), enabled: window.WebWindows.keyboard.getState().enabled };
     });
     assert.equal(profileResult.enabled, device.enabled, device.name);
@@ -505,6 +551,44 @@ try {
     assert.equal(profileResult.profile.touch, device.maxTouchPoints > 0 && device.coarse, `${device.name}: qualified touch capability`);
     if (device.expectedKind) assert.equal(profileResult.profile.kind, device.expectedKind, `${device.name}: device kind`);
     if (device.expectedPlatform) assert.equal(profileResult.profile.platform, device.expectedPlatform, `${device.name}: platform`);
+    if (device.lateRuntimeInfo) {
+      if (device.chooseSystemBeforeRuntime) {
+        await preference.evaluate(() => window.WebWindows.keyboard.show());
+        await preference.locator('#ww-keyboard-panel button[data-action="system"]').click();
+        assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), false, 'user may choose system input while runtime identification is pending');
+        assert.equal(await preference.evaluate(key => JSON.parse(localStorage.getItem(key)).choice, preferenceKey), 'system', 'pending runtime cannot erase the explicit system choice');
+      }
+      await preference.evaluate(info => window.publishKeyboardRuntime(info), device.lateRuntimeInfo);
+      await preference.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const refined = await preference.evaluate(() => {
+        const profile = window.WebWindows.keyboard.getDeviceProfile();
+        return { profile, frozen: Object.isFrozen(profile), keys: Object.keys(profile).sort(), replaced: profile !== window.keyboardInitialDeviceProfile, enabled: window.WebWindows.keyboard.getState().enabled };
+      });
+      assert.equal(refined.profile.kind, device.lateExpectedKind, `${device.name}: refined device kind`);
+      assert.equal(refined.profile.platform, device.lateExpectedPlatform, `${device.name}: refined host platform`);
+      assert.equal(refined.profile.autoEnable, device.lateAutoEnable, `${device.name}: runtime determines tablet eligibility independently of user choice`);
+      assert.equal(refined.enabled, device.lateEnabled, `${device.name}: keyboard state after runtime arrival`);
+      assert.equal(refined.frozen, true, 'refined device profile is immutable');
+      assert.deepEqual(refined.keys, ['autoEnable', 'kind', 'platform', 'screenShortSide', 'touch']);
+      assert.equal(refined.profile.screenShortSide, Math.min(device.screen.width, device.screen.height), 'runtime refinement retains the physical screen snapshot');
+      assert.equal(refined.replaced, device.expectRuntimeReplacement !== false, 'only trusted runtime may replace the initial browser profile');
+      await preference.evaluate(() => { window.keyboardFinalDeviceProfile = window.WebWindows.keyboard.getDeviceProfile(); });
+      // Runtime initialization may announce readiness more than once. It must
+      // not repeatedly replace the profile or reset a user's input choice.
+      await preference.evaluate(info => window.publishKeyboardRuntime(info), device.lateRuntimeInfo);
+      await preference.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getDeviceProfile() === window.keyboardFinalDeviceProfile), true, 'repeated runtime announcement preserves the finalized profile object');
+      assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), device.lateEnabled, 'repeated runtime announcement preserves the selected keyboard');
+      if (device.chooseSystemBeforeRuntime || device.preference?.choice === 'system') {
+        assert.equal(await preference.evaluate(key => JSON.parse(localStorage.getItem(key)).choice, preferenceKey), 'system', 'late trusted runtime never changes persisted system preference');
+      }
+    }
+    if (device.exerciseResize) {
+      await preference.evaluate(() => { window.keyboardBeforeResizeProfile = window.WebWindows.keyboard.getDeviceProfile(); });
+      await preference.setViewportSize({ width: 390, height: 800 });
+      assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getDeviceProfile() === window.keyboardBeforeResizeProfile), true, 'viewport resize cannot replace either browser or trusted runtime profile');
+      assert.equal(await preference.evaluate(() => Object.isFrozen(window.WebWindows.keyboard.getDeviceProfile())), true, 'device profile remains frozen after split-screen viewport resize');
+    }
     if (device.exerciseTap) {
       const touchPlain = preference.locator('#plain');
       const touchPanel = preference.locator('#ww-keyboard-panel');
@@ -547,7 +631,7 @@ try {
     }
     await context.close();
   }
-  console.log('PASS independent tablet identity, conservative phone/desktop policy, split-screen/rotation and persistent system/hide choices');
+  console.log('PASS independent tablet identity, T30A suffix/client hints, early/late trusted runtime, conservative phone/desktop policy and persistent system/hide choices');
   assert.deepEqual(errors, [], 'new keyboard paths produce no browser runtime errors');
   console.log(`PASS ${assertionCount} tablet keyboard assertions (browser simulation; real tablet/system keyboard not asserted)`);
 } catch (error) {

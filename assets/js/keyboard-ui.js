@@ -83,7 +83,17 @@
   let mode = 'letters', shifted = false, caps = false, symbolPage = 0, emojiGroup = 0;
   let lastLayout = '', lastState, lastInputType = null, visibilityFrame = 0, repeatDelay = 0, repeatTimer = 0, pendingPointer = null;
   function labels(state) { return strings[state.language] || strings['en-US']; }
-  function detectDeviceProfile() {
+  function nativeDeviceInfo() {
+    try {
+      // DeviceAPI already validates the bridge announcement, origin and runtime
+      // contract. Do not infer Android from a bridge object or event payload.
+      const info = global.WebWindows?.device?.runtime?.getInfo?.();
+      return info?.native === true && info.trusted === true &&
+        ((info.platform === 'android' && info.engine === 'android-webview') ||
+         (info.platform === 'windows' && info.engine === 'webview2')) ? info : null;
+    } catch (_) { return null; }
+  }
+  function detectDeviceProfile(runtime) {
     const nav = global.navigator;
     const userAgent = nav.userAgent || '';
     const platform = nav.platform || '';
@@ -99,13 +109,22 @@
     const screenShortSide = Math.max(0, Math.min(screenWidth, screenHeight));
     const desktopPlatform = /windows|cros/i.test(userAgent) || /^(?:win32|win64|windows|cros|chrome os)$/i.test(platform) || /^(?:windows|chrome os)$/i.test(clientPlatform);
     let kind = 'unknown', devicePlatform = 'unknown';
-    if (desktopPlatform) {
+    if (runtime?.platform === 'windows') {
       kind = 'desktop'; devicePlatform = 'desktop';
-    } else if (/android/i.test(userAgent) || /^android$/i.test(clientPlatform)) {
+    } else if (runtime?.platform === 'android') {
       devicePlatform = 'android';
-      const mobile = /mobile/i.test(userAgent) || nav.userAgentData?.mobile === true;
+      if (runtime.deviceClass === 'phone') kind = 'phone';
+      else if (runtime.deviceClass === 'tablet' && touch) kind = 'tablet';
+      else if (runtime.deviceClass === 'desktop' || runtime.deviceClass === 'laptop') kind = 'desktop';
+      else if (touch && screenShortSide >= 600) kind = 'tablet';
+    } else if (/^android$/i.test(clientPlatform) || (!clientPlatform && /android/i.test(userAgent)) || (!desktopPlatform && /android/i.test(userAgent))) {
+      devicePlatform = 'android';
+      // WebWindowsMobile is an app token, not the browser's Mobile flag.
+      const mobile = /\bMobile\b/i.test(userAgent) || nav.userAgentData?.mobile === true;
       if (mobile || (screenShortSide > 0 && screenShortSide < 600)) kind = 'phone';
       else if (touch && screenShortSide >= 600) kind = 'tablet';
+    } else if (desktopPlatform) {
+      kind = 'desktop'; devicePlatform = 'desktop';
     } else if (/ipad/i.test(userAgent + ' ' + platform) || (/^macintel$/i.test(platform) && touchPoints > 1)) {
       devicePlatform = 'ipad';
       if (touch && screenShortSide >= 600) kind = 'tablet';
@@ -116,7 +135,9 @@
     }
     return Object.freeze({ kind: kind, platform: devicePlatform, touch: touch, screenShortSide: screenShortSide, autoEnable: kind === 'tablet' });
   }
-  const deviceProfile = detectDeviceProfile();
+  const initialRuntime = nativeDeviceInfo();
+  let runtimeClassified = !!initialRuntime;
+  let deviceProfile = detectDeviceProfile(initialRuntime);
   keyboard.getDeviceProfile = function () { return deviceProfile; };
   let preference = null;
   try { preference = JSON.parse(global.localStorage.getItem(preferenceKey) || 'null'); } catch (_) {}
@@ -357,9 +378,23 @@
   if (preference && ['en-US', 'zh-CN', 'ja-JP'].includes(preference.language)) keyboard.setLanguage(preference.language);
   // Only tablets start or restore the web keyboard automatically. Explicit
   // System input wins over the tablet default; phones and touch PCs opt in.
-  if (deviceProfile.autoEnable && keyboardChoice !== 'system') {
-    keyboardChoice = 'web'; keyboard.enable({ touch: true }); persist(keyboard.getState());
+  function enableTabletDefault() {
+    if (deviceProfile.autoEnable && keyboardChoice !== 'system') {
+      keyboardChoice = 'web'; keyboard.enable({ touch: true }); persist(keyboard.getState());
+    }
   }
+  enableTabletDefault();
+  // The native bridge is validated asynchronously and may arrive after a
+  // desktop-looking startup UA. Refine once from DeviceAPI, never on resize.
+  global.addEventListener('webwindows:device-ready', () => {
+    if (runtimeClassified) return;
+    const runtime = nativeDeviceInfo();
+    if (!runtime) return;
+    runtimeClassified = true;
+    deviceProfile = detectDeviceProfile(runtime);
+    enableTabletDefault();
+    render(keyboard.getState());
+  });
   render(keyboard.getState());
   global.addEventListener('resize', () => render(keyboard.getState()));
   global.visualViewport?.addEventListener('resize', () => render(keyboard.getState()));

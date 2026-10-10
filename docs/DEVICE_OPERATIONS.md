@@ -14,6 +14,8 @@
 
 The public API exposes `getCapabilities()`, `shutdown()`, `restart()`, `sleep()`, `lock()`, and `reloadSession()`. Each operation returns a promise. The `webwindows:device-operation` event reports `action`, `level` (`session` or `native`), and `status`.
 
+The power menu's **更新 WebWindows** button invokes `reloadSession()`. It reloads the current page once, preserves the `booted` marker and stored login/preferences, and never requests a native shutdown or restart. Browser unload handlers may still protect unsaved work.
+
 ## Native bridge version 1
 
 An Android or Linux shell may inject the bridge below into the **top-level WebWindows document only**:

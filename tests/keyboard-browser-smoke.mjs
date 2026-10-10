@@ -1,6 +1,6 @@
 import nativeAssert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 // This fixture isolates the new keyboard and its browser input interfaces.
@@ -199,6 +199,22 @@ try {
   await navigation;
   await clear(dynamic); await page.keyboard.type('nihao'); await page.keyboard.press('Space');
   assert.equal(await read(dynamic), '你好', 'frame navigation attaches its replacement document');
+  const foreground = page.locator('#multiline');
+  await clear(foreground); await page.keyboard.type('nihao');
+  const foregroundCandidates = (await state()).candidates;
+  await page.evaluate(() => new Promise(resolve => {
+    const frame = document.createElement('iframe'); frame.id = 'background-keyboard-frame'; frame.title = 'Background app';
+    frame.addEventListener('load', () => resolve(), { once: true });
+    frame.src = '/tests/fixtures/keyboard-child.html?background=1';
+    document.querySelector('#frame-host').appendChild(frame);
+  }));
+  assert.equal(await foreground.evaluate(node => node.ownerDocument.activeElement === node), true, 'registering a background frame preserves foreground focus');
+  assert.equal((await state()).compositionText, 'nihao', 'background frame registration preserves current composition');
+  assert.deepEqual((await state()).candidates, foregroundCandidates, 'background frame registration preserves current candidates');
+  assert.equal(await read(foreground), '', 'background registration does not commit pending text');
+  assert.equal(await read(page.frameLocator('#background-keyboard-frame').locator('#frame-input')), '', 'background registration never inserts into an inactive editor');
+  await page.locator('#background-keyboard-frame').evaluate(node => node.remove());
+  assert.equal((await state()).compositionText, 'nihao', 'removing the inactive frame leaves foreground composition intact');
   await clear(plain); await page.keyboard.type('nihao');
   await page.locator('#other-window').click();
   assert.equal((await state()).composing, false, 'switching to a non-editable window cancels preedit');
@@ -216,6 +232,17 @@ try {
   // import/export libraries are intentionally offline; a new text document
   // does not require them and keeps this test deterministic and local.
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+  // Production's older editor lacks the local template's translation guards.
+  // Simulate that exact gap so the core must protect newly inserted user text.
+  const writeHtml = await readFile(new URL('../worker_WriteEditor.html', import.meta.url), 'utf8');
+  const legacyWriteHtml = writeHtml.replace(/<article\b[^>]*\bid="editor"[^>]*>/, tag => tag
+    .replace(/\sdata-i18n-ignore\b(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi, '')
+    .replace(/\stranslate\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ''));
+  const legacyEditorTag = legacyWriteHtml.match(/<article\b[^>]*\bid="editor"[^>]*>/)?.[0];
+  assert.ok(legacyEditorTag, 'legacy Write Editor fixture contains the real article');
+  assert.doesNotMatch(legacyEditorTag, /data-i18n-ignore|\btranslate=/, 'legacy fixture starts without user-text translation guards');
+  await page.route('**/worker_WriteEditor.html', route => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: legacyWriteHtml }));
+  await page.evaluate(() => window.WebWindows.keyboard.enable({ touch: true }));
   await page.evaluate(() => {
     const frame = document.createElement('iframe'); frame.id = 'write-editor-frame'; frame.title = 'Write Editor';
     frame.src = '/worker_WriteEditor.html'; frame.style.height = '460px'; document.querySelector('#frame-host').appendChild(frame);
@@ -223,27 +250,43 @@ try {
   const writeFrame = page.frameLocator('#write-editor-frame');
   const writeEditor = writeFrame.locator('#editor');
   await writeEditor.waitFor({ state: 'visible' });
+  await page.waitForFunction(() => {
+    const frame = document.querySelector('#write-editor-frame');
+    const editor = frame?.contentDocument?.getElementById('editor');
+    const state = window.WebWindows.keyboard.getState();
+    return editor && document.activeElement === frame && frame.contentDocument.activeElement === editor
+      && editor.getAttribute('inputmode') === 'none' && state.targetType === 'contenteditable' && state.touch && state.visible;
+  });
+  assert.equal(await writeEditor.evaluate(node => node.ownerDocument.activeElement === node), true, 'real Write Editor initializes its own focus without test focus calls');
+  assert.equal(await writeEditor.getAttribute('inputmode'), 'none', 'already-focused iframe editor is adopted and requests native soft-keyboard suppression');
+  assert.equal(await writeEditor.evaluate(node => node.hasAttribute('data-i18n-ignore')), true, 'core protects legacy editable user text from shared DOM translation');
+  assert.equal(await writeEditor.getAttribute('translate'), 'no', 'core adds the native translation opt-out to the legacy editor');
+  assert.equal((await state()).targetType, 'contenteditable', 'keyboard core adopts the initial iframe editing target');
+  assert.equal(await page.locator('#ww-keyboard-panel').isVisible(), true, 'initial iframe editor focus opens the touch keyboard without manual show');
   await writeEditor.evaluate(node => {
     node.ownerDocument.defaultView.__keyboardInputCount = 0;
     node.addEventListener('input', () => node.ownerDocument.defaultView.__keyboardInputCount++);
-    node.focus();
-    const range = node.ownerDocument.createRange(); range.selectNodeContents(node); range.collapse(true);
-    const selection = node.ownerDocument.getSelection(); selection.removeAllRanges(); selection.addRange(range);
   });
   const cleanStatus = await writeFrame.locator('#save-status').textContent();
-  await page.keyboard.type('nihao');
+  for (const key of 'nihao') await page.locator(`#ww-keyboard-panel button[data-key="${key}"]`).click();
   assert.equal(await read(writeEditor), '', 'real Write Editor retains pending preedit outside its document');
-  await page.keyboard.press('Space');
+  await page.locator('#ww-keyboard-panel button[data-action="candidate"][data-index="0"]').click();
   assert.equal(await read(writeEditor), '你好', 'real Write Editor receives the confirmed Chinese text');
   assert.equal(await writeEditor.evaluate(node => node.ownerDocument.defaultView.__keyboardInputCount), 1, 'real editor receives exactly one input event');
   assert.equal(await writeEditor.evaluate(node => node.ownerDocument.activeElement === node), true, 'real editor focus survives commit');
   assert.notEqual(await writeFrame.locator('#save-status').textContent(), cleanStatus, 'real editor markDirty observes the text input');
+  await page.locator('#ww-keyboard-panel .ww-keyboard-number-row button[data-text="7"]').click();
+  assert.equal(await read(writeEditor), '你好7', 'translation observer does not move the caret before a following digit');
+  await page.locator('#ww-keyboard-panel button[data-key="Backspace"]').click();
+  assert.equal(await read(writeEditor), '你好', 'Backspace removes the trailing digit at the preserved caret');
+  assert.equal(await writeEditor.evaluate(node => node.ownerDocument.defaultView.__keyboardInputCount), 3, 'Chinese commit, digit and Backspace each emit one input');
   await writeEditor.evaluate(node => node.ownerDocument.defaultView.setLanguage('jp'));
   await page.keyboard.type('shuru'); await page.keyboard.press('Space');
   await writeEditor.evaluate(node => new Promise(resolve => node.ownerDocument.defaultView.requestAnimationFrame(resolve)));
   assert.equal(await read(writeEditor), '你好输入', 'Japanese shell translation never rewrites user Chinese text');
-  assert.equal(await writeEditor.evaluate(node => node.ownerDocument.defaultView.__keyboardInputCount), 2, 'each real editor commit emits one input');
+  assert.equal(await writeEditor.evaluate(node => node.ownerDocument.defaultView.__keyboardInputCount), 4, 'each real editor commit and numeric edit emits one input');
   await page.locator('#write-editor-frame').evaluate(node => node.remove());
+  await page.evaluate(() => window.WebWindows.keyboard.enable({ touch: false }));
   console.log('PASS real Write Editor iframe text input and dirty tracking (DOCX CDN features not exercised)');
 
   // Passwords and number inputs bypass candidate engines; native composition wins.

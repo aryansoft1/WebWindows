@@ -95,6 +95,14 @@
   }
   function suppressInputMode(target) {
     if (!state.enabled || !state.touch || !target || !target.isConnected) return;
+    // The shell translator observes newly inserted text nodes. Older app
+    // pages lack editor opt-outs; rewriting even an unchanged node resets the
+    // caret in Android WebView. User text must stay protected after blur or
+    // switching back to system input, so these content markers are retained.
+    if (target.isContentEditable) {
+      target.setAttribute('data-i18n-ignore', '');
+      target.setAttribute('translate', 'no');
+    }
     if (!inputModes.has(target)) inputModes.set(target, { present: target.hasAttribute('inputmode'), value: target.getAttribute('inputmode') });
     if (target.getAttribute('inputmode') !== 'none') target.setAttribute('inputmode', 'none');
   }
@@ -800,6 +808,14 @@
     documents.set(doc, { view: view, frame: suppliedFrame || (doc === global.document ? null : view.frameElement), handlers: handlers, observer: observer, pagehide: pagehide });
     view.addEventListener('pagehide', pagehide);
     scanFrames(doc);
+    // An app may focus its editor before the iframe load listener attaches.
+    // Adopt only the current focus chain; registering background apps must
+    // never steal focus or show a keyboard over the foreground window.
+    var focused = editable(deepActive(global.document));
+    if (focused && focused.ownerDocument === doc && focused !== activeTarget) {
+      setTarget(focused);
+      if (state.enabled && state.touch) refocusForTouch();
+    }
     return true;
   }
   function rectToHost(rect, doc) {

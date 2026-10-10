@@ -25,7 +25,7 @@
     <script src="assets/js/locale-region.js?v=20260819-language-source-1"></script>
     <script src="assets/js/cursor-theme-inline.js?v=1"></script>
     <script src="assets/js/cursor-themes.js?v=20260928-loading-pointer-2"></script>
-    <script defer src="assets/js/system-session.js?v=20261007-session-brand-icons-1"></script>
+    <script defer src="assets/js/system-session.js?v=20261010-session-update-1"></script>
     <script defer src="assets/js/auth-session.js?v=20261005-auth-state-events-1"></script>
     <script defer src="assets/js/device-storage-provider.js?v=20260825-storage-2"></script>
     <script defer src="assets/js/device-api.js?v=20261005-native-brightness-1"></script>
@@ -50,8 +50,8 @@
     <script defer src="/dist-menus/desktop-menus.global.js?v=20261003-iconmenu-4"></script>
     <script defer="True" src="assets/js/main.js?v=20261005-calendar-year-picker-2"></script>
     <script defer src="assets/js/keyboard-engines.js?v=20261010-tablet-keyboard-1"></script>
-    <script defer src="assets/js/keyboard-core.js?v=20261010-tablet-keyboard-1"></script>
-    <script defer src="assets/js/keyboard-ui.js?v=20261010-tablet-keyboard-1"></script>
+    <script defer src="assets/js/keyboard-core.js?v=20261010-tablet-keyboard-2"></script>
+    <script defer src="assets/js/keyboard-ui.js?v=20261010-tablet-keyboard-2"></script>
     <script defer="True" src="assets/js/snap_drag.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -62,6 +62,15 @@
     <div class="desktop">
 
         <div class="power-menu" id="power-menu" style="display:none" aria-label="WebWindows 会话与设备操作">
+            <button class="power-item" type="button" data-device-operation="reloadSession" title="重新加载 WebWindows 页面">
+                <svg class="emoji power-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M20 11a8 8 0 1 0-2.3 6.7"></path>
+                    <path d="M20 4v7h-7"></path>
+                </svg>
+                <span>
+                    更新 WebWindows
+                </span>
+            </button>
             <button class="power-item" type="button" data-device-operation="lock">
                 <svg class="emoji power-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <rect x="5" y="10" width="14" height="11" rx="2"></rect>

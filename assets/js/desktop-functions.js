@@ -3,6 +3,10 @@
 
   const ICON_GAP_X = 20;
   const ICON_GAP_Y = 20;
+  const ICON_RETRY_PARAM = "wwIconRetry";
+  const ICON_FALLBACK_SOURCE = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#2563eb"/><path d="M16 22h6l4 20h-6zm15 0h6l-4 20h-6zm13 0h6l-4 20h-6z" fill="#fff"/></svg>'
+  );
 
   function registry() {
     return window.WebWindows?.apps || null;
@@ -101,6 +105,61 @@
     window.updateIconPositionState?.(element.id, x, y);
   }
 
+  function retryIconUrl(source) {
+    try {
+      const url = new URL(source, document.baseURI);
+      if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+      url.searchParams.set(ICON_RETRY_PARAM, String(Date.now()));
+      return url.href;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setDesktopIconSource(image, source) {
+    const iconSource = typeof source === "string" ? source.trim() : "";
+    image.dataset.wwIconSource = iconSource;
+    image.dataset.wwIconRetryAttempted = "false";
+    image.dataset.wwIconState = "loading";
+    image.onerror = () => {
+      if (image.dataset.wwIconRetryAttempted !== "true") {
+        image.dataset.wwIconRetryAttempted = "true";
+        const retryUrl = retryIconUrl(iconSource);
+        if (retryUrl) {
+          image.dataset.wwIconState = "retrying";
+          image.src = retryUrl;
+          return;
+        }
+      }
+
+      image.onerror = null;
+      image.dataset.wwIconState = "fallback-loading";
+      image.src = ICON_FALLBACK_SOURCE;
+    };
+    image.onload = () => {
+      image.dataset.wwIconState = image.dataset.wwIconState === "fallback-loading"
+        ? "fallback"
+        : "loaded";
+    };
+    image.src = iconSource || ICON_FALLBACK_SOURCE;
+  }
+
+  function ensureDesktopIconImage(element, source) {
+    let image = element.querySelector("img");
+    if (!image) {
+      image = document.createElement("img");
+      image.alt = "";
+      element.insertBefore(image, element.firstChild);
+    }
+
+    const iconSource = typeof source === "string" ? source.trim() : "";
+    if (image.dataset.wwIconSource !== iconSource ||
+        image.dataset.wwIconState === "fallback" ||
+        (!image.dataset.wwIconState && !image.getAttribute("src"))) {
+      setDesktopIconSource(image, iconSource);
+    }
+  }
+
   function createDesktopIcon(app) {
     const element = document.createElement("div");
     element.className = "icon no-auto function-desktop-icon";
@@ -110,9 +169,9 @@
     element.title = app.name;
 
     const image = document.createElement("img");
-    image.src = app.icon;
     image.alt = "";
     element.appendChild(image);
+    setDesktopIconSource(image, app.icon);
 
     const label = document.createElement("label");
     label.textContent = app.name;
@@ -153,6 +212,7 @@
         placeInFreeDesktopSlot(element, host);
       }
       if (element) {
+        if (visible) ensureDesktopIconImage(element, app.icon);
         const wasHidden = element.style.display === "none";
         element.style.display = visible ? "" : "none";
         element.setAttribute("aria-hidden", visible ? "false" : "true");

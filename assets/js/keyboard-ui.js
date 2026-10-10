@@ -138,6 +138,10 @@
   const initialRuntime = nativeDeviceInfo();
   let runtimeClassified = !!initialRuntime;
   let deviceProfile = detectDeviceProfile(initialRuntime);
+  function syncTabletAppearance() {
+    doc.documentElement.classList.toggle('ww-keyboard-tablet-device', deviceProfile.kind === 'tablet');
+  }
+  syncTabletAppearance();
   keyboard.getDeviceProfile = function () { return deviceProfile; };
   let preference = null;
   try { preference = JSON.parse(global.localStorage.getItem(preferenceKey) || 'null'); } catch (_) {}
@@ -392,6 +396,7 @@
     if (!runtime) return;
     runtimeClassified = true;
     deviceProfile = detectDeviceProfile(runtime);
+    syncTabletAppearance();
     enableTabletDefault();
     render(keyboard.getState());
   });

@@ -9,7 +9,7 @@
       title: 'WebWindows 键盘', hide: '收起键盘', system: '系统输入', language: '切换语言',
       letters: '字母', numbers: '数字', symbols: '符号', emoji: '表情', functions: '功能', shift: 'Shift · 下一字大写', caps: 'Caps · 连续大写',
       space: '空格', enter: '回车', backspace: '退格', hint: '点击文本框开始输入',
-      native: '系统输入法正在输入，结束本次输入后可继续使用网页键盘。', numericPending: '数字待完成：', on: '打开 WebWindows 键盘',
+      native: '系统输入法正在输入，结束本次输入后可继续使用网页键盘。', numericPending: '数字待完成：', open: '打开 WebWindows 键盘', close: '关闭 WebWindows 键盘',
       suggestions: '桌讯联想', suggesting: '联想中…', suggestionFailed: '联想暂不可用，请稍后重试', privacy: '点击联想仅发送当前拼音，不发送正文',
       emojiGroups: ['常用', '心情', '手势', '生活', '自然', '符号'],
       home: '文首', end: '文末', delete: '删除', tab: '制表 / 下一项', selectAll: '全选', escape: '取消拼音',
@@ -20,7 +20,7 @@
       title: 'WebWindows Keyboard', hide: 'Hide keyboard', system: 'System input', language: 'Switch language',
       letters: 'Letters', numbers: 'Numbers', symbols: 'Symbols', emoji: 'Emoji', functions: 'Tools', shift: 'Shift · Next letter uppercase', caps: 'Caps · Uppercase lock',
       space: 'Space', enter: 'Enter', backspace: 'Backspace', hint: 'Select a text field to type',
-      native: 'The system IME is composing. Finish that input to continue with the web keyboard.', numericPending: 'Finish number: ', on: 'Open WebWindows Keyboard',
+      native: 'The system IME is composing. Finish that input to continue with the web keyboard.', numericPending: 'Finish number: ', open: 'Open WebWindows Keyboard', close: 'Close WebWindows Keyboard',
       suggestions: 'DeskTalk', suggesting: 'Thinking…', suggestionFailed: 'Suggestions unavailable. Try again later.', privacy: 'Suggestions send only the current pinyin, never editor text',
       emojiGroups: ['Frequent', 'Faces', 'Hands', 'Life', 'Nature', 'Symbols'],
       home: 'Start', end: 'End', delete: 'Delete', tab: 'Tab / Next', selectAll: 'Select all', escape: 'Cancel spelling',
@@ -31,7 +31,7 @@
       title: 'WebWindows キーボード', hide: 'キーボードを閉じる', system: 'システム入力', language: '言語切替',
       letters: '英字', numbers: '数字', symbols: '記号', emoji: '絵文字', functions: '機能', shift: 'Shift · 次の文字を大文字に', caps: 'Caps · 大文字固定',
       space: '空白', enter: '改行', backspace: '削除', hint: '入力欄を選択してください',
-      native: 'システム IME が入力中です。確定後に Web キーボードを使用できます。', numericPending: '数値を完成してください：', on: 'WebWindows キーボードを開く',
+      native: 'システム IME が入力中です。確定後に Web キーボードを使用できます。', numericPending: '数値を完成してください：', open: 'WebWindows キーボードを開く', close: 'WebWindows キーボードを閉じる',
       suggestions: 'DeskTalk', suggesting: '候補を取得中…', suggestionFailed: '候補を取得できません。後でもう一度お試しください。', privacy: '候補取得では現在のピンインのみを送信し、本文は送信しません',
       emojiGroups: ['よく使う', '表情', 'ジェスチャー', '生活', '自然', '記号'],
       home: '文頭', end: '文末', delete: '前方削除', tab: 'タブ / 次へ', selectAll: 'すべて選択', escape: '入力取消',
@@ -156,7 +156,7 @@
     if (node.disabled || !lastState) return;
     const action = node.dataset.action;
     if (action === 'toggle') {
-      if (lastState.enabled && lastState.visible) keyboard.hide(); else keyboard.show();
+      if (lastState.enabled) keyboard.disable(); else keyboard.show();
     } else if (action === 'hide') keyboard.hide();
     else if (action === 'system') keyboard.disable();
     else if (action === 'language') {
@@ -341,7 +341,7 @@
     }
     lastState = state; const text = labels(state);
     panel.hidden = !(state.enabled && state.visible && state.touch);
-    toggle.setAttribute('aria-label', text.on); toggle.title = text.title; toggle.setAttribute('aria-pressed', String(state.enabled && state.visible));
+    toggle.setAttribute('aria-label', state.enabled ? text.close : text.open); toggle.title = state.enabled ? text.close : text.open; toggle.setAttribute('aria-pressed', String(state.enabled));
     toggle.classList.toggle('active', !!state.enabled); panel.setAttribute('aria-label', text.title);
     language.textContent = state.language === 'zh-CN' ? '中文' : state.language === 'ja-JP' ? '日本語' : 'EN'; language.setAttribute('aria-label', text.language);
     system.textContent = text.system; hide.setAttribute('aria-label', text.hide);

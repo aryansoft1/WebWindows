@@ -79,7 +79,9 @@
   popup.setAttribute('translate', 'no'); popup.hidden = true; popup.setAttribute('aria-label', 'Input candidates');
   const toggle = button('toggle', '⌨', '打开 WebWindows 键盘'); toggle.id = 'ww-keyboard-toggle'; toggle.dataset.wwKeyboardUi = ''; toggle.dataset.i18nIgnore = ''; toggle.setAttribute('aria-pressed', 'false');
   (doc.querySelector('.taskbar-right') || doc.body).appendChild(toggle);
-  doc.body.append(panel, popup);
+  // The desktop is zoomed through body.style.zoom. Keep the viewport-fixed
+  // keyboard outside body so its width and touch targets remain screen-sized.
+  (doc.documentElement || doc.body).append(panel, popup);
   let mode = 'letters', shifted = false, caps = false, symbolPage = 0, emojiGroup = 0;
   let lastLayout = '', lastState, lastInputType = null, visibilityFrame = 0, repeatDelay = 0, repeatTimer = 0, pendingPointer = null;
   function labels(state) { return strings[state.language] || strings['en-US']; }

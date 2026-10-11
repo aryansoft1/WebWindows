@@ -403,9 +403,43 @@ try {
   await shell.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
   await shell.waitForFunction(() => !document.documentElement.classList.contains('ww-boot-pending'));
   assert.equal(await shell.locator('html').evaluate(node => node.classList.contains('ww-boot-pending')), false, 'real shell has completed its normal boot visibility gate');
+  const scaleSnapshot = () => shell.evaluate(() => ({
+    mode: localStorage.getItem('ui-scale-mode'),
+    applied: Number(document.body.style.zoom),
+    expected: Math.round(Math.min(1.5, Math.max(0.75, window.innerWidth / 1440)) * 20) / 20
+  }));
+  const afterResizeFrame = () => shell.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  let scale = await scaleSnapshot();
+  assert.equal(scale.mode, 'auto', 'real desktop starts with automatic scaling when no preference exists');
+  assert.equal(scale.applied, scale.expected, 'real desktop scale is calculated from its CSS viewport width');
+  await shell.setViewportSize({ width: 1000, height: 800 });
+  await afterResizeFrame();
+  scale = await scaleSnapshot();
+  assert.equal(scale.applied, scale.expected, 'automatic scale recalculates when the viewport changes');
+  await shell.evaluate(() => window.setDesktopScale('1'));
+  await shell.setViewportSize({ width: 1920, height: 1080 });
+  await afterResizeFrame();
+  scale = await scaleSnapshot();
+  assert.equal(scale.mode, 'manual', 'manual 100% is persisted distinctly from the old implicit default');
+  assert.equal(scale.applied, 1, 'manual scale remains fixed through resizing');
+  const legacyDefaults = await shell.evaluate(() => {
+    localStorage.setItem('ui-scale', '1');
+    localStorage.removeItem('ui-scale-mode');
+    const implicitDefault = window.getDesktopScalePreference();
+    localStorage.setItem('ui-scale', '1.25');
+    const explicitLegacyChoice = window.getDesktopScalePreference();
+    window.setDesktopScale('auto');
+    return { implicitDefault, explicitLegacyChoice };
+  });
+  assert.deepEqual(legacyDefaults, { implicitDefault: 'auto', explicitLegacyChoice: '1.25' }, 'legacy implicit 100% migrates to auto while other saved scales remain manual');
+  await shell.setViewportSize({ width: 1280, height: 800 });
+  await afterResizeFrame();
   assert.equal(await shell.locator('.taskbar-right #ww-keyboard-toggle').isVisible(), true, 'real desktop taskbar exposes the keyboard launcher');
   await shell.locator('#ww-keyboard-toggle').click();
   assert.equal(await shell.locator('#ww-keyboard-panel').isVisible(), true, 'real desktop launcher opens the keyboard');
+  const zoomedKeyboard = await shell.locator('#ww-keyboard-panel').boundingBox();
+  assert.ok(zoomedKeyboard && Math.abs(zoomedKeyboard.width - 900) <= 2 && Math.abs(zoomedKeyboard.x - 190) <= 2,
+    'desktop keyboard geometry stays centered and unscaled while automatic desktop scale is active');
   await shell.close();
   console.log('PASS real desktop taskbar keyboard entry (login/backend not exercised)');
 

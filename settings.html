@@ -16,7 +16,7 @@
     <script defer src="assets/js/connectivity.js?v=20260808-device-api-1"></script>
     <script defer src="assets/js/device-controls.js?v=20260808-device-api-1"></script>
     <script defer src="assets/js/network-speed.js?v=20260913-camera-network-2"></script>
-    <script defer="True" src="assets/js/settings.js?v=20261005-weather-widget-visibility-2"></script>
+    <script defer="True" src="assets/js/settings.js?v=20261011-auto-scale-1"></script>
     <script defer src="assets/js/disaster-alerts.js?v=20261006-alerts-3"></script>
 </head>
 <body>
@@ -191,8 +191,9 @@
                     <div class="settings-card">
                         <label>界面缩放</label>
                         <select id="scaleSelect" class="ww-cursor-picker">
+                            <option value="auto">自动适配</option>
                             <option value="0.75">75%</option>
-                            <option value="1" selected>100%</option>
+                            <option value="1">100%</option>
                             <option value="1.25">125%</option>
                             <option value="1.5">150%</option>
                         </select>

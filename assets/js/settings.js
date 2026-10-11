@@ -13,6 +13,20 @@ function applyDesktopScale(scale) {
     }
 }
 
+function getSavedDesktopScalePreference() {
+    const host = getDesktopHost();
+    if (typeof host.getDesktopScalePreference === "function") {
+        return host.getDesktopScalePreference();
+    }
+    const storage = host.localStorage;
+    const mode = storage.getItem("ui-scale-mode");
+    const savedScale = storage.getItem("ui-scale");
+    const value = Number(savedScale);
+    const valid = Number.isFinite(value) && value >= 0.75 && value <= 1.5;
+    if (mode === "auto" || !valid || (mode !== "manual" && value === 1)) return "auto";
+    return String(value);
+}
+
 scaleSelect.addEventListener("change", () => applyDesktopScale(scaleSelect.value));
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -38,9 +52,7 @@ window.addEventListener("DOMContentLoaded", () => {
             renderCursorPreview(event.newValue);
         });
     }
-    const savedScale = localStorage.getItem("ui-scale") || 1;
-
-    document.getElementById("scaleSelect").value = savedScale;
+    scaleSelect.value = getSavedDesktopScalePreference();
 
     // 分辨率显示
     document.getElementById("resolutionInfo").innerText =

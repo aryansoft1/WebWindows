@@ -689,25 +689,68 @@ window.addEventListener('webwindows:region-changed', () => {
     if (popup?.style.display === 'block') buildCalendar(calendarDate);
 });
 
-/**
- * Applies the user-selected zoom level to the complete desktop, including
- * floating windows and the taskbar.  WebWindows targets Chromium browsers,
- * where CSS zoom keeps fixed-position desktop controls aligned.
- */
+const DESKTOP_SCALE_MIN = 0.75;
+const DESKTOP_SCALE_MAX = 1.5;
+const DESKTOP_SCALE_REFERENCE_WIDTH = 1440;
+
+function isValidDesktopScale(scale) {
+    const value = Number(scale);
+    return Number.isFinite(value) && value >= DESKTOP_SCALE_MIN && value <= DESKTOP_SCALE_MAX;
+}
+
+function getDesktopScalePreference() {
+    const mode = localStorage.getItem("ui-scale-mode");
+    const savedScale = localStorage.getItem("ui-scale");
+    if (mode === "auto") return "auto";
+    if (mode === "manual" && isValidDesktopScale(savedScale)) return String(Number(savedScale));
+
+    // Older builds saved their implicit 100% startup default exactly like a
+    // manual choice. Treat that ambiguous legacy value as unset; other saved
+    // values came from an explicit selection and remain manual.
+    if (!isValidDesktopScale(savedScale) || Number(savedScale) === 1) return "auto";
+    return String(Number(savedScale));
+}
+
+function getAutomaticDesktopScale() {
+    // innerWidth is in CSS pixels, so devicePixelRatio must not be applied a
+    // second time. It also follows the actual WebWindows viewport in split view.
+    const viewportWidth = Number(window.innerWidth)
+        || Number(document.documentElement?.clientWidth)
+        || Number(window.screen?.width);
+    if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return 1;
+
+    const bounded = Math.min(DESKTOP_SCALE_MAX, Math.max(DESKTOP_SCALE_MIN, viewportWidth / DESKTOP_SCALE_REFERENCE_WIDTH));
+    return Math.round(bounded * 20) / 20;
+}
+
+/** Applies either the automatic viewport scale or an explicit manual scale. */
 function setDesktopScale(scale) {
-    const normalizedScale = Number(scale);
-    if (!Number.isFinite(normalizedScale) || normalizedScale < 0.75 || normalizedScale > 1.5) {
-        return;
-    }
+    const automatic = String(scale).trim().toLowerCase() === "auto";
+    const normalizedScale = automatic ? getAutomaticDesktopScale() : Number(scale);
+    if (!isValidDesktopScale(normalizedScale)) return;
 
     document.body.style.zoom = String(normalizedScale);
     localStorage.setItem("ui-scale", String(normalizedScale));
+    localStorage.setItem("ui-scale-mode", automatic ? "auto" : "manual");
 }
 
 window.setDesktopScale = setDesktopScale;
+window.getDesktopScalePreference = getDesktopScalePreference;
+
+let desktopScaleResizeFrame = 0;
+function refreshAutomaticDesktopScale() {
+    if (localStorage.getItem("ui-scale-mode") !== "auto" || desktopScaleResizeFrame) return;
+    desktopScaleResizeFrame = requestAnimationFrame(() => {
+        desktopScaleResizeFrame = 0;
+        setDesktopScale("auto");
+    });
+}
+
+window.addEventListener("resize", refreshAutomaticDesktopScale, { passive: true });
+window.screen?.orientation?.addEventListener?.("change", refreshAutomaticDesktopScale);
 
 document.addEventListener("DOMContentLoaded", () => {
-    setDesktopScale(localStorage.getItem("ui-scale") || "1");
+    setDesktopScale(getDesktopScalePreference());
 });
 
 window.addEventListener("message", (event) => {

@@ -408,6 +408,13 @@ try {
         const keyAreaWidth = await panel.locator('.ww-keyboard-keys').evaluate(node => node.getBoundingClientRect().width);
         assert.ok(keyAreaWidth >= size.width - 64, `${mode} tablet key area uses the available ${size.width}px width`);
       }
+      if (size.width === 1280 && size.height === 800 && mode === 'letters') {
+        await page.evaluate(() => { document.body.style.zoom = '0.75'; });
+        const zoomedDesktopPanel = await panel.boundingBox();
+        assert.ok(zoomedDesktopPanel && Math.abs(zoomedDesktopPanel.x) <= 1 && Math.abs(zoomedDesktopPanel.width - size.width) <= 2,
+          'tablet keyboard stays full viewport width when desktop UI scale is applied to body');
+        await page.evaluate(() => { document.body.style.zoom = ''; });
+      }
       assert.ok(box.height <= size.height * 0.72, `${mode} leaves a usable editor area`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${mode} does not cause document overflow`);
       const inaccessible = await panel.locator('.ww-keyboard-keys button').evaluateAll(nodes => nodes.filter(node => {

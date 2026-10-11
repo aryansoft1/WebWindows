@@ -165,21 +165,34 @@ html.ww-keyboard-tablet-device .ww-keyboard-symbol-tools button { height: clamp(
 html.ww-keyboard-tablet-device .ww-keyboard-emoji-categories button { min-height: clamp(36px, 4.8dvh, 42px); font-size: clamp(12px, 1vw, 14px) !important; }
 html.ww-keyboard-tablet-device .ww-keyboard-emoji-grid { min-height: 132px; gap: 5px; }
 html.ww-keyboard-tablet-device .ww-keyboard-emoji-grid button { min-height: clamp(40px, 5.3dvh, 48px); font-size: clamp(24px, 2vw, 30px) !important; }
-@media (max-height: 600px) and (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 850px) {
   html.ww-keyboard-tablet-device #ww-keyboard-panel {
-    --ww-keyboard-key-height: clamp(38px, 7.5dvh, 48px);
-    max-height: min(80dvh, calc(100dvh - 4px));
+    --ww-keyboard-key-height: clamp(36px, 5.3dvh, 42px);
+    max-height: min(72dvh, calc(100dvh - 4px));
+    padding-top: 4px;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
   }
-  html.ww-keyboard-tablet-device .ww-keyboard-toolbar { min-height: 36px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-toolbar button { min-height: 34px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-modes button { min-height: 32px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-number-row button { height: 34px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-candidate-row { min-height: 36px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-candidate { min-height: 34px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-toolbar { min-height: 34px; gap: 6px; margin-bottom: 1px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-toolbar strong { font-size: 13px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-toolbar button { min-height: 32px; padding: 3px 8px; font-size: 13px !important; }
+  html.ww-keyboard-tablet-device .ww-keyboard-toolbar .ww-keyboard-hide { min-width: 34px; font-size: 20px !important; }
+  html.ww-keyboard-tablet-device .ww-keyboard-privacy { margin: 0 3px 2px; font-size: 10px; line-height: 1.1; }
+  html.ww-keyboard-tablet-device .ww-keyboard-notice { padding: 3px 7px; margin: 2px 0 3px; font-size: 11px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-modes { gap: 4px; padding: 1px 0 3px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-modes button { min-height: 30px; padding: 2px 7px; font-size: 14px !important; }
+  html.ww-keyboard-tablet-device .ww-keyboard-row { gap: clamp(3px, .4vw, 6px); margin-top: 3px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-row button { border-radius: 7px; font-size: clamp(19px, 1.6vw, 23px) !important; }
+  html.ww-keyboard-tablet-device .ww-keyboard-number-row button { height: clamp(29px, 4.35dvh, 34px); font-size: clamp(16px, 1.3vw, 19px) !important; }
+  html.ww-keyboard-tablet-device .ww-keyboard-candidate-row { min-height: 32px; gap: 4px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-candidate { min-height: 30px; padding: 3px 9px; font-size: 14px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-bottom-row { margin-top: 4px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-numpad,
+  html.ww-keyboard-tablet-device .ww-keyboard-function-grid,
+  html.ww-keyboard-tablet-device .ww-keyboard-shortcuts { gap: 4px; margin-top: 4px; }
   html.ww-keyboard-tablet-device .ww-keyboard-numpad button,
   html.ww-keyboard-tablet-device .ww-keyboard-function-grid button,
-  html.ww-keyboard-tablet-device .ww-keyboard-shortcuts button { min-height: 36px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-symbol-tools button { height: 36px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-emoji-grid { min-height: 104px; }
-  html.ww-keyboard-tablet-device .ww-keyboard-emoji-grid button { min-height: 36px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-shortcuts button { min-height: 34px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-symbol-tools button { height: 34px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-emoji-grid { min-height: 96px; gap: 4px; }
+  html.ww-keyboard-tablet-device .ww-keyboard-emoji-grid button { min-height: 34px; font-size: 23px !important; }
 }

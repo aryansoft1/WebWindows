@@ -386,8 +386,14 @@ try {
   console.log('PASS actual number, symbol paging, emoji groups and function controls');
 
   await mkdir('tmp', { recursive: true });
-  for (const size of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }, { width: 844, height: 390 }]) {
-    await page.setViewportSize(size);
+  for (const size of [
+    { width: 390, height: 844, tablet: false },
+    { width: 768, height: 1024, tablet: true },
+    { width: 1280, height: 800, tablet: true },
+    { width: 844, height: 390, tablet: true }
+  ]) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.evaluate(isTablet => document.documentElement.classList.toggle('ww-keyboard-tablet-device', isTablet), size.tablet);
     await page.locator('#bottom').focus();
     await page.evaluate(() => window.WebWindows.keyboard.show());
     for (const mode of ['letters', 'numbers', 'symbols', 'emoji', 'functions']) {
@@ -410,6 +416,16 @@ try {
         return true;
       }).map(node => node.dataset.text || node.dataset.key || node.textContent));
       assert.deepEqual(inaccessible, [], `${mode} keys are visible or accessible through an internal scroll area`);
+      if (size.tablet && size.width === 1280 && size.height === 800 && mode === 'letters') {
+        const letterRows = await panel.locator('.ww-keyboard-keys').evaluate(node => ({
+          scrollHeight: node.scrollHeight,
+          clientHeight: node.clientHeight,
+          bottomRowBottom: node.querySelector('.ww-keyboard-bottom-row')?.getBoundingClientRect().bottom,
+          viewportBottom: node.getBoundingClientRect().bottom
+        }));
+        assert.ok(letterRows.scrollHeight <= letterRows.clientHeight + 2, `landscape tablet letter rows fit without scrolling at ${size.width}x${size.height}`);
+        assert.ok(letterRows.bottomRowBottom <= letterRows.viewportBottom + 1, `landscape tablet bottom action row stays visible at ${size.width}x${size.height}`);
+      }
       assert.equal(await page.locator('#bottom').getAttribute('inputmode'), 'none');
       if ((size.width === 390 || size.width === 1280) && ['emoji', 'symbols'].includes(mode)) {
         await page.screenshot({ path: `tmp/keyboard-${mode}-${size.width}.png` });

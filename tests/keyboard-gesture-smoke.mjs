@@ -59,10 +59,13 @@ try {
     server.once('exit', code => { clearTimeout(timeout); reject(new Error(`Gesture fixture server exited: ${code}`)); });
   });
   browser = await chromium.launch({ headless: true, executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: false });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(() => Object.defineProperty(navigator, 'virtualKeyboard', { configurable: true, value: undefined }));
+  await page.addInitScript(() => {
+    const desktop = { platform: 'Win32', maxTouchPoints: 0, userAgentData: { platform: 'Windows', mobile: false }, virtualKeyboard: undefined };
+    for (const [name, value] of Object.entries(desktop)) Object.defineProperty(navigator, name, { configurable: true, value });
+  });
   await page.route('**/cloud/desktalk/**', route => route.abort());
   await page.goto(`http://127.0.0.1:${port}/tests/fixtures/keyboard-harness.html`);
   await page.waitForFunction(() => Boolean(window.WebWindows?.keyboard?.show));
@@ -207,7 +210,10 @@ try {
   for (const action of ['hide', 'system']) {
     await page.evaluate(() => window.WebWindows.keyboard.show());
     await clearEvents();
-    await down(panel.locator(`[data-action="${action}"]`));
+    const actionButton = action === 'system'
+      ? panel.locator('.ww-keyboard-toolbar > [data-action="system"]')
+      : panel.locator(`[data-action="${action}"]`);
+    await down(actionButton);
     assert.equal((await snapshot()).hidden, false, `${action} leaves the panel until the gesture completes`);
     await page.mouse.up();
     assert.equal((await eventAt('pointerup', 'capture')).hidden, false, `${action} does not hide at pointerup`);
@@ -218,6 +224,8 @@ try {
     assert.equal((await snapshot()).active, 'plain', `${action} does not focus content underneath the button`);
   }
   assert.equal(await page.locator('#ww-keyboard-recover').isVisible(), false, 'desktop system input does not show an Android tablet recovery entry');
+  assert.equal(await panel.locator('.ww-keyboard-toolbar > [data-action="system"]').evaluate(node => !node.hidden), true, 'desktop keeps its direct system input action');
+  assert.equal(await panel.locator('.ww-keyboard-system-menu').evaluate(node => !node.hidden), false, 'desktop does not get the tablet compatibility menu');
   const toggle = page.locator('#ww-keyboard-toggle');
   await toggle.click();
   assert.equal((await snapshot()).enabled, true, 'one launcher gesture enables once');
@@ -339,6 +347,9 @@ try {
     assert.equal(await androidChoice(), 'web');
     assert.equal(await androidPanel.isVisible(), true, 'completed recovery click opens the web panel');
     assert.equal(await recover.isVisible(), false, 'recovery entry disappears while the web panel is visible');
+    const tabletCompatibility = androidPanel.locator('.ww-keyboard-system-menu');
+    assert.equal(await androidPanel.locator('.ww-keyboard-toolbar > [data-action="system"]').isVisible(), false, 'tablet moves system input out of the main toolbar');
+    assert.equal(await tabletCompatibility.isVisible(), true, 'tablet keeps system input in compatibility options');
     assert.equal(await androidPlain.evaluate(node => node.ownerDocument.activeElement === node), true, 'recovery activation retains editor focus');
     // Android may focus the touched UI button after pointerup despite the
     // pointerdown preventDefault. Restore the logical editor after activation.
@@ -372,7 +383,9 @@ try {
     assert.equal(await androidPlain.evaluate(node => node.ownerDocument.activeElement === node), true, 'taskbar reopens the same editor after Android focuses the launcher');
     assert.equal(await androidPlain.inputValue(), '7', 'taskbar recovery preserves the editor text');
     assert.equal(await androidChoice(), 'web');
-    const androidSystem = androidPanel.locator('[data-action="system"]');
+    await tabletCompatibility.locator('summary').click();
+    const androidSystem = tabletCompatibility.locator('[data-action="system"]');
+    assert.equal(await androidSystem.isVisible(), true, 'system keyboard action appears after opening compatibility');
     await focusUiOnRelease(androidSystem); await androidSystem.click();
     assert.deepEqual(await forcedUiFocus(), { action: 'system', focused: true }, 'the system case actually simulates Android button focus');
     assert.equal(await androidChoice(), 'system', 'only explicit system input selects the system choice');
@@ -380,6 +393,16 @@ try {
     assert.equal((await androidState()).targetType, 'input');
     assert.equal(await androidPlain.evaluate(node => node.ownerDocument.activeElement === node), true, 'system switch restores the editor with its native input mode');
     assert.equal(await recover.isVisible(), true);
+    await recover.click();
+    assert.equal(await androidChoice(), 'web', 'recovery entry reopens WebWindows before compatibility options are tested');
+    await tabletCompatibility.locator('summary').click();
+    await androidSystem.click();
+    assert.equal(await androidChoice(), 'system', 'compatibility menu can select system input');
+    await recover.click();
+    assert.equal(await androidChoice(), 'web', 'recovery entry returns to WebWindows input');
+    await tabletCompatibility.locator('summary').click();
+    await androidSystem.click();
+    assert.equal(await androidChoice(), 'system', 'system mode is restored before lifecycle checks');
     await android.evaluate(() => document.documentElement.classList.add('ww-boot-pending'));
     assert.equal(await recover.isVisible(), false, 'startup gate hides the recovery entry');
     await android.evaluate(() => { document.documentElement.classList.remove('ww-boot-pending'); window.dispatchEvent(new Event('webwindows:session-ready')); });
@@ -431,7 +454,8 @@ try {
     assert.equal(await androidChoice(), 'web');
     await android.evaluate(() => { window.WebWindows.keyboard.press('n'); window.WebWindows.keyboard.press('i'); window.WebWindows.keyboard.press('Space'); });
     assert.equal(await androidPlain.inputValue(), '前缀你好你', 'web pinyin continues after native handoff without appending raw spelling');
-    await androidPanel.locator('[data-action="system"]').click();
+    await tabletCompatibility.locator('summary').click();
+    await androidSystem.click();
     await android.locator('#other-window').focus();
     assert.equal(await recover.isVisible(), false, 'leaving the editor removes its recovery entry');
 

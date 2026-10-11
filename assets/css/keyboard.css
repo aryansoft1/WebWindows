@@ -47,9 +47,14 @@ html.ww-boot-pending #ww-keyboard-candidates { display: none !important; }
 #ww-keyboard-panel button.active, #ww-keyboard-panel button[aria-pressed="true"] { color: #155cac; background: #c9e1ff; border-color: #94b9e7; }
 #ww-keyboard-panel button:disabled, #ww-keyboard-candidates button:disabled { opacity: .45; cursor: default; transform: none; }
 #ww-keyboard-panel button:focus-visible, #ww-keyboard-candidates button:focus-visible, #ww-keyboard-toggle:focus-visible { outline: 2px solid #1452a1; outline-offset: 1px; }
-.ww-keyboard-toolbar { display: flex; align-items: center; gap: 6px; min-height: 32px; margin-bottom: 3px; }
+.ww-keyboard-toolbar { position: relative; display: flex; align-items: center; gap: 6px; min-height: 32px; margin-bottom: 3px; }
 .ww-keyboard-toolbar strong { flex: 1; min-width: 0; font-size: 13px; font-weight: 650; letter-spacing: -.2px; }
 .ww-keyboard-toolbar button { min-height: 30px; padding: 4px 10px; font-size: 12px !important; white-space: nowrap; }
+.ww-keyboard-system-menu { position: relative; flex: none; }
+.ww-keyboard-system-menu > summary { display: flex; align-items: center; justify-content: center; min-width: 42px; min-height: 30px; padding: 4px 9px; border: 1px solid #cbd8e7; border-radius: 7px; color: #526982; background: #fff; font-size: 12px; list-style: none; cursor: pointer; touch-action: manipulation; user-select: none; }
+.ww-keyboard-system-menu > summary::-webkit-details-marker { display: none; }
+.ww-keyboard-system-menu[open] > summary { color: #1452a1; border-color: #94b9e7; background: #d6e8ff; }
+.ww-keyboard-system-menu > button { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; min-height: 38px; box-shadow: 0 4px 16px #17345430; }
 .ww-keyboard-toolbar .ww-keyboard-hide { min-width: 32px; font-size: 20px !important; line-height: 1; padding: 1px 8px; }
 .ww-keyboard-toolbar .ww-keyboard-suggest { color: #2061a9 !important; border-color: #b4cce8 !important; }
 .ww-keyboard-privacy { display: block; margin: 1px 3px 3px; color: #60768d; font-size: 10px; line-height: 1.3; }
@@ -92,6 +97,7 @@ html.ww-boot-pending #ww-keyboard-candidates { display: none !important; }
   .ww-keyboard-toolbar { gap: 4px; }
   .ww-keyboard-toolbar strong { font-size: 11px; }
   .ww-keyboard-toolbar button { padding: 3px 6px; min-height: 29px; font-size: 11px !important; }
+  .ww-keyboard-system-menu > summary { min-width: 34px; min-height: 29px; padding: 3px 6px; font-size: 11px; }
   .ww-keyboard-row { gap: 3px; margin-top: 4px; }
   .ww-keyboard-row button { font-size: 19px !important; border-radius: 6px !important; }
   .ww-keyboard-row .ww-keyboard-space { font-size: 12px !important; }
@@ -107,6 +113,7 @@ html.ww-boot-pending #ww-keyboard-candidates { display: none !important; }
 @media (max-width: 370px) {
   .ww-keyboard-toolbar strong { font-size: 10px; }
   .ww-keyboard-toolbar button { padding-inline: 4px; font-size: 10px !important; }
+  .ww-keyboard-system-menu > summary { min-width: 30px; padding-inline: 4px; font-size: 10px; }
   .ww-keyboard-toolbar .ww-keyboard-hide { min-width: 26px; }
 }
 @media (max-height: 520px) {

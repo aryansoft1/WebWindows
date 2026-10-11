@@ -210,6 +210,7 @@
       // Layout and candidate changes must keep the touched node alive through
       // click; Android otherwise focuses content behind the changed keyboard.
       if (waitsForClick(node)) return;
+      pendingPointer = { id: event.pointerId, node: node, handled: true, released: false };
       execute(node);
       if (/^(Backspace|Delete|ArrowLeft|ArrowRight|ArrowUp|ArrowDown)$/.test(node.dataset.key || '')) {
         repeatDelay = global.setTimeout(() => { repeatTimer = global.setInterval(() => execute(node), 65); }, 420);
@@ -219,16 +220,18 @@
       const node = event.target.closest('button'); if (!node) return;
       event.preventDefault();
       const pending = pendingPointer; pendingPointer = null;
-      // Pointer capture keeps a dragged strip's click on the original button.
-      // Discard that click, while a fresh tap starts with a clean gesture.
-      if (event.detail !== 0 && pending?.node === node && pending.moved) return;
+      const sameGesture = pending && (pending.node === node ||
+        (event.pointerType && event.pointerId === pending.id));
+      // Android also sends trusted touch clicks with detail=0. Consume the
+      // gesture already handled on pointerdown, and every dragged-strip click.
+      if (sameGesture && (pending.handled || pending.moved)) return;
       // Text keys run on pointerdown; UI changes wait for the completed click.
-      // Keyboard and assistive-technology activation use detail=0.
+      // A standalone detail=0 click still supports keyboard/AT activation.
       if (event.detail === 0 || waitsForClick(node)) execute(node);
     });
   }
   global.addEventListener('pointermove', event => {
-    if (!pendingPointer || pendingPointer.released || pendingPointer.id !== event.pointerId) return;
+    if (!pendingPointer || !pendingPointer.row || pendingPointer.released || pendingPointer.id !== event.pointerId) return;
     const delta = event.clientX - pendingPointer.x;
     if (Math.abs(delta) > 8 || Math.abs(event.clientY - pendingPointer.y) > 8) pendingPointer.moved = true;
     if (pendingPointer.moved) pendingPointer.row.scrollLeft = pendingPointer.scroll - delta;

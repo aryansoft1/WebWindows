@@ -95,6 +95,84 @@ try {
     await page.mouse.move(point.x, point.y); await page.mouse.down(); return point;
   };
 
+  // Android WebView can emit a touch compatibility click with detail=0, just
+  // like AT activation. Reproduce its complete pointer sequence explicitly.
+  const touchZeroClick = (selector, drag = false) => page.evaluate(({ selector, drag }) => {
+    const node = document.querySelector(selector), rect = node.getBoundingClientRect();
+    const options = { bubbles: true, cancelable: true, pointerId: 73, pointerType: 'touch',
+      isPrimary: true, button: 0, detail: 0, clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+    node.dispatchEvent(new PointerEvent('pointerdown', { ...options, buttons: 1 }));
+    const down = window.keyboardGestureState();
+    if (drag) node.dispatchEvent(new PointerEvent('pointermove', { ...options, buttons: 1, clientX: options.clientX + 36 }));
+    node.dispatchEvent(new PointerEvent('pointerup', { ...options, buttons: 0 }));
+    const up = window.keyboardGestureState();
+    node.dispatchEvent(new PointerEvent('click', { ...options, buttons: 0 }));
+    return { down, up, click: window.keyboardGestureState() };
+  }, { selector, drag });
+  for (const [index, letter] of [...'nihao'].entries()) {
+    const result = await touchZeroClick(`#ww-keyboard-panel [data-action="key"][data-key="${letter}"]`);
+    const expected = 'nihao'.slice(0, index + 1);
+    assert.equal(result.down.composition, expected, 'touch letter responds once on pointerdown');
+    assert.equal(result.up.composition, expected, 'touch pointerup does not repeat the letter');
+    assert.equal(result.click.composition, expected, 'touch click detail=0 does not repeat the letter');
+    assert.equal(result.click.value, '', 'touch spelling remains preedit');
+  }
+  const touchCandidate = '#ww-keyboard-panel [data-action="candidate"][data-index="0"]';
+  const draggedZero = await touchZeroClick(touchCandidate, true);
+  assert.equal(draggedZero.click.composition, 'nihao', 'dragged candidate ignores even a touch click detail=0');
+  assert.equal(draggedZero.click.value, '', 'touch candidate drag never commits');
+  const selectedZero = await touchZeroClick(touchCandidate);
+  assert.equal(selectedZero.up.composition, 'nihao', 'touch candidate remains stable through pointerup');
+  assert.equal(selectedZero.click.value, '你好', 'fresh touch click detail=0 commits one candidate after a drag');
+  const deletedZero = await touchZeroClick('#ww-keyboard-panel [data-key="Backspace"]');
+  assert.equal(deletedZero.down.value, '你', 'touch backspace deletes once on pointerdown');
+  assert.equal(deletedZero.click.value, '你', 'touch click detail=0 does not delete a second character');
+  await panel.locator('[data-key="Backspace"]').dispatchEvent('click', { detail: 0 });
+  assert.equal(await plain.inputValue(), '', 'standalone AT click detail=0 still deletes normally');
+  await panel.locator('[data-action="key"][data-key="n"]').dispatchEvent('click', { detail: 0 });
+  assert.equal((await snapshot()).composition, 'n', 'standalone AT click detail=0 still types normally');
+  await page.evaluate(() => window.WebWindows.keyboard.cancel());
+  const numberZero = await touchZeroClick('#ww-keyboard-panel .ww-keyboard-number-row [data-text="7"]');
+  assert.equal(numberZero.click.value, '7', 'literal touch insertion is not duplicated by click detail=0');
+  await panel.locator('.ww-keyboard-number-row [data-text="7"]').dispatchEvent('click', { detail: 0 });
+  assert.equal(await plain.inputValue(), '77', 'standalone AT literal insertion remains available after a touch');
+  const layoutZero = await touchZeroClick('#ww-keyboard-panel [data-action="layout"][data-layout="numbers"]');
+  assert.equal(layoutZero.down.layout, 'letters', 'touch layout waits through pointerdown');
+  assert.equal(layoutZero.up.layout, 'letters', 'touch layout waits through pointerup');
+  assert.equal(layoutZero.click.layout, 'numbers', 'touch layout applies once at click detail=0');
+  await touchZeroClick('#ww-keyboard-panel [data-action="layout"][data-layout="letters"]');
+
+  // Exercise repeat callbacks with local fake timers, then ensure the trailing
+  // detail=0 click adds no extra deletion. Restore every patched timer in finally.
+  const repeatedZero = await page.evaluate(() => {
+    const input = document.getElementById('plain'); input.value = 'abcdef'; input.setSelectionRange(6, 6);
+    const node = document.querySelector('#ww-keyboard-panel [data-key="Backspace"]');
+    const original = { setTimeout, setInterval, clearTimeout, clearInterval };
+    let beginRepeat, repeat;
+    window.setTimeout = (callback, delay, ...args) => delay === 420 ? (beginRepeat = callback, -73001) : original.setTimeout.call(window, callback, delay, ...args);
+    window.setInterval = (callback, delay, ...args) => delay === 65 ? (repeat = callback, -73002) : original.setInterval.call(window, callback, delay, ...args);
+    window.clearTimeout = id => { if (id !== -73001) original.clearTimeout.call(window, id); };
+    window.clearInterval = id => { if (id !== -73002) original.clearInterval.call(window, id); };
+    const options = { bubbles: true, cancelable: true, pointerId: 74, pointerType: 'touch', isPrimary: true, button: 0, detail: 0 };
+    try {
+      node.dispatchEvent(new PointerEvent('pointerdown', { ...options, buttons: 1 }));
+      const down = input.value;
+      beginRepeat(); repeat(); repeat();
+      const held = input.value;
+      node.dispatchEvent(new PointerEvent('pointerup', { ...options, buttons: 0 }));
+      node.dispatchEvent(new PointerEvent('click', { ...options, buttons: 0 }));
+      return { down, held, click: input.value };
+    } finally {
+      Object.assign(window, original);
+    }
+  });
+  assert.deepEqual(repeatedZero, { down: 'abcde', held: 'abc', click: 'abc' }, 'held backspace repeats, while its trailing click detail=0 does not delete again');
+  await page.evaluate(() => {
+    window.WebWindows.keyboard.cancel();
+    const input = document.getElementById('plain'); input.value = ''; input.setSelectionRange(0, 0);
+    window.keyboardEvents = []; window.keyboardGestureEvents = [];
+  });
+
   // The original node/layout stays alive until the completed click, so the
   // compatibility click cannot fall through into the editor underneath it.
   await clearEvents();

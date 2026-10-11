@@ -149,6 +149,7 @@
   try { preference = JSON.parse(global.localStorage.getItem(preferenceKey) || 'null'); } catch (_) {}
   let keyboardChoice = preference?.choice === 'web' || preference?.choice === 'system' ? preference.choice :
     preference?.enabled === false ? 'system' : preference?.enabled === true && preference.touch === true ? 'web' : null;
+  if (deviceProfile.autoEnable && keyboardChoice === 'system') keyboardChoice = 'web';
   let sessionOperationPending = false;
   function surfaceAvailable() {
     return !doc.documentElement.classList.contains('ww-boot-pending') &&
@@ -157,7 +158,10 @@
   let lastSurfaceAvailable = surfaceAvailable();
   function persist(state) {
     // Text keys and Hide never change the WebWindows input preference.
-    try { global.localStorage.setItem(preferenceKey, JSON.stringify({ choice: keyboardChoice, enabled: state.enabled, touch: state.touch, language: state.language })); } catch (_) {}
+    try {
+      preference = { choice: keyboardChoice, enabled: state.enabled, touch: state.touch, language: state.language };
+      global.localStorage.setItem(preferenceKey, JSON.stringify(preference));
+    } catch (_) {}
   }
   function execute(node) {
     if (node.disabled || !lastState) return;
@@ -360,6 +364,10 @@
     }
     lastState = state; const text = labels(state);
     const available = surfaceAvailable();
+    if (deviceProfile.autoEnable) {
+      if (keyboardChoice !== 'web') keyboardChoice = 'web';
+      if (preference?.choice !== 'web') persist(state);
+    }
     panel.hidden = !(available && state.enabled && state.visible && state.touch);
     toggle.hidden = !available;
     const showing = !panel.hidden;
@@ -404,16 +412,16 @@
   keyboard.hide = function () { keyboard.setVisible(false); };
   const disableCore = keyboard.disable;
   keyboard.disable = function () {
-    keyboardChoice = 'system';
+    keyboardChoice = deviceProfile.autoEnable ? 'web' : 'system';
     const result = disableCore.apply(keyboard, arguments); persist(keyboard.getState()); return result;
   };
   keyboard.subscribe(render);
   if (preference && ['en-US', 'zh-CN', 'ja-JP'].includes(preference.language)) keyboard.setLanguage(preference.language);
-  // Tablets default to WebWindows unless the user already chose the
-  // system-input preference. This controls only the web-page keyboard;
-  // Android's OS-level default IME remains under Android Settings.
+  // The WebWindows tablet surface always owns page input. A legacy saved
+  // system-input preference cannot disable it; Android's OS-level default
+  // IME still requires the user's explicit selection in Android Settings.
   function enableTabletDefault() {
-    if (surfaceAvailable() && deviceProfile.autoEnable && keyboardChoice !== 'system') {
+    if (surfaceAvailable() && deviceProfile.autoEnable) {
       const wasEnabled = keyboard.getState().enabled;
       keyboardChoice = 'web';
       if (!wasEnabled) {
@@ -422,6 +430,7 @@
         // The first text-field touch or explicit launcher action will open it.
         keyboard.setVisible(false);
       }
+      // Keep legacy system-input selections from returning on the next launch.
       persist(keyboard.getState());
     }
   }

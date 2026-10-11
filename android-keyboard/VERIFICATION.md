@@ -4,7 +4,7 @@
 
 - Removed the globe key that opened Android's input-method picker from the native keyboard toolbar. The setup activity still offers the initial enable/select steps; Android requires the user to confirm which IME is selected.
 - Removed the WebWindows web-keyboard system-switch controls and made the tablet profile start WebWindows input even when an older build saved `choice: system`.
-- Follow-up scope correction: the web keyboard now preserves a saved `choice: system` preference and never changes Android's OS-level default IME. The on-screen system-switch controls remain removed; the setup activity's explicit Android selection step remains available for first-time WebWindows IME setup.
+- Follow-up scope correction: the tablet web surface always uses WebWindows and migrates any saved `choice: system` page preference to `web`. This does not change Android's OS-level default IME; first-time use as the native Android keyboard still requires explicit selection in Android Settings. In-keyboard controls for switching away remain removed.
 - Offline Java/UI APK build passed with `-SkipNativeBuild`, reusing the already built and present Sime libraries for `arm64-v8a` and `x86_64`. Java compilation, APK manifest checks, debug signature checks and all 14 JVM tests passed.
 - APK: `app/build/outputs/apk/debug/app-debug.apk`; SHA-256: `5439e22e6c16fe36458faecd4aa5455550ddf196fa6743232183990a7f62db84`.
 - This build was not installed on the connected physical tablet. Android Settings can still change the default IME; a web page or keyboard service cannot lock that OS-level choice.

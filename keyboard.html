@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="assets/css/keyboard.css?v=20261012-webwindows-default-ime-1">
   <script defer src="assets/js/keyboard-engines.js?v=1.1"></script>
   <script defer src="assets/js/keyboard-core.js?v=20261012-tablet-handoff-1"></script>
-  <script defer src="assets/js/keyboard-ui.js?v=20261012-webwindows-ui-only-1"></script>
+  <script defer src="assets/js/keyboard-ui.js?v=20261012-tablet-web-only-1"></script>
   <style>
     body { margin: 0; padding: 24px 18px calc(360px + env(safe-area-inset-bottom)); color: #21354c; background: #f6f9fd; font: 15px/1.65 system-ui,sans-serif; }
     main { max-width: 820px; margin: auto; }
@@ -28,7 +28,7 @@
   <main>
     <h1>WebWindows 平板键盘</h1>
     <p>点击输入框，用下方键盘输入中文、英文、数字、符号和 Emoji。候选词确认后才会写入文本，功能页提供光标移动、全选、日期与时间。</p>
-    <p>本测试页在所有设备上自动启用。主应用仅对识别出的平板默认启用 WebWindows 网页键盘；电脑和手机沿用各自输入方式。网页键盘不会更改 Android 系统默认输入法；若使用原生版 WebWindows Keyboard，首次启用和选择仍由 Android 系统设置确认。</p>
+    <p>本测试页在所有设备上自动启用。主应用识别到平板后会始终使用 WebWindows 网页键盘，旧的“系统输入”页面偏好也会切换为 WebWindows；电脑和手机沿用各自输入方式。Android 系统级默认输入法仍需用户在系统设置确认，网页不会静默修改系统设置。</p>
     <div class="examples"><code>nihao → 你好</code><code>nh → 你好</code><code>rq → 日期</code><code>sj → 时间</code><code>xq → 星期</code><code>now → 日期时间</code></div>
     <p class="help">中文词库离线可用。点击“桌讯联想”时仅发送当前拼音，不发送输入框正文；本机静态测试页无法连接桌讯服务时仍可使用本地候选。Emoji 是可复制保存的文字字符，外观由设备字体决定。</p>
     <div class="controls"><button id="keyboard-enable" type="button">打开 WebWindows 键盘</button><span id="keyboard-status" role="status"></span></div>

@@ -538,6 +538,13 @@ try {
   for (const device of deviceMatrix) {
     const context = await browser.newContext({ hasTouch: device.maxTouchPoints > 0, viewport: device.viewport || { width: 1100, height: 800 } });
     await context.addInitScript(({ preferenceKey, device }) => {
+      window.keyboardVirtualKeyboardHideCalls = 0;
+      try {
+        Object.defineProperty(navigator, 'virtualKeyboard', {
+          configurable: true,
+          value: { hide() { window.keyboardVirtualKeyboardHideCalls++; } }
+        });
+      } catch (_) {}
       for (const name of ['userAgent', 'platform', 'maxTouchPoints', 'userAgentData']) {
         Object.defineProperty(navigator, name, { configurable: true, get: () => device[name] });
       }
@@ -624,8 +631,10 @@ try {
       const touchPlain = preference.locator('#plain');
       const touchPanel = preference.locator('#ww-keyboard-panel');
       const touchInputs = () => preference.evaluate(() => window.keyboardEvents.filter(event => event.id === 'plain' && event.type === 'input').length);
+      const hideCallsBeforeFocus = await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls);
       await touchPlain.tap();
       assert.equal(await touchPlain.getAttribute('inputmode'), 'none', 'real touch focus requests browser soft-keyboard suppression');
+      assert.ok(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls) > hideCallsBeforeFocus, 'touch focus asks the browser to dismiss its platform keyboard');
       const touchStart = await touchInputs();
       for (const letter of 'nihao') await touchPanel.locator(`button[data-key="${letter}"]`).tap();
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().compositionText), 'nihao', 'five touch taps build one pinyin composition');
@@ -645,17 +654,23 @@ try {
       assert.equal(await touchPlain.inputValue(), '你好7' + touchEmojiText, 'touch emoji inserts its Unicode text');
       assert.equal(await touchInputs(), touchStart + 3, 'touch emoji commits exactly once');
       assert.equal(await touchPlain.evaluate(node => node.ownerDocument.activeElement === node), true, 'touch mode switch and emoji retain editor focus');
+      const hideCallsBeforeSystem = await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls);
       await touchPanel.locator('button[data-action="system"]').tap();
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), false, 'real system-input control disables the keyboard');
+      assert.equal(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls), hideCallsBeforeSystem, 'choosing system input does not issue a hide request');
       assert.equal(await preference.evaluate(key => JSON.parse(localStorage.getItem(key)).choice, preferenceKey), 'system', 'system input choice is persisted');
       await preference.reload();
       await preference.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), false, 'system input remains selected after reload on a recognized tablet');
       await preference.locator('#ww-keyboard-toggle').tap();
       await touchPlain.tap();
+      const hideCallsBefore = await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls);
       await touchPanel.locator('button[data-action="hide"]').tap();
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), true, 'hiding the panel keeps WebWindows input enabled');
       assert.equal(await preference.evaluate(key => JSON.parse(localStorage.getItem(key)).choice, preferenceKey), 'web', 'hide preserves the WebWindows input choice');
+      assert.equal(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls), hideCallsBefore + 1, 'hiding the panel requests platform keyboard dismissal');
+      assert.equal(await touchPlain.evaluate(node => node.ownerDocument.activeElement === node), true, 'hiding the panel retains editor focus');
+      assert.equal(await touchPlain.getAttribute('inputmode'), 'none', 'hiding the panel retains browser suppression hint');
       await preference.reload();
       await preference.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), true, 'WebWindows input stays enabled after hide and reload');

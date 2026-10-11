@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
   var namespace = global.WebWindows = global.WebWindows || {};
-  if (namespace.keyboard && namespace.keyboard.version === '1.1.0') return;
+  if (namespace.keyboard && namespace.keyboard.version === '1.1.1') return;
   // A same-origin child which also includes this script shares its host core.
   try {
     if (global.parent !== global && global.parent.WebWindows && global.parent.WebWindows.keyboard) {
@@ -105,6 +105,16 @@
     }
     if (!inputModes.has(target)) inputModes.set(target, { present: target.hasAttribute('inputmode'), value: target.getAttribute('inputmode') });
     if (target.getAttribute('inputmode') !== 'none') target.setAttribute('inputmode', 'none');
+  }
+  function requestVirtualKeyboardHide(target) {
+    try {
+      var view = target && target.ownerDocument && target.ownerDocument.defaultView;
+      var virtualKeyboard = view && view.navigator && view.navigator.virtualKeyboard;
+      if ((!virtualKeyboard || typeof virtualKeyboard.hide !== 'function') && global.navigator) {
+        virtualKeyboard = global.navigator.virtualKeyboard;
+      }
+      if (virtualKeyboard && typeof virtualKeyboard.hide === 'function') virtualKeyboard.hide();
+    } catch (_) {}
   }
   function lifecycle(name, text) {
     if (!activeTarget || state.sensitive) return;
@@ -702,6 +712,7 @@
         if (!state.visible) { state.visible = true; notify(); }
       }
     }
+    if (state.enabled && state.touch && target && !state.nativeComposing) requestVirtualKeyboardHide(target);
   }
   function deepActive(doc) {
     var target = doc.activeElement;
@@ -711,7 +722,13 @@
   function onFocusIn(event) {
     if (isUI(event.target)) return;
     var target = editable(event.target);
-    if (target) setTarget(target);
+    if (target) {
+      setTarget(target);
+      if (state.enabled && state.touch && !state.nativeComposing) {
+        suppressInputMode(target);
+        requestVirtualKeyboardHide(target);
+      }
+    }
     else if (!/^(IFRAME|FRAME)$/.test(event.target.tagName || '')) setTarget(null);
   }
   function onFocusOut() {
@@ -970,7 +987,16 @@
     var wasVisible = state.visible;
     state.visible = !!(visible && state.enabled && state.touch && !state.nativeComposing);
     hiddenForTarget = !visible;
-    if (!visible) { clearComposition('cancel'); clearSpacers(); }
+    if (!visible) {
+      clearComposition('cancel'); clearSpacers();
+      // Closing the WebWindows panel should also ask the browser to dismiss
+      // any platform keyboard that ignored inputmode="none". Keep editor focus
+      // intact so the caret and next WebWindows key press still target it.
+      if (state.enabled && state.touch && activeTarget && !state.nativeComposing) {
+        suppressInputMode(activeTarget);
+        requestVirtualKeyboardHide(activeTarget);
+      }
+    }
     else if (state.visible && !wasVisible) refocusForTouch();
     notify(); return snapshot();
   }
@@ -992,7 +1018,7 @@
     return true;
   }
   var api = {
-    version: '1.1.0', enable: enable, disable: disable, setLanguage: setLanguage, setEngine: setEngine,
+    version: '1.1.1', enable: enable, disable: disable, setLanguage: setLanguage, setEngine: setEngine,
     press: press, commit: commit, cancel: cancel, getState: snapshot, getCaretRect: getCaretRect,
     insertText: insertText, command: command, requestSuggestions: requestSuggestions,
     selectPrediction: selectPrediction,

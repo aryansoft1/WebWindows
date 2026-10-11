@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.22)
+project(webwindows_ime LANGUAGES C CXX)
+
+if(NOT SIME_ENGINE_ROOT OR NOT EXISTS "${SIME_ENGINE_ROOT}/CMakeLists.txt")
+    message(FATAL_ERROR "SIME_ENGINE_ROOT must point to the pinned Sime source checkout")
+endif()
+if(NOT SIME_NCNN_SOURCE_DIR OR NOT EXISTS "${SIME_NCNN_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "SIME_NCNN_SOURCE_DIR must point to the pinned ncnn source checkout")
+endif()
+
+set(SIME_BUILD_TOOLS OFF CACHE BOOL "Do not build Sime CLI tools" FORCE)
+set(SIME_ENABLE_NCNN ON CACHE BOOL "Enable offline GRU sentence ranking" FORCE)
+set(SIME_NCNN_SOURCE_DIR "${SIME_NCNN_SOURCE_DIR}" CACHE PATH "Pinned ncnn checkout" FORCE)
+add_subdirectory("${SIME_ENGINE_ROOT}" "${CMAKE_BINARY_DIR}/sime-core" EXCLUDE_FROM_ALL)
+
+add_library(webwindows_sime SHARED ime_sime_jni.cpp)
+target_compile_features(webwindows_sime PRIVATE cxx_std_20)
+target_compile_options(webwindows_sime PRIVATE -fexceptions -frtti)
+target_include_directories(webwindows_sime PRIVATE "${SIME_ENGINE_ROOT}/include")
+target_link_libraries(webwindows_sime PRIVATE sime_core ncnn android log)

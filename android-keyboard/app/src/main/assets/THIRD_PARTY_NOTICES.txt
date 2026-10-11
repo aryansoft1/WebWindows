@@ -1,0 +1,10 @@
+WebWindows Keyboard uses the Sime offline Pinyin dictionary and sentence-ranking model.
+Sime is distributed under the Apache License 2.0. The bundled ncnn inference runtime
+is distributed under its BSD license. The full license texts are shipped under
+assets/licenses/ in the application package.
+
+Sime source: https://github.com/Ismantic/Sime
+ncnn source: https://github.com/Tencent/ncnn
+
+The Sime engine and ncnn runtime are built locally into WebWindows Keyboard. The
+WebWindows keyboard UI and Android input-method service remain WebWindows code.

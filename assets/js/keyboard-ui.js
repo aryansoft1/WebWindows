@@ -6,7 +6,7 @@
   const preferenceKey = 'webwindows.keyboard.preferences.v1';
   const strings = {
     'zh-CN': {
-      title: 'WebWindows 键盘', recover: 'WebWindows 键盘', hide: '收起键盘', system: '系统输入', compatibility: '兼容', restoreSystem: '恢复系统键盘', language: '切换语言',
+      title: 'WebWindows 键盘', recover: 'WebWindows 键盘', hide: '收起键盘', language: '切换语言',
       letters: '字母', numbers: '数字', symbols: '符号', emoji: '表情', functions: '功能', shift: 'Shift · 下一字大写', caps: 'Caps · 连续大写',
       space: '空格', enter: '回车', backspace: '退格', hint: '点击文本框开始输入',
       native: '系统输入法正在输入，可点击 WebWindows 键盘切回。', numericPending: '数字待完成：', open: '打开 WebWindows 键盘', close: '收起 WebWindows 键盘',
@@ -17,7 +17,7 @@
       shortcuts: '输入 rq / sj / xq / now，也可选择日期、时间候选'
     },
     'en-US': {
-      title: 'WebWindows Keyboard', recover: 'WebWindows Keyboard', hide: 'Hide keyboard', system: 'System input', compatibility: 'Compatibility', restoreSystem: 'Use system keyboard', language: 'Switch language',
+      title: 'WebWindows Keyboard', recover: 'WebWindows Keyboard', hide: 'Hide keyboard', language: 'Switch language',
       letters: 'Letters', numbers: 'Numbers', symbols: 'Symbols', emoji: 'Emoji', functions: 'Tools', shift: 'Shift · Next letter uppercase', caps: 'Caps · Uppercase lock',
       space: 'Space', enter: 'Enter', backspace: 'Backspace', hint: 'Select a text field to type',
       native: 'The system IME is composing. Select WebWindows Keyboard to switch back.', numericPending: 'Finish number: ', open: 'Open WebWindows Keyboard', close: 'Hide WebWindows Keyboard',
@@ -28,7 +28,7 @@
       shortcuts: 'In Chinese mode, rq / sj / xq / now offer date and time candidates'
     },
     'ja-JP': {
-      title: 'WebWindows キーボード', recover: 'WebWindows キーボード', hide: 'キーボードを閉じる', system: 'システム入力', compatibility: '互換', restoreSystem: 'システムキーボードに戻す', language: '言語切替',
+      title: 'WebWindows キーボード', recover: 'WebWindows キーボード', hide: 'キーボードを閉じる', language: '言語切替',
       letters: '英字', numbers: '数字', symbols: '記号', emoji: '絵文字', functions: '機能', shift: 'Shift · 次の文字を大文字に', caps: 'Caps · 大文字固定',
       space: '空白', enter: '改行', backspace: '削除', hint: '入力欄を選択してください',
       native: 'システム IME が入力中です。WebWindows キーボードで切り替えられます。', numericPending: '数値を完成してください：', open: 'WebWindows キーボードを開く', close: 'WebWindows キーボードを閉じる',
@@ -66,13 +66,8 @@
   const title = doc.createElement('strong'); title.textContent = 'WebWindows';
   const language = button('language', '中文', '切换语言');
   const suggestions = button('suggestions', '桌讯联想', '桌讯联想'); suggestions.className = 'ww-keyboard-suggest';
-  const system = button('system', '系统输入', '系统输入');
-  const systemMenu = doc.createElement('details'); systemMenu.className = 'ww-keyboard-system-menu'; systemMenu.dataset.wwKeyboardUi = '';
-  const systemMenuLabel = doc.createElement('summary'); systemMenuLabel.textContent = '兼容';
-  const systemMenuAction = button('system', '恢复系统键盘', '恢复系统键盘');
-  systemMenu.append(systemMenuLabel, systemMenuAction);
   const hide = button('hide', '⌄', '收起键盘'); hide.className = 'ww-keyboard-hide';
-  toolbar.append(title, language, suggestions, system, systemMenu, hide);
+  toolbar.append(title, language, suggestions, hide);
   const privacy = doc.createElement('span'); privacy.className = 'ww-keyboard-privacy';
   const notice = doc.createElement('div'); notice.className = 'ww-keyboard-notice'; notice.setAttribute('role', 'status'); notice.setAttribute('aria-live', 'polite');
   const embeddedCandidates = doc.createElement('div'); embeddedCandidates.className = 'ww-keyboard-candidate-row'; embeddedCandidates.setAttribute('aria-label', '输入候选');
@@ -154,6 +149,7 @@
   try { preference = JSON.parse(global.localStorage.getItem(preferenceKey) || 'null'); } catch (_) {}
   let keyboardChoice = preference?.choice === 'web' || preference?.choice === 'system' ? preference.choice :
     preference?.enabled === false ? 'system' : preference?.enabled === true && preference.touch === true ? 'web' : null;
+  if (deviceProfile.autoEnable && keyboardChoice === 'system') keyboardChoice = 'web';
   let sessionOperationPending = false;
   function surfaceAvailable() {
     return !doc.documentElement.classList.contains('ww-boot-pending') &&
@@ -161,8 +157,7 @@
   }
   let lastSurfaceAvailable = surfaceAvailable();
   function persist(state) {
-    // Text keys and Hide may update language/state, but never overwrite the
-    // explicit choice made with Open keyboard or System input.
+    // Text keys and Hide never change the WebWindows input preference.
     try { global.localStorage.setItem(preferenceKey, JSON.stringify({ choice: keyboardChoice, enabled: state.enabled, touch: state.touch, language: state.language })); } catch (_) {}
   }
   function execute(node) {
@@ -172,7 +167,6 @@
       if (!panel.hidden) keyboard.hide(); else keyboard.show();
     } else if (action === 'recover') keyboard.show();
     else if (action === 'hide') keyboard.hide();
-    else if (action === 'system') { keyboard.disable({ activateSystem: true }); systemMenu.open = false; }
     else if (action === 'language') {
       const languages = ['zh-CN', 'en-US', 'ja-JP'];
       keyboard.setLanguage(languages[(languages.indexOf(lastState.language) + 1) % languages.length]);
@@ -234,7 +228,6 @@
       if (event.detail === 0 || waitsForClick(node)) execute(node);
     });
   }
-  panel.addEventListener('click', event => { if (!systemMenu.contains(event.target)) systemMenu.open = false; });
   global.addEventListener('pointermove', event => {
     if (!pendingPointer || !pendingPointer.row || pendingPointer.released || pendingPointer.id !== event.pointerId) return;
     const delta = event.clientX - pendingPointer.x;
@@ -368,6 +361,10 @@
     }
     lastState = state; const text = labels(state);
     const available = surfaceAvailable();
+    if (deviceProfile.autoEnable && keyboardChoice !== 'web') {
+      keyboardChoice = 'web';
+      persist(state);
+    }
     panel.hidden = !(available && state.enabled && state.visible && state.touch);
     toggle.hidden = !available;
     const showing = !panel.hidden;
@@ -379,13 +376,8 @@
     recover.hidden = !(available && deviceProfile.kind === 'tablet' && deviceProfile.platform === 'android' &&
       panel.hidden && (!state.enabled || state.nativeComposing) && (state.targetType || state.nativeComposing));
     recover.textContent = text.recover; recover.setAttribute('aria-label', text.open); recover.title = text.open;
-    const tabletProfile = deviceProfile.kind === 'tablet';
-    system.hidden = tabletProfile; system.setAttribute('aria-label', text.system); system.title = text.system;
-    systemMenu.hidden = !tabletProfile; systemMenuLabel.textContent = text.compatibility;
-    systemMenuLabel.setAttribute('aria-label', text.compatibility); systemMenuLabel.title = text.compatibility;
-    systemMenuAction.textContent = text.restoreSystem; systemMenuAction.setAttribute('aria-label', text.restoreSystem); systemMenuAction.title = text.restoreSystem;
     language.textContent = state.language === 'zh-CN' ? '中文' : state.language === 'ja-JP' ? '日本語' : 'EN'; language.setAttribute('aria-label', text.language);
-    system.textContent = text.system; hide.setAttribute('aria-label', text.hide);
+    hide.setAttribute('aria-label', text.hide);
     const suggesting = ['loading', 'pending'].includes(state.suggestionStatus);
     suggestions.textContent = suggesting ? text.suggesting : text.suggestions; suggestions.setAttribute('aria-label', text.suggestions);
     suggestions.disabled = suggesting || state.sensitive || /^(number|tel|email|url)$/.test(state.inputType || '') || state.language !== 'zh-CN' || !state.compositionText || !state.targetType || state.nativeComposing || typeof keyboard.requestSuggestions !== 'function';
@@ -417,19 +409,26 @@
   keyboard.hide = function () { keyboard.setVisible(false); };
   const disableCore = keyboard.disable;
   keyboard.disable = function () {
-    keyboardChoice = 'system';
+    keyboardChoice = 'web';
     const result = disableCore.apply(keyboard, arguments); persist(keyboard.getState()); return result;
   };
   keyboard.subscribe(render);
   if (preference && ['en-US', 'zh-CN', 'ja-JP'].includes(preference.language)) keyboard.setLanguage(preference.language);
-  // Only tablets start or restore the web keyboard automatically. Explicit
-  // System input wins over the tablet default; phones and touch PCs opt in.
+  // The tablet keyboard owns its input surface. Migrate a saved choice from
+  // older builds so a previous System input selection cannot disable it.
   function enableTabletDefault() {
-    if (surfaceAvailable() && deviceProfile.autoEnable && keyboardChoice !== 'system' && !keyboard.getState().enabled) {
-      keyboardChoice = 'web'; keyboard.enable({ touch: true });
-      // Restored application autofocus is not a request to open the keyboard.
-      // The first text-field touch or explicit launcher action will open it.
-      keyboard.setVisible(false); persist(keyboard.getState());
+    if (surfaceAvailable() && deviceProfile.autoEnable) {
+      const wasEnabled = keyboard.getState().enabled;
+      keyboardChoice = 'web';
+      if (!wasEnabled) {
+        keyboard.enable({ touch: true });
+        // Restored application autofocus is not a request to open the keyboard.
+        // The first text-field touch or explicit launcher action will open it.
+        keyboard.setVisible(false);
+      }
+      // Always rewrite the tablet preference so a legacy saved System choice
+      // cannot survive in storage and disable WebWindows on the next launch.
+      persist(keyboard.getState());
     }
   }
   function syncLifecycle() {

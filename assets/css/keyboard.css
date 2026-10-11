@@ -8,6 +8,17 @@ body > #ww-keyboard-toggle {
   color: #173454; background: #fff; border-color: #b6c6d8; box-shadow: 0 2px 12px #17345430;
 }
 #ww-keyboard-toggle.active { background: #d6e8ff; color: #1452a1; }
+#ww-keyboard-recover {
+  position: fixed; z-index: 2147482999; right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top, 0px)); box-sizing: border-box;
+  max-width: calc(100vw - 24px); min-height: 42px; padding: 8px 13px;
+  appearance: none; border: 1px solid #94b9e7; border-radius: 10px;
+  color: #1452a1; background: #f7fbff; box-shadow: 0 3px 14px #17345430;
+  font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap; touch-action: manipulation; cursor: pointer;
+}
+#ww-keyboard-recover:active { background: #d6e8ff; }
+#ww-keyboard-recover:focus-visible { outline: 2px solid #1452a1; outline-offset: 2px; }
 #ww-keyboard-panel, #ww-keyboard-candidates {
   --ww-keyboard-key-height: 43px;
   color-scheme: light; position: fixed; z-index: 2147483000; box-sizing: border-box;
@@ -15,10 +26,11 @@ body > #ww-keyboard-toggle {
   box-shadow: 0 10px 40px #132d4c40; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   direction: ltr; -webkit-tap-highlight-color: transparent;
 }
-#ww-keyboard-toggle[hidden], #ww-keyboard-panel[hidden], #ww-keyboard-candidates[hidden], #ww-keyboard-panel [hidden] { display: none !important; }
+#ww-keyboard-toggle[hidden], #ww-keyboard-recover[hidden], #ww-keyboard-panel[hidden], #ww-keyboard-candidates[hidden], #ww-keyboard-panel [hidden] { display: none !important; }
 /* The viewport-sized overlay lives outside the zoomed desktop body. Keep it
    behind the shell's startup gate before JavaScript lifecycle callbacks run. */
 html.ww-boot-pending #ww-keyboard-toggle,
+html.ww-boot-pending #ww-keyboard-recover,
 html.ww-boot-pending #ww-keyboard-panel,
 html.ww-boot-pending #ww-keyboard-candidates { display: none !important; }
 #ww-keyboard-panel {

@@ -6,10 +6,10 @@
   const preferenceKey = 'webwindows.keyboard.preferences.v1';
   const strings = {
     'zh-CN': {
-      title: 'WebWindows 键盘', hide: '收起键盘', system: '系统输入', language: '切换语言',
+      title: 'WebWindows 键盘', recover: 'WebWindows 键盘', hide: '收起键盘', system: '系统输入', language: '切换语言',
       letters: '字母', numbers: '数字', symbols: '符号', emoji: '表情', functions: '功能', shift: 'Shift · 下一字大写', caps: 'Caps · 连续大写',
       space: '空格', enter: '回车', backspace: '退格', hint: '点击文本框开始输入',
-      native: '系统输入法正在输入，结束本次输入后可继续使用网页键盘。', numericPending: '数字待完成：', open: '打开 WebWindows 键盘', close: '关闭 WebWindows 键盘',
+      native: '系统输入法正在输入，可点击 WebWindows 键盘切回。', numericPending: '数字待完成：', open: '打开 WebWindows 键盘', close: '收起 WebWindows 键盘',
       suggestions: '桌讯联想', suggesting: '联想中…', suggestionFailed: '联想暂不可用，请稍后重试', privacy: '点击联想仅发送当前拼音，不发送正文',
       emojiGroups: ['常用', '心情', '手势', '生活', '自然', '符号'],
       home: '文首', end: '文末', delete: '删除', tab: '制表 / 下一项', selectAll: '全选', escape: '取消拼音',
@@ -17,10 +17,10 @@
       shortcuts: '输入 rq / sj / xq / now，也可选择日期、时间候选'
     },
     'en-US': {
-      title: 'WebWindows Keyboard', hide: 'Hide keyboard', system: 'System input', language: 'Switch language',
+      title: 'WebWindows Keyboard', recover: 'WebWindows Keyboard', hide: 'Hide keyboard', system: 'System input', language: 'Switch language',
       letters: 'Letters', numbers: 'Numbers', symbols: 'Symbols', emoji: 'Emoji', functions: 'Tools', shift: 'Shift · Next letter uppercase', caps: 'Caps · Uppercase lock',
       space: 'Space', enter: 'Enter', backspace: 'Backspace', hint: 'Select a text field to type',
-      native: 'The system IME is composing. Finish that input to continue with the web keyboard.', numericPending: 'Finish number: ', open: 'Open WebWindows Keyboard', close: 'Close WebWindows Keyboard',
+      native: 'The system IME is composing. Select WebWindows Keyboard to switch back.', numericPending: 'Finish number: ', open: 'Open WebWindows Keyboard', close: 'Hide WebWindows Keyboard',
       suggestions: 'DeskTalk', suggesting: 'Thinking…', suggestionFailed: 'Suggestions unavailable. Try again later.', privacy: 'Suggestions send only the current pinyin, never editor text',
       emojiGroups: ['Frequent', 'Faces', 'Hands', 'Life', 'Nature', 'Symbols'],
       home: 'Start', end: 'End', delete: 'Delete', tab: 'Tab / Next', selectAll: 'Select all', escape: 'Cancel spelling',
@@ -28,10 +28,10 @@
       shortcuts: 'In Chinese mode, rq / sj / xq / now offer date and time candidates'
     },
     'ja-JP': {
-      title: 'WebWindows キーボード', hide: 'キーボードを閉じる', system: 'システム入力', language: '言語切替',
+      title: 'WebWindows キーボード', recover: 'WebWindows キーボード', hide: 'キーボードを閉じる', system: 'システム入力', language: '言語切替',
       letters: '英字', numbers: '数字', symbols: '記号', emoji: '絵文字', functions: '機能', shift: 'Shift · 次の文字を大文字に', caps: 'Caps · 大文字固定',
       space: '空白', enter: '改行', backspace: '削除', hint: '入力欄を選択してください',
-      native: 'システム IME が入力中です。確定後に Web キーボードを使用できます。', numericPending: '数値を完成してください：', open: 'WebWindows キーボードを開く', close: 'WebWindows キーボードを閉じる',
+      native: 'システム IME が入力中です。WebWindows キーボードで切り替えられます。', numericPending: '数値を完成してください：', open: 'WebWindows キーボードを開く', close: 'WebWindows キーボードを閉じる',
       suggestions: 'DeskTalk', suggesting: '候補を取得中…', suggestionFailed: '候補を取得できません。後でもう一度お試しください。', privacy: '候補取得では現在のピンインのみを送信し、本文は送信しません',
       emojiGroups: ['よく使う', '表情', 'ジェスチャー', '生活', '自然', '記号'],
       home: '文頭', end: '文末', delete: '前方削除', tab: 'タブ / 次へ', selectAll: 'すべて選択', escape: '入力取消',
@@ -79,9 +79,10 @@
   popup.setAttribute('translate', 'no'); popup.hidden = true; popup.setAttribute('aria-label', 'Input candidates');
   const toggle = button('toggle', '⌨', '打开 WebWindows 键盘'); toggle.id = 'ww-keyboard-toggle'; toggle.dataset.wwKeyboardUi = ''; toggle.dataset.i18nIgnore = ''; toggle.setAttribute('aria-pressed', 'false');
   (doc.querySelector('.taskbar-right') || doc.body).appendChild(toggle);
+  const recover = button('recover', 'WebWindows 键盘', '打开 WebWindows 键盘'); recover.id = 'ww-keyboard-recover'; recover.dataset.wwKeyboardUi = ''; recover.dataset.i18nIgnore = ''; recover.setAttribute('translate', 'no'); recover.hidden = true;
   // The desktop is zoomed through body.style.zoom. Keep the viewport-fixed
   // keyboard outside body so its width and touch targets remain screen-sized.
-  (doc.documentElement || doc.body).append(panel, popup);
+  (doc.documentElement || doc.body).append(panel, popup, recover);
   let mode = 'letters', shifted = false, caps = false, symbolPage = 0, emojiGroup = 0;
   let lastLayout = '', lastState, lastInputType = null, visibilityFrame = 0, repeatDelay = 0, repeatTimer = 0, pendingPointer = null;
   function labels(state) { return strings[state.language] || strings['en-US']; }
@@ -164,9 +165,10 @@
     if (node.disabled || !lastState) return;
     const action = node.dataset.action;
     if (action === 'toggle') {
-      if (lastState.enabled) keyboard.disable(); else keyboard.show();
-    } else if (action === 'hide') keyboard.hide();
-    else if (action === 'system') keyboard.disable();
+      if (!panel.hidden) keyboard.hide(); else keyboard.show();
+    } else if (action === 'recover') keyboard.show();
+    else if (action === 'hide') keyboard.hide();
+    else if (action === 'system') keyboard.disable({ activateSystem: true });
     else if (action === 'language') {
       const languages = ['zh-CN', 'en-US', 'ja-JP'];
       keyboard.setLanguage(languages[(languages.indexOf(lastState.language) + 1) % languages.length]);
@@ -192,7 +194,7 @@
   function stopRepeat() { global.clearTimeout(repeatDelay); global.clearInterval(repeatTimer); repeatDelay = 0; repeatTimer = 0; }
   function cancelPointer() { stopRepeat(); pendingPointer = null; }
   function waitsForClick(node) { return !['key', 'insert', 'command'].includes(node.dataset.action); }
-  for (const surface of [panel, popup, toggle]) {
+  for (const surface of [panel, popup, toggle, recover]) {
     surface.addEventListener('pointerdown', event => {
       const node = event.target.closest('button');
       if (!node || node.disabled || event.button > 0) return;
@@ -360,8 +362,15 @@
     const available = surfaceAvailable();
     panel.hidden = !(available && state.enabled && state.visible && state.touch);
     toggle.hidden = !available;
-    toggle.setAttribute('aria-label', state.enabled ? text.close : text.open); toggle.title = state.enabled ? text.close : text.open; toggle.setAttribute('aria-pressed', String(state.enabled));
-    toggle.classList.toggle('active', !!state.enabled); panel.setAttribute('aria-label', text.title);
+    const showing = !panel.hidden;
+    toggle.setAttribute('aria-label', showing ? text.close : text.open); toggle.title = showing ? text.close : text.open; toggle.setAttribute('aria-pressed', String(showing));
+    toggle.classList.toggle('active', showing); panel.setAttribute('aria-label', text.title);
+    // Some Android IMEs leave an invisible touch strip over the taskbar even
+    // when their reported bounds are empty. Keep recovery at the top edge so
+    // a full system keyboard cannot cover this switch back to WebWindows.
+    recover.hidden = !(available && deviceProfile.kind === 'tablet' && deviceProfile.platform === 'android' &&
+      panel.hidden && (!state.enabled || state.nativeComposing) && (state.targetType || state.nativeComposing));
+    recover.textContent = text.recover; recover.setAttribute('aria-label', text.open); recover.title = text.open;
     language.textContent = state.language === 'zh-CN' ? '中文' : state.language === 'ja-JP' ? '日本語' : 'EN'; language.setAttribute('aria-label', text.language);
     system.textContent = text.system; hide.setAttribute('aria-label', text.hide);
     const suggesting = ['loading', 'pending'].includes(state.suggestionStatus);
@@ -390,7 +399,7 @@
   }
   keyboard.show = function () {
     if (!surfaceAvailable()) return keyboard.getState();
-    keyboardChoice = 'web'; keyboard.enable({ touch: true }); keyboard.setVisible(true); persist(keyboard.getState());
+    keyboardChoice = 'web'; keyboard.enable({ touch: true, handoffNative: true }); keyboard.setVisible(true); persist(keyboard.getState());
   };
   keyboard.hide = function () { keyboard.setVisible(false); };
   const disableCore = keyboard.disable;

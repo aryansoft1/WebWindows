@@ -330,11 +330,17 @@ try {
     });
     const forcedUiFocus = () => android.evaluate(() => window.keyboardForcedUiFocus);
     assert.equal(await recover.isVisible(), false, 'recovery entry is hidden without an editing target');
-    assert.equal((await androidState()).enabled, true, 'tablet automatically owns the WebWindows input core');
+    assert.equal((await androidState()).enabled, false, 'a saved system-input preference is not overridden on tablet startup');
+    assert.equal(await androidChoice(), 'system', 'tablet startup preserves the saved input preference');
     await androidPlain.focus();
-    assert.equal((await androidState()).enabled, true, 'WebWindows remains enabled after editor focus');
-    assert.equal(await androidPanel.isVisible(), true, 'the tablet opens its own keyboard on editor focus');
-    assert.equal(await recover.isVisible(), false, 'the recovery entry stays hidden while WebWindows owns input');
+    assert.equal((await androidState()).enabled, false, 'focusing an editor does not override the saved system-input preference');
+    assert.equal(await androidPanel.isVisible(), false, 'the WebWindows panel stays closed for the saved system-input preference');
+    assert.equal(await recover.isVisible(), true, 'the WebWindows recovery entry is available for the focused editor');
+    await recover.click();
+    assert.equal((await androidState()).enabled, true, 'the WebWindows recovery entry enables its keyboard');
+    assert.equal(await androidPanel.isVisible(), true, 'the WebWindows keyboard opens after explicit recovery');
+    assert.equal(await androidChoice(), 'web', 'explicit WebWindows recovery changes only the page preference');
+    assert.equal(await recover.isVisible(), false, 'the recovery entry hides while WebWindows owns input');
     assert.equal(await androidPanel.locator('[data-action="system"]').count(), 0, 'tablet keyboard has no system keyboard switch');
     assert.equal(await androidPanel.locator('.ww-keyboard-system-menu').count(), 0, 'tablet keyboard has no compatibility menu');
     // Android may focus the touched UI button after pointerup despite the
@@ -371,7 +377,7 @@ try {
     assert.equal(await androidChoice(), 'web');
     await android.evaluate(() => window.WebWindows.keyboard.disable({ activateSystem: true }));
     assert.equal((await androidState()).enabled, false, 'the recovery case simulates an external native keyboard taking focus');
-    assert.equal(await androidChoice(), 'web', 'disabling the core never saves a system-keyboard selection');
+    assert.equal(await androidChoice(), 'system', 'disabling WebWindows preserves the user-selected system-input mode');
     assert.equal(await recover.isVisible(), true, 'WebWindows offers its one-way recovery entry when an external IME owns focus');
     await recover.click();
     assert.equal(await androidChoice(), 'web', 'the recovery entry only returns to WebWindows input');
@@ -381,11 +387,13 @@ try {
     await android.evaluate(() => document.documentElement.classList.add('ww-boot-pending'));
     assert.equal(await recover.isVisible(), false, 'startup gate hides the recovery entry');
     await android.evaluate(() => { document.documentElement.classList.remove('ww-boot-pending'); window.dispatchEvent(new Event('webwindows:session-ready')); });
-    assert.equal(await recover.isVisible(), false, 'ready tablet shell resumes WebWindows input instead of persisting a system choice');
+    assert.equal((await androidState()).enabled, false, 'ready tablet shell preserves the saved system-input choice');
+    assert.equal(await androidChoice(), 'system', 'session readiness does not rewrite the saved input preference');
+    assert.equal(await recover.isVisible(), true, 'ready tablet shell keeps the explicit WebWindows recovery entry available');
     await android.evaluate(() => document.body.setAttribute('data-webwindows-session-state', 'lock'));
     assert.equal(await recover.isVisible(), false, 'session gate hides the recovery entry');
     await android.evaluate(() => document.body.removeAttribute('data-webwindows-session-state'));
-    assert.equal(await recover.isVisible(), false, 'unlock keeps WebWindows as the selected input');
+    assert.equal(await recover.isVisible(), true, 'unlock preserves the explicit recovery entry');
 
     const ordinaryEnable = await android.evaluate(() => {
       const input = document.getElementById('plain'); input.value = '前缀'; input.setSelectionRange(2, 2);

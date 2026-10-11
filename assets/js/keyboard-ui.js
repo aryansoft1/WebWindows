@@ -149,7 +149,6 @@
   try { preference = JSON.parse(global.localStorage.getItem(preferenceKey) || 'null'); } catch (_) {}
   let keyboardChoice = preference?.choice === 'web' || preference?.choice === 'system' ? preference.choice :
     preference?.enabled === false ? 'system' : preference?.enabled === true && preference.touch === true ? 'web' : null;
-  if (deviceProfile.autoEnable && keyboardChoice === 'system') keyboardChoice = 'web';
   let sessionOperationPending = false;
   function surfaceAvailable() {
     return !doc.documentElement.classList.contains('ww-boot-pending') &&
@@ -361,10 +360,6 @@
     }
     lastState = state; const text = labels(state);
     const available = surfaceAvailable();
-    if (deviceProfile.autoEnable && keyboardChoice !== 'web') {
-      keyboardChoice = 'web';
-      persist(state);
-    }
     panel.hidden = !(available && state.enabled && state.visible && state.touch);
     toggle.hidden = !available;
     const showing = !panel.hidden;
@@ -409,15 +404,16 @@
   keyboard.hide = function () { keyboard.setVisible(false); };
   const disableCore = keyboard.disable;
   keyboard.disable = function () {
-    keyboardChoice = 'web';
+    keyboardChoice = 'system';
     const result = disableCore.apply(keyboard, arguments); persist(keyboard.getState()); return result;
   };
   keyboard.subscribe(render);
   if (preference && ['en-US', 'zh-CN', 'ja-JP'].includes(preference.language)) keyboard.setLanguage(preference.language);
-  // The tablet keyboard owns its input surface. Migrate a saved choice from
-  // older builds so a previous System input selection cannot disable it.
+  // Tablets default to WebWindows unless the user already chose the
+  // system-input preference. This controls only the web-page keyboard;
+  // Android's OS-level default IME remains under Android Settings.
   function enableTabletDefault() {
-    if (surfaceAvailable() && deviceProfile.autoEnable) {
+    if (surfaceAvailable() && deviceProfile.autoEnable && keyboardChoice !== 'system') {
       const wasEnabled = keyboard.getState().enabled;
       keyboardChoice = 'web';
       if (!wasEnabled) {
@@ -426,8 +422,6 @@
         // The first text-field touch or explicit launcher action will open it.
         keyboard.setVisible(false);
       }
-      // Always rewrite the tablet preference so a legacy saved System choice
-      // cannot survive in storage and disable WebWindows on the next launch.
       persist(keyboard.getState());
     }
   }

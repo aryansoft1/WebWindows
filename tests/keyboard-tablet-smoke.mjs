@@ -390,6 +390,7 @@ try {
     { width: 390, height: 844, tablet: false },
     { width: 768, height: 1024, tablet: true },
     { width: 1280, height: 800, tablet: true },
+    { width: 1920, height: 1080, tablet: true },
     { width: 844, height: 390, tablet: true }
   ]) {
     await page.setViewportSize({ width: size.width, height: size.height });
@@ -402,6 +403,11 @@ try {
       const box = await panel.boundingBox();
       assert.ok(box && box.x >= -1 && box.x + box.width <= size.width + 1, `${mode} fits ${size.width}px width`);
       assert.ok(box.y >= -1 && box.y + box.height <= size.height + 1, `${mode} fits ${size.height}px height`);
+      if (size.tablet) {
+        assert.ok(Math.abs(box.x) <= 1 && Math.abs(box.width - size.width) <= 2, `${mode} tablet panel spans the full ${size.width}px viewport`);
+        const keyAreaWidth = await panel.locator('.ww-keyboard-keys').evaluate(node => node.getBoundingClientRect().width);
+        assert.ok(keyAreaWidth >= size.width - 64, `${mode} tablet key area uses the available ${size.width}px width`);
+      }
       assert.ok(box.height <= size.height * 0.72, `${mode} leaves a usable editor area`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${mode} does not cause document overflow`);
       const inaccessible = await panel.locator('.ww-keyboard-keys button').evaluateAll(nodes => nodes.filter(node => {
@@ -557,7 +563,7 @@ try {
     const profileResult = await preference.evaluate(() => {
       const profile = window.WebWindows.keyboard.getDeviceProfile();
       window.keyboardInitialDeviceProfile = profile;
-      return { profile, frozen: Object.isFrozen(profile), keys: Object.keys(profile).sort(), enabled: window.WebWindows.keyboard.getState().enabled };
+      return { profile, frozen: Object.isFrozen(profile), keys: Object.keys(profile).sort(), enabled: window.WebWindows.keyboard.getState().enabled, tabletAppearance: document.documentElement.classList.contains('ww-keyboard-tablet-device') };
     });
     assert.equal(profileResult.enabled, device.enabled, device.name);
     assert.equal(profileResult.frozen, true, 'device profile is immutable');
@@ -565,6 +571,7 @@ try {
     assert.equal(profileResult.profile.autoEnable, device.autoEnable, `${device.name}: auto-enable policy`);
     assert.equal(profileResult.profile.screenShortSide, Math.min(device.screen.width, device.screen.height), `${device.name}: physical screen dimensions`);
     assert.equal(profileResult.profile.touch, device.maxTouchPoints > 0 && device.coarse, `${device.name}: qualified touch capability`);
+    assert.equal(profileResult.tabletAppearance, profileResult.profile.kind === 'tablet', `${device.name}: tablet layout follows the detected device profile`);
     if (device.expectedKind) assert.equal(profileResult.profile.kind, device.expectedKind, `${device.name}: device kind`);
     if (device.expectedPlatform) assert.equal(profileResult.profile.platform, device.expectedPlatform, `${device.name}: platform`);
     if (device.lateRuntimeInfo) {
@@ -578,12 +585,13 @@ try {
       await preference.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const refined = await preference.evaluate(() => {
         const profile = window.WebWindows.keyboard.getDeviceProfile();
-        return { profile, frozen: Object.isFrozen(profile), keys: Object.keys(profile).sort(), replaced: profile !== window.keyboardInitialDeviceProfile, enabled: window.WebWindows.keyboard.getState().enabled };
+        return { profile, frozen: Object.isFrozen(profile), keys: Object.keys(profile).sort(), replaced: profile !== window.keyboardInitialDeviceProfile, enabled: window.WebWindows.keyboard.getState().enabled, tabletAppearance: document.documentElement.classList.contains('ww-keyboard-tablet-device') };
       });
       assert.equal(refined.profile.kind, device.lateExpectedKind, `${device.name}: refined device kind`);
       assert.equal(refined.profile.platform, device.lateExpectedPlatform, `${device.name}: refined host platform`);
       assert.equal(refined.profile.autoEnable, device.lateAutoEnable, `${device.name}: runtime determines tablet eligibility independently of user choice`);
       assert.equal(refined.enabled, device.lateEnabled, `${device.name}: keyboard state after runtime arrival`);
+      assert.equal(refined.tabletAppearance, refined.profile.kind === 'tablet', `${device.name}: late runtime updates the tablet layout class`);
       assert.equal(refined.frozen, true, 'refined device profile is immutable');
       assert.deepEqual(refined.keys, ['autoEnable', 'kind', 'platform', 'screenShortSide', 'touch']);
       assert.equal(refined.profile.screenShortSide, Math.min(device.screen.width, device.screen.height), 'runtime refinement retains the physical screen snapshot');

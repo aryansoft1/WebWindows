@@ -124,8 +124,8 @@ body > #ww-keyboard-toggle {
 html.ww-keyboard-tablet-device #ww-keyboard-panel {
   --ww-keyboard-key-height: 52px;
   --ww-keyboard-key-height: clamp(42px, 6.25dvh, 60px);
-  display: flex; flex-direction: column; left: 0; bottom: 0; transform: none;
-  width: 100vw; max-width: none; max-height: min(68dvh, calc(100dvh - 8px));
+  display: flex; flex-direction: column; left: 0; right: 0; bottom: 0; transform: none;
+  width: auto; max-width: none; margin: 0; max-height: min(68dvh, calc(100dvh - 8px));
   padding: 8px clamp(10px, 1.4vw, 20px) max(8px, env(safe-area-inset-bottom));
   border-width: 1px 0 0; border-radius: 15px 15px 0 0; overflow: hidden;
 }
@@ -135,7 +135,7 @@ html.ww-keyboard-tablet-device .ww-keyboard-notice,
 html.ww-keyboard-tablet-device .ww-keyboard-candidate-row,
 html.ww-keyboard-tablet-device .ww-keyboard-modes,
 html.ww-keyboard-tablet-device .ww-keyboard-keys {
-  box-sizing: border-box; width: 100%; max-width: 1360px; margin-inline: auto;
+  box-sizing: border-box; width: 100%; max-width: none; margin-inline: 0;
 }
 html.ww-keyboard-tablet-device .ww-keyboard-toolbar,
 html.ww-keyboard-tablet-device .ww-keyboard-privacy,

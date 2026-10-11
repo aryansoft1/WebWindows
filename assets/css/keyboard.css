@@ -15,7 +15,12 @@ body > #ww-keyboard-toggle {
   box-shadow: 0 10px 40px #132d4c40; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   direction: ltr; -webkit-tap-highlight-color: transparent;
 }
-#ww-keyboard-panel[hidden], #ww-keyboard-candidates[hidden], #ww-keyboard-panel [hidden] { display: none !important; }
+#ww-keyboard-toggle[hidden], #ww-keyboard-panel[hidden], #ww-keyboard-candidates[hidden], #ww-keyboard-panel [hidden] { display: none !important; }
+/* The viewport-sized overlay lives outside the zoomed desktop body. Keep it
+   behind the shell's startup gate before JavaScript lifecycle callbacks run. */
+html.ww-boot-pending #ww-keyboard-toggle,
+html.ww-boot-pending #ww-keyboard-panel,
+html.ww-boot-pending #ww-keyboard-candidates { display: none !important; }
 #ww-keyboard-panel {
   width: min(900px, calc(100vw - 20px)); left: 50%; transform: translateX(-50%);
   bottom: max(54px, env(safe-area-inset-bottom)); padding: 8px;

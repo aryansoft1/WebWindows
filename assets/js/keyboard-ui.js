@@ -149,6 +149,12 @@
   try { preference = JSON.parse(global.localStorage.getItem(preferenceKey) || 'null'); } catch (_) {}
   let keyboardChoice = preference?.choice === 'web' || preference?.choice === 'system' ? preference.choice :
     preference?.enabled === false ? 'system' : preference?.enabled === true && preference.touch === true ? 'web' : null;
+  let sessionOperationPending = false;
+  function surfaceAvailable() {
+    return !doc.documentElement.classList.contains('ww-boot-pending') &&
+      !doc.body.hasAttribute('data-webwindows-session-state') && !doc.hidden && !sessionOperationPending;
+  }
+  let lastSurfaceAvailable = surfaceAvailable();
   function persist(state) {
     // Text keys and Hide may update language/state, but never overwrite the
     // explicit choice made with Open keyboard or System input.
@@ -185,6 +191,7 @@
   }
   function stopRepeat() { global.clearTimeout(repeatDelay); global.clearInterval(repeatTimer); repeatDelay = 0; repeatTimer = 0; }
   function cancelPointer() { stopRepeat(); pendingPointer = null; }
+  function waitsForClick(node) { return !['key', 'insert', 'command'].includes(node.dataset.action); }
   for (const surface of [panel, popup, toggle]) {
     surface.addEventListener('pointerdown', event => {
       const node = event.target.closest('button');
@@ -194,31 +201,39 @@
       const candidateRow = node.closest('.ww-keyboard-candidate-row');
       if (candidateRow) {
         // Candidate strips scroll instead of committing a touched candidate.
-        pendingPointer = { id: event.pointerId, node: node, row: candidateRow, x: event.clientX, y: event.clientY, scroll: candidateRow.scrollLeft, moved: false };
-        try { surface.setPointerCapture(event.pointerId); } catch (_) {}
+        pendingPointer = { id: event.pointerId, node: node, row: candidateRow, x: event.clientX, y: event.clientY, scroll: candidateRow.scrollLeft, moved: false, released: false };
+        try { node.setPointerCapture(event.pointerId); } catch (_) {}
         return;
       }
+      // Layout and candidate changes must keep the touched node alive through
+      // click; Android otherwise focuses content behind the changed keyboard.
+      if (waitsForClick(node)) return;
       execute(node);
       if (/^(Backspace|Delete|ArrowLeft|ArrowRight|ArrowUp|ArrowDown)$/.test(node.dataset.key || '')) {
         repeatDelay = global.setTimeout(() => { repeatTimer = global.setInterval(() => execute(node), 65); }, 420);
       }
     });
     surface.addEventListener('click', event => {
-      // Pointer activation is already handled. Keyboard/AT activation is detail=0.
-      if (event.detail !== 0) return;
-      const node = event.target.closest('button'); if (node) execute(node);
+      const node = event.target.closest('button'); if (!node) return;
+      event.preventDefault();
+      const pending = pendingPointer; pendingPointer = null;
+      // Pointer capture keeps a dragged strip's click on the original button.
+      // Discard that click, while a fresh tap starts with a clean gesture.
+      if (event.detail !== 0 && pending?.node === node && pending.moved) return;
+      // Text keys run on pointerdown; UI changes wait for the completed click.
+      // Keyboard and assistive-technology activation use detail=0.
+      if (event.detail === 0 || waitsForClick(node)) execute(node);
     });
   }
   global.addEventListener('pointermove', event => {
-    if (!pendingPointer || pendingPointer.id !== event.pointerId) return;
+    if (!pendingPointer || pendingPointer.released || pendingPointer.id !== event.pointerId) return;
     const delta = event.clientX - pendingPointer.x;
     if (Math.abs(delta) > 8 || Math.abs(event.clientY - pendingPointer.y) > 8) pendingPointer.moved = true;
     if (pendingPointer.moved) pendingPointer.row.scrollLeft = pendingPointer.scroll - delta;
   }, true);
   global.addEventListener('pointerup', event => {
     if (pendingPointer?.id === event.pointerId) {
-      const pending = pendingPointer; pendingPointer = null;
-      if (!pending.moved && pending.node.isConnected) execute(pending.node);
+      pendingPointer.released = true;
     }
     stopRepeat();
   }, true);
@@ -342,7 +357,9 @@
       if (/^(number|tel)$/.test(state.inputType || '')) mode = 'numbers';
     }
     lastState = state; const text = labels(state);
-    panel.hidden = !(state.enabled && state.visible && state.touch);
+    const available = surfaceAvailable();
+    panel.hidden = !(available && state.enabled && state.visible && state.touch);
+    toggle.hidden = !available;
     toggle.setAttribute('aria-label', state.enabled ? text.close : text.open); toggle.title = state.enabled ? text.close : text.open; toggle.setAttribute('aria-pressed', String(state.enabled));
     toggle.classList.toggle('active', !!state.enabled); panel.setAttribute('aria-label', text.title);
     language.textContent = state.language === 'zh-CN' ? '中文' : state.language === 'ja-JP' ? '日本語' : 'EN'; language.setAttribute('aria-label', text.language);
@@ -358,7 +375,7 @@
     renderLayout(state); renderCandidates(embeddedCandidates, state);
     const hasChoices = state.composing || !!state.predictions?.length;
     embeddedCandidates.hidden = !hasChoices || !!state.sensitive;
-    popup.hidden = !(state.enabled && hasChoices && !state.sensitive && panel.hidden);
+    popup.hidden = !(available && state.enabled && hasChoices && !state.sensitive && panel.hidden);
     if (!popup.hidden) { renderCandidates(popup, state); positionPopup(); }
     doc.documentElement.style.setProperty('--ww-keyboard-height', panel.hidden ? '0px' : panel.getBoundingClientRect().height + 'px');
     if (!panel.hidden && !visibilityFrame) visibilityFrame = global.requestAnimationFrame(() => {
@@ -372,6 +389,7 @@
     popup.style.top = (rect.bottom + popup.offsetHeight + 8 > global.innerHeight ? Math.max(6, rect.top - popup.offsetHeight - 6) : rect.bottom + 6) + 'px';
   }
   keyboard.show = function () {
+    if (!surfaceAvailable()) return keyboard.getState();
     keyboardChoice = 'web'; keyboard.enable({ touch: true }); keyboard.setVisible(true); persist(keyboard.getState());
   };
   keyboard.hide = function () { keyboard.setVisible(false); };
@@ -385,10 +403,40 @@
   // Only tablets start or restore the web keyboard automatically. Explicit
   // System input wins over the tablet default; phones and touch PCs opt in.
   function enableTabletDefault() {
-    if (deviceProfile.autoEnable && keyboardChoice !== 'system') {
-      keyboardChoice = 'web'; keyboard.enable({ touch: true }); persist(keyboard.getState());
+    if (surfaceAvailable() && deviceProfile.autoEnable && keyboardChoice !== 'system' && !keyboard.getState().enabled) {
+      keyboardChoice = 'web'; keyboard.enable({ touch: true });
+      // Restored application autofocus is not a request to open the keyboard.
+      // The first text-field touch or explicit launcher action will open it.
+      keyboard.setVisible(false); persist(keyboard.getState());
     }
   }
+  function syncLifecycle() {
+    const available = surfaceAvailable();
+    const changed = available !== lastSurfaceAvailable;
+    lastSurfaceAvailable = available;
+    // Suspend preedit and editor scrolling with the shell. Resuming never
+    // reopens a previously focused editor until the user requests input.
+    if (changed) keyboard.setVisible(false);
+    if (available) enableTabletDefault();
+    render(keyboard.getState());
+  }
+  global.addEventListener('webwindows:session-ready', syncLifecycle);
+  global.addEventListener('webwindows:device-operation', event => {
+    const operation = event.detail || {};
+    if (!['lock', 'sleep', 'shutdown', 'restart', 'reloadSession'].includes(operation.action)) return;
+    if (operation.status === 'resumed') {
+      sessionOperationPending = false;
+    } else if (['accepted', 'completed'].includes(operation.status)) {
+      sessionOperationPending = operation.level === 'session' && ['restart', 'reloadSession'].includes(operation.action);
+      keyboard.setVisible(false);
+    } else return;
+    syncLifecycle();
+  });
+  // Watch only the two shell lifecycle attributes, never application content.
+  const lifecycleObserver = new global.MutationObserver(syncLifecycle);
+  lifecycleObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['class'] });
+  lifecycleObserver.observe(doc.body, { attributes: true, attributeFilter: ['data-webwindows-session-state'] });
+  doc.addEventListener('visibilitychange', syncLifecycle);
   enableTabletDefault();
   // The native bridge is validated asynchronously and may arrive after a
   // desktop-looking startup UA. Refine once from DeviceAPI, never on resize.

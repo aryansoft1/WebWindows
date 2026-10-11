@@ -1,6 +1,8 @@
 import nativeAssert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
 // This fixture isolates the new keyboard and its browser input interfaces.
@@ -10,6 +12,7 @@ const origin = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ['tools/static-server.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'] });
 let browser;
 let page;
+let artifactDirectory;
 const errors = [];
 let assertionCount = 0;
 const assert = new Proxy(nativeAssert, { get(target, key) {
@@ -18,6 +21,8 @@ const assert = new Proxy(nativeAssert, { get(target, key) {
 } });
 
 try {
+  // Screenshots belong to this run and are removed even when an assertion fails.
+  artifactDirectory = await mkdtemp(join(tmpdir(), 'webwindows-keyboard-browser-'));
   await new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error('Keyboard fixture server did not start')), 10000);
     server.stdout.on('data', data => {
@@ -29,6 +34,11 @@ try {
   browser = await chromium.launch({ headless: true, executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' });
   page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
   page.setDefaultTimeout(10000);
+  // This suite covers the inputmode fallback; the tablet suite exercises the
+  // supported VirtualKeyboard/manual-policy path separately.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'virtualKeyboard', { configurable: true, value: undefined });
+  });
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${origin}/tests/fixtures/keyboard-harness.html`);
   await page.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
@@ -358,7 +368,6 @@ try {
   await panel.locator('button[data-action="symbols"]').first().click();
   console.log('PASS soft key and candidate clicks retain the target and commit once');
 
-  await mkdir('tmp', { recursive: true });
   for (const size of [
     { width: 390, height: 844 }, { width: 320, height: 568 },
     { width: 844, height: 390 }, { width: 1280, height: 800 }, { width: 768, height: 1024 }
@@ -382,7 +391,7 @@ try {
     }).map(node => node.dataset.key));
     assert.deepEqual(hiddenKeys, [], 'all soft keys remain within the panel');
     assert.equal(await page.locator('#bottom').getAttribute('inputmode'), 'none', 'touch mode requests that native virtual keyboard stay hidden');
-    if (size.width === 390 || size.width === 1280) await page.screenshot({ path: `tmp/keyboard-${size.width}.png` });
+    if (size.width === 390 || size.width === 1280) await page.screenshot({ path: join(artifactDirectory, `keyboard-${size.width}.png`) });
   }
   await page.evaluate(() => window.WebWindows.keyboard.disable());
   assert.equal(await page.locator('#bottom').getAttribute('inputmode'), 'text', 'disable restores the original native input mode');
@@ -453,10 +462,10 @@ try {
     await preview.locator('#keyboard-input').focus();
     await preview.keyboard.type('nihao');
     await preview.waitForFunction(() => document.querySelector('#ww-keyboard-panel button[data-action="candidate"]'));
-    await preview.screenshot({ path: `tmp/keyboard-${name}.png` });
+    await preview.screenshot({ path: join(artifactDirectory, `keyboard-${name}.png`) });
   }
   await preview.close();
-  console.log(`PASS ${assertionCount} keyboard assertions; screenshots tmp/keyboard-phone.png and tmp/keyboard-tablet.png`);
+  console.log(`PASS ${assertionCount} keyboard assertions; temporary screenshots cleaned after run`);
   console.log('PASS WebWindows keyboard browser integration (synthetic native composition only; no OS IME/device claim)');
 } catch (error) {
   if (page) console.error(await page.evaluate(() => ({
@@ -467,6 +476,9 @@ try {
   })).catch(() => ({})));
   throw error;
 } finally {
-  await browser?.close();
-  server.kill();
+  try { await browser?.close(); }
+  finally {
+    server.kill();
+    if (artifactDirectory) await rm(artifactDirectory, { recursive: true, force: true });
+  }
 }

@@ -1,6 +1,8 @@
 import nativeAssert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
 // Local-only browser integration. The DeskTalk provider below is deliberately
@@ -16,6 +18,8 @@ const assert = new Proxy(nativeAssert, { get(target, key) {
 } });
 const fixture = `${origin}/tests/fixtures/keyboard-harness.html`;
 const preferenceKey = 'webwindows.keyboard.preferences.v1';
+// Screenshots belong only to this run and are removed even on an assertion failure.
+const artifactDirectory = await mkdtemp(join(tmpdir(), 'webwindows-keyboard-tablet-'));
 
 try {
   await new Promise((resolve, reject) => {
@@ -30,6 +34,8 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/cloud/desktalk/**', route => route.abort());
   await page.addInitScript(() => {
+    // This first suite exercises browsers without VirtualKeyboard support.
+    Object.defineProperty(navigator, 'virtualKeyboard', { configurable: true, value: undefined });
     const OriginalDate = Date;
     const instant = new OriginalDate(2026, 9, 10, 6, 7, 8).getTime();
     window.Date = class extends OriginalDate {
@@ -385,7 +391,6 @@ try {
   assert.equal(await read(plain), 'replaced', 'function select-all preserves editing target');
   console.log('PASS actual number, symbol paging, emoji groups and function controls');
 
-  await mkdir('tmp', { recursive: true });
   for (const size of [
     { width: 390, height: 844, tablet: false },
     { width: 768, height: 1024, tablet: true },
@@ -441,7 +446,7 @@ try {
       }
       assert.equal(await page.locator('#bottom').getAttribute('inputmode'), 'none');
       if ((size.width === 390 || size.width === 1280) && ['emoji', 'symbols'].includes(mode)) {
-        await page.screenshot({ path: `tmp/keyboard-${mode}-${size.width}.png` });
+        await page.screenshot({ path: join(artifactDirectory, `keyboard-${mode}-${size.width}.png`) });
       }
     }
   }
@@ -504,7 +509,9 @@ try {
     { ...t30a, name: 'T30A WebWindowsMobile suffix works without client hints', userAgentData: undefined },
     { ...t30a, name: 'Android client-hint platform identifies a tablet despite a desktop user agent', userAgent: desktop.userAgent },
     { ...androidTablet, name: 'Android tablet defaults with a language-only legacy preference', preference: { language: 'zh-CN' } },
-    { ...androidTablet, name: 'Android tablet restores explicit WebWindows choice', preference: webPreference, exerciseTap: true },
+    { ...androidTablet, name: 'Android tablet restores explicit WebWindows choice with manual keyboard policy', preference: webPreference, virtualKeyboard: true, exerciseTap: true },
+    { ...androidTablet, name: 'Android tablet falls back to inputmode none without the VirtualKeyboard API', preference: webPreference, exerciseTap: true },
+    { ...androidTablet, name: 'Tablet startup waits for the shell before enabling its keyboard', preference: webPreference, enabled: false, bootPending: true, exerciseLifecycle: true },
     { ...androidTablet, name: 'Android tablet respects system choice', preference: { ...webPreference, choice: 'system', enabled: false }, enabled: false },
     { ...androidTablet, name: 'Android tablet respects legacy disabled preference', preference: { enabled: false, touch: true, language: 'zh-CN' }, enabled: false },
     { ...iPad, name: 'Original iPad user agent defaults to WebWindows input' },
@@ -539,10 +546,20 @@ try {
     const context = await browser.newContext({ hasTouch: device.maxTouchPoints > 0, viewport: device.viewport || { width: 1100, height: 800 } });
     await context.addInitScript(({ preferenceKey, device }) => {
       window.keyboardVirtualKeyboardHideCalls = 0;
+      window.keyboardVirtualKeyboardHideAttempts = [];
       try {
         Object.defineProperty(navigator, 'virtualKeyboard', {
           configurable: true,
-          value: { hide() { window.keyboardVirtualKeyboardHideCalls++; } }
+          value: device.virtualKeyboard ? { hide() {
+            const target = document.activeElement;
+            const effective = Boolean(target?.matches('input,textarea,[contenteditable]') &&
+              target.getAttribute('virtualkeyboardpolicy') === 'manual' && target.getAttribute('inputmode') !== 'none');
+            // Chromium ignores hide() without these editable/focus prerequisites.
+            // Counting only effective requests catches the previous inputmode=none bug.
+            window.keyboardVirtualKeyboardHideAttempts.push({ id: target?.id, effective,
+              policy: target?.getAttribute('virtualkeyboardpolicy'), inputMode: target?.getAttribute('inputmode') });
+            if (effective) window.keyboardVirtualKeyboardHideCalls++;
+          } } : undefined
         });
       } catch (_) {}
       for (const name of ['userAgent', 'platform', 'maxTouchPoints', 'userAgentData']) {
@@ -572,8 +589,15 @@ try {
     }, { preferenceKey, device });
     const preference = await context.newPage();
     preference.on('pageerror', error => errors.push(error.message));
+    if (device.bootPending) {
+      await preference.route(fixture, async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: (await response.text()).replace('<html lang="en">', '<html lang="en" class="ww-boot-pending">') });
+      });
+    }
     await preference.goto(fixture);
     await preference.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
+    const settlePreference = () => preference.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const profileResult = await preference.evaluate(() => {
       const profile = window.WebWindows.keyboard.getDeviceProfile();
       window.keyboardInitialDeviceProfile = profile;
@@ -627,19 +651,107 @@ try {
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getDeviceProfile() === window.keyboardBeforeResizeProfile), true, 'viewport resize cannot replace either browser or trusted runtime profile');
       assert.equal(await preference.evaluate(() => Object.isFrozen(window.WebWindows.keyboard.getDeviceProfile())), true, 'device profile remains frozen after split-screen viewport resize');
     }
+    if (device.exerciseLifecycle) {
+      const lifecyclePlain = preference.locator('#plain');
+      const surfaces = preference.locator('#ww-keyboard-panel,#ww-keyboard-candidates,#ww-keyboard-toggle');
+      const hiddenSurfaces = () => surfaces.evaluateAll(nodes => nodes.every(node => !node.getClientRects().length));
+      assert.equal(await surfaces.count(), 3, 'lifecycle checks cover every keyboard surface');
+      await lifecyclePlain.focus();
+      await preference.evaluate(() => window.WebWindows.keyboard.show());
+      assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), false, 'startup focus and show cannot enable the keyboard ahead of the shell');
+      assert.equal(await hiddenSurfaces(), true, 'startup hides the panel, candidate popup and launcher');
+      await preference.evaluate(() => {
+        document.documentElement.classList.remove('ww-boot-pending');
+        window.dispatchEvent(new Event('webwindows:session-ready'));
+      });
+      await settlePreference();
+      const readyState = await preference.evaluate(() => window.WebWindows.keyboard.getState());
+      assert.equal(readyState.enabled, true, 'shell readiness enables the tablet input core');
+      assert.equal(readyState.visible, false, 'restored autofocus does not open the panel on startup');
+      assert.equal(await preference.locator('#ww-keyboard-panel').isVisible(), false);
+      assert.equal(await preference.locator('#ww-keyboard-toggle').isVisible(), true, 'ready shell shows its keyboard launcher');
+      await lifecyclePlain.tap();
+      await preference.evaluate(() => { window.WebWindows.keyboard.press('n'); window.WebWindows.keyboard.press('i'); });
+      assert.equal(await preference.locator('#ww-keyboard-panel').isVisible(), true, 'an intentional editor touch opens the keyboard after startup');
+      await preference.evaluate(() => {
+        document.body.setAttribute('data-webwindows-session-state', 'lock');
+        window.dispatchEvent(new CustomEvent('webwindows:device-operation', { detail: { action: 'lock', level: 'session', status: 'completed' } }));
+      });
+      await settlePreference();
+      assert.equal(await hiddenSurfaces(), true, 'lock screen hides all keyboard surfaces');
+      assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().compositionText), '', 'lock cancels the previous editor composition');
+      assert.equal(await preference.evaluate(() => document.documentElement.style.getPropertyValue('--ww-keyboard-height')), '0px', 'lock releases keyboard layout space');
+      await preference.evaluate(() => window.WebWindows.keyboard.show());
+      assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().visible), false, 'show remains blocked while locked');
+      await preference.evaluate(() => {
+        document.body.removeAttribute('data-webwindows-session-state');
+        window.dispatchEvent(new CustomEvent('webwindows:device-operation', { detail: { action: 'lock', level: 'session', status: 'resumed' } }));
+      });
+      await settlePreference();
+      assert.equal(await preference.locator('#ww-keyboard-panel').isVisible(), false, 'unlock does not reopen the stale editor keyboard');
+      await lifecyclePlain.tap();
+      assert.equal(await preference.locator('#ww-keyboard-panel').isVisible(), true, 'fresh editor touch works after unlock');
+      await preference.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await settlePreference();
+      assert.equal(await hiddenSurfaces(), true, 'backgrounding hides the keyboard surfaces');
+      await preference.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await settlePreference();
+      assert.equal(await preference.locator('#ww-keyboard-panel').isVisible(), false, 'foregrounding does not reopen the keyboard automatically');
+      for (const action of ['restart', 'reloadSession']) {
+        await lifecyclePlain.tap();
+        await preference.evaluate(action => window.dispatchEvent(new CustomEvent('webwindows:device-operation', {
+          detail: { action, level: 'session', status: 'accepted' }
+        })), action);
+        await settlePreference();
+        assert.equal(await hiddenSurfaces(), true, `${action} hides the keyboard while the shell transitions`);
+        await preference.evaluate(() => window.WebWindows.keyboard.show());
+        assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().visible), false, `${action} blocks opening before completion`);
+        await preference.evaluate(action => window.dispatchEvent(new CustomEvent('webwindows:device-operation', {
+          detail: { action, level: 'session', status: 'resumed' }
+        })), action);
+        await settlePreference();
+        assert.equal(await preference.locator('#ww-keyboard-panel').isVisible(), false, `${action} resume keeps the keyboard closed`);
+      }
+      console.log('PASS startup focus, lock/resume, visibility and session transition keyboard lifecycle');
+    }
     if (device.exerciseTap) {
       const touchPlain = preference.locator('#plain');
       const touchPanel = preference.locator('#ww-keyboard-panel');
       const touchInputs = () => preference.evaluate(() => window.keyboardEvents.filter(event => event.id === 'plain' && event.type === 'input').length);
+      for (const selector of ['#multiline', '#rich']) {
+        assert.equal(await preference.locator(selector).getAttribute('inputmode'), device.virtualKeyboard ? null : 'none', 'other editors are prepared before the first touch can open a system keyboard');
+        assert.equal(await preference.locator(selector).getAttribute('virtualkeyboardpolicy'), device.virtualKeyboard ? 'manual' : null, 'preparation covers textarea and contenteditable');
+      }
       const hideCallsBeforeFocus = await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls);
       await touchPlain.tap();
-      assert.equal(await touchPlain.getAttribute('inputmode'), 'none', 'real touch focus requests browser soft-keyboard suppression');
-      assert.ok(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls) > hideCallsBeforeFocus, 'touch focus asks the browser to dismiss its platform keyboard');
+      assert.equal(await touchPlain.getAttribute('inputmode'), device.virtualKeyboard ? null : 'none', 'manual policy preserves the original input mode; unsupported browsers receive the none hint');
+      assert.equal(await touchPlain.getAttribute('virtualkeyboardpolicy'), device.virtualKeyboard ? 'manual' : null, 'only supported browsers use manual virtual keyboard control');
+      if (device.virtualKeyboard) {
+        assert.ok(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls) > hideCallsBeforeFocus, 'touch focus satisfies the editable/manual/non-none prerequisites for platform keyboard dismissal');
+      } else {
+        assert.equal(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls), 0, 'fallback does not claim a nonexistent platform keyboard API hid anything');
+      }
       const touchStart = await touchInputs();
       for (const letter of 'nihao') await touchPanel.locator(`button[data-key="${letter}"]`).tap();
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().compositionText), 'nihao', 'five touch taps build one pinyin composition');
       assert.equal(await touchPlain.inputValue(), '', 'touch preedit stays outside the target');
       assert.equal(await touchInputs(), touchStart, 'touch preedit emits no committed input');
+      const toolbar = preference.locator('#other-window');
+      await toolbar.evaluate(node => {
+        node.style.cssText = 'position:fixed;top:4px;right:4px;z-index:100';
+        node.addEventListener('pointerdown', event => event.preventDefault(), { once: true });
+      });
+      await toolbar.tap();
+      assert.equal(await touchPlain.evaluate(node => node.ownerDocument.activeElement === node), true, 'an editor toolbar may intentionally retain its input focus');
+      assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().compositionText), 'nihao', 'retained-focus toolbar touch does not discard preedit');
+      assert.equal(await touchPanel.isVisible(), true, 'retained-focus toolbar touch does not flash the keyboard closed');
+      await toolbar.evaluate(node => node.removeAttribute('style'));
       await touchPanel.locator('button[data-action="candidate"][data-index="0"]').tap();
       assert.equal(await touchPlain.inputValue(), '你好', 'touch candidate selection commits Chinese text');
       assert.equal(await touchInputs(), touchStart + 1, 'touch candidate commits exactly once');
@@ -659,6 +771,64 @@ try {
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), false, 'real system-input control disables the keyboard');
       assert.equal(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls), hideCallsBeforeSystem, 'choosing system input does not issue a hide request');
       assert.equal(await preference.evaluate(key => JSON.parse(localStorage.getItem(key)).choice, preferenceKey), 'system', 'system input choice is persisted');
+      for (const selector of ['#plain', '#multiline', '#rich']) {
+        assert.equal(await preference.locator(selector).getAttribute('inputmode'), null, 'system input restores absence of the original inputmode attribute');
+        assert.equal(await preference.locator(selector).getAttribute('virtualkeyboardpolicy'), null, 'system input restores absence of the original policy attribute');
+      }
+      if (device.virtualKeyboard) {
+        // Enabling an already-focused native editor must not create a blur/focus
+        // cycle or move its selection. Preserve application-supplied attributes.
+        await preference.evaluate(() => {
+          const plain = document.getElementById('plain'), multiline = document.getElementById('multiline');
+          plain.setAttribute('inputmode', 'none'); plain.setAttribute('virtualkeyboardpolicy', 'auto');
+          multiline.setAttribute('inputmode', 'decimal'); multiline.setAttribute('virtualkeyboardpolicy', 'auto');
+          plain.focus(); plain.setSelectionRange(1, 2);
+          window.keyboardManualFocusEvents = [];
+          for (const type of ['focus', 'blur']) plain.addEventListener(type, () => window.keyboardManualFocusEvents.push(type));
+          window.WebWindows.keyboard.show();
+        });
+        assert.equal(await touchPlain.getAttribute('inputmode'), 'text', 'an original none mode becomes text so manual hide is eligible');
+        assert.equal(await touchPlain.getAttribute('virtualkeyboardpolicy'), 'manual');
+        assert.equal(await preference.locator('#multiline').getAttribute('inputmode'), 'decimal', 'manual control preserves an existing non-none application input mode');
+        assert.equal(await preference.locator('#multiline').getAttribute('virtualkeyboardpolicy'), 'manual', 'inactive textarea is prepared before a focus switch');
+        assert.deepEqual(await touchPlain.evaluate(node => [node.selectionStart, node.selectionEnd]), [1, 2], 'enable keeps the selected text range');
+        assert.deepEqual(await preference.evaluate(() => window.keyboardManualFocusEvents), [], 'supported manual control enables without blur/refocus');
+        await touchPanel.locator('button[data-action="hide"]').tap();
+        await preference.evaluate(() => window.WebWindows.keyboard.show());
+        assert.deepEqual(await preference.evaluate(() => window.keyboardManualFocusEvents), [], 'hide and reopen preserve a continuous editor focus');
+        assert.deepEqual(await touchPlain.evaluate(node => [node.selectionStart, node.selectionEnd]), [1, 2], 'hide and reopen preserve selection');
+        await preference.locator('#multiline').focus();
+        assert.equal(await touchPlain.getAttribute('virtualkeyboardpolicy'), 'manual', 'moving focus retains prepared manual control on the previous field');
+        assert.equal(await touchPlain.getAttribute('inputmode'), 'text', 'moving focus does not re-enable the previous field native keyboard');
+        const touchRich = preference.locator('#rich');
+        await touchRich.focus();
+        await preference.evaluate(() => window.WebWindows.keyboard.insertText('网页输入'));
+        assert.equal(await touchRich.textContent(), '网页输入', 'manual control supports contenteditable insertion');
+        assert.equal(await touchRich.getAttribute('virtualkeyboardpolicy'), 'manual');
+        const frameInput = preference.frameLocator('#app-frame').locator('#frame-input');
+        const ownerCallsBefore = await frameInput.evaluate(node => node.ownerDocument.defaultView.keyboardVirtualKeyboardHideCalls);
+        await frameInput.focus();
+        await preference.evaluate(() => window.WebWindows.keyboard.hide());
+        assert.ok(await frameInput.evaluate(node => node.ownerDocument.defaultView.keyboardVirtualKeyboardHideCalls) > ownerCallsBefore, 'iframe hide uses its focused owner document VirtualKeyboard API');
+        assert.equal(await frameInput.getAttribute('virtualkeyboardpolicy'), 'manual', 'iframe editors are prepared with manual policy');
+        await preference.evaluate(() => {
+          const input = document.createElement('input'); input.id = 'keyboard-disposable';
+          input.setAttribute('inputmode', 'numeric'); input.setAttribute('virtualkeyboardpolicy', 'auto');
+          document.querySelector('main').appendChild(input); window.keyboardDisposableTarget = input;
+        });
+        await preference.waitForFunction(() => window.keyboardDisposableTarget.getAttribute('virtualkeyboardpolicy') === 'manual');
+        await preference.evaluate(() => { window.keyboardDisposableTarget.focus(); window.keyboardDisposableTarget.remove(); });
+        await preference.waitForFunction(() => window.WebWindows.keyboard.getState().targetType === null);
+        assert.deepEqual(await preference.evaluate(() => ({ mode: window.keyboardDisposableTarget.getAttribute('inputmode'), policy: window.keyboardDisposableTarget.getAttribute('virtualkeyboardpolicy') })),
+          { mode: 'numeric', policy: 'auto' }, 'destroyed editor immediately restores its original keyboard attributes');
+        await preference.evaluate(() => { delete window.keyboardDisposableTarget; window.WebWindows.keyboard.disable(); });
+        assert.equal(await touchPlain.getAttribute('inputmode'), 'none', 'disable restores a preexisting none value exactly');
+        assert.equal(await touchPlain.getAttribute('virtualkeyboardpolicy'), 'auto', 'disable restores a preexisting automatic policy');
+        assert.equal(await preference.locator('#multiline').getAttribute('inputmode'), 'decimal', 'disable preserves the textarea application input mode');
+        assert.equal(await preference.locator('#multiline').getAttribute('virtualkeyboardpolicy'), 'auto');
+        assert.equal(await touchRich.getAttribute('virtualkeyboardpolicy'), null, 'disable restores originally absent contenteditable policy');
+        assert.equal(await frameInput.getAttribute('virtualkeyboardpolicy'), null, 'disable restores originally absent iframe policy');
+      }
       await preference.reload();
       await preference.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), false, 'system input remains selected after reload on a recognized tablet');
@@ -668,9 +838,10 @@ try {
       await touchPanel.locator('button[data-action="hide"]').tap();
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), true, 'hiding the panel keeps WebWindows input enabled');
       assert.equal(await preference.evaluate(key => JSON.parse(localStorage.getItem(key)).choice, preferenceKey), 'web', 'hide preserves the WebWindows input choice');
-      assert.equal(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls), hideCallsBefore + 1, 'hiding the panel requests platform keyboard dismissal');
+      assert.equal(await preference.evaluate(() => window.keyboardVirtualKeyboardHideCalls), hideCallsBefore + (device.virtualKeyboard ? 1 : 0), 'hide requests platform dismissal only through a supported, eligible API');
       assert.equal(await touchPlain.evaluate(node => node.ownerDocument.activeElement === node), true, 'hiding the panel retains editor focus');
-      assert.equal(await touchPlain.getAttribute('inputmode'), 'none', 'hiding the panel retains browser suppression hint');
+      assert.equal(await touchPlain.getAttribute('inputmode'), device.virtualKeyboard ? null : 'none', 'hiding retains the appropriate platform suppression strategy');
+      assert.equal(await touchPlain.getAttribute('virtualkeyboardpolicy'), device.virtualKeyboard ? 'manual' : null);
       await preference.reload();
       await preference.waitForFunction(() => Boolean(window.WebWindows?.keyboard));
       assert.equal(await preference.evaluate(() => window.WebWindows.keyboard.getState().enabled), true, 'WebWindows input stays enabled after hide and reload');
@@ -684,6 +855,8 @@ try {
   if (page) console.error(await page.evaluate(() => ({ state: window.WebWindows?.keyboard?.getState?.(), active: document.activeElement?.id, panel: document.querySelector('#ww-keyboard-panel')?.getBoundingClientRect().toJSON() })).catch(() => ({})));
   throw error;
 } finally {
-  await browser?.close();
-  server.kill();
+  try { await browser?.close(); } finally {
+    server.kill();
+    await rm(artifactDirectory, { recursive: true, force: true });
+  }
 }

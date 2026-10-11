@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
   var namespace = global.WebWindows = global.WebWindows || {};
-  if (namespace.keyboard && namespace.keyboard.version === '1.1.1') return;
+  if (namespace.keyboard && namespace.keyboard.version === '1.1.2') return;
   // A same-origin child which also includes this script shares its host core.
   try {
     if (global.parent !== global && global.parent.WebWindows && global.parent.WebWindows.keyboard) {
@@ -91,7 +91,13 @@
     if (!original) return;
     if (original.present) target.setAttribute('inputmode', original.value);
     else target.removeAttribute('inputmode');
+    if (original.policyPresent) target.setAttribute('virtualkeyboardpolicy', original.policy);
+    else target.removeAttribute('virtualkeyboardpolicy');
     inputModes.delete(target);
+  }
+  function manualKeyboardSupported(target) {
+    var view = target && target.ownerDocument.defaultView;
+    return !!(view && view.navigator.virtualKeyboard && typeof view.navigator.virtualKeyboard.hide === 'function' && 'virtualKeyboardPolicy' in target);
   }
   function suppressInputMode(target) {
     if (!state.enabled || !state.touch || !target || !target.isConnected) return;
@@ -103,8 +109,25 @@
       target.setAttribute('data-i18n-ignore', '');
       target.setAttribute('translate', 'no');
     }
-    if (!inputModes.has(target)) inputModes.set(target, { present: target.hasAttribute('inputmode'), value: target.getAttribute('inputmode') });
-    if (target.getAttribute('inputmode') !== 'none') target.setAttribute('inputmode', 'none');
+    if (!inputModes.has(target)) inputModes.set(target, {
+      present: target.hasAttribute('inputmode'), value: target.getAttribute('inputmode'),
+      policyPresent: target.hasAttribute('virtualkeyboardpolicy'), policy: target.getAttribute('virtualkeyboardpolicy')
+    });
+    if (manualKeyboardSupported(target)) {
+      // Chromium ignores hide() unless the focused editable uses manual policy.
+      // inputmode=none also disables the API request, so preserve its normal
+      // mode (or use text) while manual policy owns keyboard visibility.
+      if (target.getAttribute('virtualkeyboardpolicy') !== 'manual') target.setAttribute('virtualkeyboardpolicy', 'manual');
+      if (target.inputMode === 'none') target.setAttribute('inputmode', 'text');
+    } else if (target.getAttribute('inputmode') !== 'none') target.setAttribute('inputmode', 'none');
+  }
+  function prepareInputs(node) {
+    if (!state.enabled || !state.touch || !node) return;
+    var target = editable(node);
+    if (target) suppressInputMode(target);
+    if (node.querySelectorAll) node.querySelectorAll('input,textarea,[contenteditable]').forEach(function (element) {
+      var input = editable(element); if (input) suppressInputMode(input);
+    });
   }
   function requestVirtualKeyboardHide(target) {
     try {
@@ -169,7 +192,6 @@
     }
     clearComposition('cancel');
     clearSpacers();
-    if (activeTarget) restoreInputMode(activeTarget);
     activeTarget = target;
     state.nativeComposing = !!(target && nativeTargets.has(target));
     state.targetType = inputKind(target);
@@ -702,8 +724,19 @@
   function onPointerDown(event) {
     if (isUI(event.target)) return;
     var target = editable(event.target);
+    // Toolbars can prevent the default focus change to retain the editor's
+    // selection. Let actual focus events clear that editor, not pointerdown.
+    if (!target) return;
     // Suppress the virtual keyboard before the browser's default focus action.
+    // Do not reveal/scroll the panel until focus or the completed click: doing
+    // so moves a low editor out from under the finger before Android touchend.
     suppressInputMode(target);
+    if (state.enabled && state.touch && target && !state.nativeComposing) requestVirtualKeyboardHide(target);
+  }
+  function onTargetClick(event) {
+    if (isUI(event.target)) return;
+    var target = editable(event.target);
+    if (!target || editable(deepActive(global.document)) !== target) return;
     if (target !== activeTarget) setTarget(target);
     else {
       if (state.composing) cancel();
@@ -792,7 +825,7 @@
       if (!entry[0].isConnected) { entry[0].removeEventListener('load', entry[1]); frameListeners.delete(entry[0]); }
     });
     Array.from(documents.entries()).forEach(function (entry) { if (entry[1].frame && (!entry[1].frame.isConnected || !documents.has(entry[1].frame.ownerDocument))) unregisterDocument(entry[0]); });
-    Array.from(inputModes.keys()).forEach(function (target) { if (!target.isConnected || target !== activeTarget) restoreInputMode(target); });
+    Array.from(inputModes.keys()).forEach(function (target) { if (!target.isConnected || editable(target) !== target) restoreInputMode(target); });
   }
   function unregisterDocument(doc) {
     var record = documents.get(doc); if (!record) return;
@@ -800,6 +833,7 @@
     record.observer.disconnect();
     record.handlers.forEach(function (entry) { doc.removeEventListener(entry[0], entry[1], true); });
     record.view.removeEventListener('pagehide', record.pagehide);
+    Array.from(inputModes.keys()).forEach(function (target) { if (target.ownerDocument === doc) restoreInputMode(target); });
     removeSpacer(doc);
     documents.delete(doc);
     Array.from(frameListeners.entries()).forEach(function (entry) {
@@ -811,12 +845,15 @@
     if (!doc || documents.has(doc)) return true;
     var view;
     try { view = doc.defaultView; if (!view || !doc.documentElement) return false; void view.location.href; } catch (_) { return false; }
-    var handlers = [['keydown', onKeyDown], ['pointerdown', onPointerDown], ['focusin', onFocusIn], ['focusout', onFocusOut],
+    var handlers = [['keydown', onKeyDown], ['pointerdown', onPointerDown], ['click', onTargetClick], ['focusin', onFocusIn], ['focusout', onFocusOut],
       ['compositionstart', onNativeStart], ['compositionend', onNativeEnd], ['beforeinput', onBeforeInput], ['input', onInput],
       ['selectionchange', onSelectionChange], ['scroll', onSelectionChange]];
     handlers.forEach(function (entry) { doc.addEventListener(entry[0], entry[1], true); });
     var observer = new view.MutationObserver(function (mutations) {
-      mutations.forEach(function (mutation) { mutation.addedNodes.forEach(scanFrames); });
+      mutations.forEach(function (mutation) {
+        mutation.addedNodes.forEach(function (node) { scanFrames(node); prepareInputs(node); });
+        if (mutation.type === 'attributes') prepareInputs(mutation.target);
+      });
       cleanupDisconnected();
       if (activeTarget && activeTarget.ownerDocument === doc) setTarget(editable(activeTarget));
     });
@@ -824,6 +861,7 @@
     var pagehide = function () { if (doc !== global.document) unregisterDocument(doc); else { clearComposition('cancel'); state.visible = false; clearSpacers(); notify(); } };
     documents.set(doc, { view: view, frame: suppliedFrame || (doc === global.document ? null : view.frameElement), handlers: handlers, observer: observer, pagehide: pagehide });
     view.addEventListener('pagehide', pagehide);
+    prepareInputs(doc);
     scanFrames(doc);
     // An app may focus its editor before the iframe load listener attaches.
     // Adopt only the current focus chain; registering background apps must
@@ -931,7 +969,7 @@
     // iframe's ancestors. Root coordinates account for scaled nested frames.
     while (targetDoc) {
       while (node) {
-        var rect = getCaretRect(); if (!rect || rect.bottom <= bottom) return changed;
+        var rect = getCaretRect(); if (!rect) return changed;
         var view = targetDoc.defaultView;
         var style = view.getComputedStyle(node);
         var isRootScroller = node === targetDoc.scrollingElement;
@@ -939,8 +977,14 @@
           var local = node.getBoundingClientRect();
           var mapped = rectToHost(local, targetDoc);
           var scale = mapped && local.height ? mapped.height / local.height : 1;
+          // The caret can be above a scrolled editor as well as behind the
+          // keyboard. Respect each scroll viewport (including editor ribbons),
+          // rather than accepting an offscreen caret merely because it is high.
+          var visibleTop = Math.max(topLimit + 8, isRootScroller || !mapped ? topLimit + 8 : mapped.top + 8);
+          var visibleBottom = Math.min(bottom, mapped ? mapped.bottom - 8 : bottom);
+          var delta = rect.top < visibleTop - 1 ? rect.top - visibleTop : rect.bottom > visibleBottom + 1 ? rect.bottom - visibleBottom : 0;
           var before = node.scrollTop;
-          node.scrollTop += Math.ceil((rect.bottom - bottom) / scale);
+          if (visibleBottom > visibleTop + 24 && delta) node.scrollTop += delta < 0 ? Math.floor(delta / scale) : Math.ceil(delta / scale);
           if (node.scrollTop !== before) changed = true;
         }
         node = node.parentElement;
@@ -968,7 +1012,8 @@
     var previouslyTouch = state.enabled && state.touch;
     state.enabled = true;
     if (typeof options.touch === 'boolean') state.touch = options.touch;
-    if (!state.touch) clearSpacers();
+    if (!state.touch) { clearSpacers(); Array.from(inputModes.keys()).forEach(restoreInputMode); }
+    else documents.forEach(function (_, doc) { prepareInputs(doc); });
     if (options.language) setLanguage(options.language);
     var target = editable(deepActive(global.document));
     if (target !== activeTarget) setTarget(target);
@@ -1004,10 +1049,10 @@
     if (!state.enabled || !state.touch || state.nativeComposing || !activeTarget || !activeTarget.isConnected) return false;
     var target = activeTarget; var saved = currentSelection(target);
     suppressInputMode(target);
-    try {
-      var virtualKeyboard = target.ownerDocument.defaultView.navigator.virtualKeyboard;
-      if (virtualKeyboard && typeof virtualKeyboard.hide === 'function') virtualKeyboard.hide();
-    } catch (_) {}
+    requestVirtualKeyboardHide(target);
+    // Manual policy changes keyboard visibility without restarting the
+    // editor's focus lifecycle or moving its caret.
+    if (manualKeyboardSupported(target)) return true;
     // Attribute changes after focus are ignored by some mobile browsers. A
     // user-triggered re-focus requests the new mode; suppression remains best
     // effort because browsers retain authority over the platform keyboard.
@@ -1018,7 +1063,7 @@
     return true;
   }
   var api = {
-    version: '1.1.1', enable: enable, disable: disable, setLanguage: setLanguage, setEngine: setEngine,
+    version: '1.1.2', enable: enable, disable: disable, setLanguage: setLanguage, setEngine: setEngine,
     press: press, commit: commit, cancel: cancel, getState: snapshot, getCaretRect: getCaretRect,
     insertText: insertText, command: command, requestSuggestions: requestSuggestions,
     selectPrediction: selectPrediction,

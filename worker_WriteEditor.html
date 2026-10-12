@@ -71,10 +71,11 @@
     .loading{position:absolute;inset:0;display:grid;place-items:center;background:rgba(238,242,247,.86);z-index:4;color:#475569}.loading[hidden]{display:none}.spinner{width:28px;height:28px;margin:0 auto 10px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
     .footer{height:31px;display:flex;align-items:center;gap:16px;padding:0 12px;background:#f8fafc;border-top:1px solid #d8e0e8;color:#64748b;font-size:11px;flex:none}.footer .zoom{margin-left:auto;display:flex;gap:6px;align-items:center}
     .footer button{border:0;background:transparent;cursor:pointer;color:#64748b}.footer button:hover{color:#1d4ed8}
-    .menu{position:fixed;top:39px;left:8px;z-index:20;display:none;min-width:220px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.18)}.menu.show{display:block}.menu button{display:block;width:100%;height:34px;padding:0 10px;border:0;border-radius:5px;background:#fff;text-align:left;cursor:pointer}.menu button:hover{background:#eff6ff}.menu button:disabled{color:#94a3b8;cursor:not-allowed}.mode-buttons{display:flex;gap:2px}
-    .context-menu{position:fixed;z-index:60;display:none;width:250px;max-height:80vh;overflow:auto;padding:5px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 12px 34px rgba(15,23,42,.22);font-size:13px}
-    .context-menu.show{display:block}.context-menu button{width:100%;height:31px;padding:0 9px;border:0;border-radius:5px;background:#fff;color:#263446;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
-    .context-menu button:hover,.context-menu button:focus-visible{background:#eff6ff;outline:none}.context-menu button:disabled{color:#a0aab8;cursor:not-allowed}.context-menu kbd{color:#94a3b8;font:inherit;font-size:11px}.context-menu .separator{height:1px;margin:4px 3px;background:#e2e8f0}
+    .menu{position:fixed;top:39px;left:8px;z-index:20;display:none;min-width:244px;padding:7px;background:#fff;border:1px solid #e2e8f0;border-radius:11px;box-shadow:0 16px 40px rgba(15,23,42,.14)}.menu.show{display:block}.menu button{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#455368;text-align:left;cursor:pointer;font-size:13px;font-weight:450;line-height:1.35;transition:background .12s,color .12s}.menu button:hover,.menu button:focus-visible{background:#f1f5f9;color:#1d4ed8;outline:none}.menu button:disabled{color:#94a3b8;cursor:not-allowed}.menu button .tool-icon{width:16px;height:16px;color:#8996a8}.menu button:hover .tool-icon,.menu button:focus-visible .tool-icon{color:#2563eb}.menu .menu-divider{height:1px;margin:5px 4px;background:#edf0f4}.menu .menu-caret{margin-left:2px;color:#8794a8;font-size:11px}.mode-buttons{display:flex;gap:2px}
+    .context-menu{position:fixed;z-index:60;display:none;width:264px;max-height:80vh;overflow:auto;padding:7px;background:#fff;border:1px solid #e2e8f0;border-radius:11px;box-shadow:0 16px 40px rgba(15,23,42,.16);font-size:13px}
+    .context-menu.show{display:block}.context-menu button{width:100%;height:34px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:#455368;text-align:left;cursor:pointer;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:450;line-height:1.35}
+    .context-menu button:hover,.context-menu button:focus-visible{background:#f1f5f9;color:#1d4ed8;outline:none}.context-menu button:disabled{color:#a0aab8;cursor:not-allowed}.context-menu button .tool-icon{width:16px;height:16px;color:#8996a8}.context-menu button:hover .tool-icon,.context-menu button:focus-visible .tool-icon{color:#2563eb}.context-menu .menu-label{flex:1}.context-menu kbd{margin-left:auto;color:#8794a8;font:inherit;font-size:11px}.context-menu .separator{height:1px;margin:5px 3px;background:#edf0f4}
+    .toolbar .ribbon-tab{font-size:13px;font-weight:600;color:#526174}.toolbar .ribbon-tab.active{color:#2563eb}.toolbar .ribbon-tab .tool-icon{width:16px;height:16px;color:#8391a5}.toolbar .ribbon-tab.active .tool-icon{color:#2563eb}.appbar button.has-icon{gap:7px}.appbar .menu-caret{margin-left:1px;color:#8794a8;font-size:11px}
     .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(15,23,42,.4);z-index:50}.modal.show{display:grid}.modal .box{background:#fff;border-radius:10px;padding:18px;min-width:300px;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.modal h3{margin:0 0 10px}.modal .row{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
     .modal .academic-form{display:grid;gap:9px}.modal .academic-form label{display:grid;gap:4px;font-size:12px;color:#475569}.modal .academic-form input,.modal .academic-form select{width:100%;height:34px;padding:0 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1f2937}
     .modal .academic-form[hidden]{display:none}
@@ -87,7 +88,7 @@
 <body>
   <header class="appbar">
     <button id="file-menu-button" type="button">文件 ▾</button>
-    <button id="save-button" class="save" type="button">保存</button>
+    <button id="save-button" class="save" type="button" title="保存文档（Ctrl+S）">保存</button>
     <button type="button" data-command="undo">撤销</button>
     <button type="button" data-command="redo">重做</button>
     <div class="mode-buttons">
@@ -144,6 +145,12 @@
     <symbol id="write-icon-header-footer" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 7h16M4 17h16M8 5h8M8 19h8"/></symbol>
     <symbol id="write-icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="write-icon-layout" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h8M8 11h8M8 15h5M8 18h8"/></symbol>
+    <symbol id="write-icon-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-8h8v8"/></symbol>
+    <symbol id="write-icon-open" viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3zM3 7V5h7l2 2"/></symbol>
+    <symbol id="write-icon-print" viewBox="0 0 24 24"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></symbol>
+    <symbol id="write-icon-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.2 7.8 11 11M8.2 16.2 19 5M13 12l6 7"/></symbol>
+    <symbol id="write-icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="write-icon-new" viewBox="0 0 24 24"><path d="M5 3h10l4 4v6M15 3v5h5M8 12v9M4 16.5h8M8 12v9"/></symbol>
   </svg>
   <div id="toolbar" class="toolbar">
     <nav class="ribbon-tabs" role="tablist" aria-label="编辑功能区">
@@ -177,7 +184,7 @@
       <div class="ribbon-group"><div class="ribbon-tools"><button type="button" title="清除格式" data-command="removeFormat">清除格式</button></div><span class="ribbon-group-label">编辑</span></div>
     </div>
     <div id="ribbon-panel-insert" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-insert" aria-hidden="true" data-ribbon-panel="insert">
-      <div class="ribbon-group"><div class="ribbon-tools"><button id="table-button" type="button" title="插入表格">表格</button><button id="import-cloud-button" type="button" title="从云资料导入内容">导入云资料</button><button id="image-cloud-button" type="button" title="从云资料选择图片">云资料图片</button><button id="image-url-button" type="button" title="插入在线图片 URL">图片 URL</button><button id="link-button" type="button" title="插入链接">链接</button><button id="hr-button" type="button" title="插入水平线">横线</button></div><span class="ribbon-group-label">插入对象</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="table-button" type="button" title="插入表格">表格</button><button id="import-cloud-button" type="button" title="从云资料导入内容">导入云资料</button><button id="image-cloud-button" type="button" title="从云资料选择图片">云资料图片</button><button id="image-url-button" type="button" title="插入在线图片 URL">图片 URL</button><button id="link-button" type="button" title="插入链接（Ctrl+K）">链接</button><button id="hr-button" type="button" title="插入水平线">横线</button></div><span class="ribbon-group-label">插入对象</span></div>
       <div class="ribbon-group"><div class="ribbon-tools"><button id="pagebreak-button" type="button" title="插入分页符">分页</button><button id="datetime-button" type="button" title="插入日期时间">日期</button><button id="pagenum-button" type="button" title="插入页码占位">页码</button><select id="symbol-select" aria-label="插入符号" title="插入符号"><option value="">符号</option><option value="©">©</option><option value="®">®</option><option value="™">™</option><option value="★">★</option><option value="☆">☆</option><option value="→">→</option></select></div><span class="ribbon-group-label">页面与符号</span></div>
       <div class="templatebar ribbon-group" id="templatebar"><div class="template-actions"><span>模板：</span><button type="button" data-template="meeting">会议纪要</button><button type="button" data-template="report">工作报告</button><button type="button" data-template="letter">公函</button></div><span class="template-note">支持从云资料导入 .docx/.html/.txt 或图片</span><span class="ribbon-group-label">快速模板</span></div>
     </div>
@@ -190,7 +197,7 @@
       <div class="ribbon-group"><div class="ribbon-tools"><button id="academic-format-button" type="button" title="应用基础学术排版">论文排版</button></div><span class="ribbon-group-label">文档格式</span></div>
     </div>
     <div id="ribbon-panel-review" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-review" aria-hidden="true" data-ribbon-panel="review">
-      <div class="ribbon-group"><div class="ribbon-tools"><button id="find-button" type="button" title="查找替换">查找</button><button id="count-button" type="button" title="字数统计">字数</button></div><span class="ribbon-group-label">校对</span></div>
+      <div class="ribbon-group"><div class="ribbon-tools"><button id="find-button" type="button" title="查找替换（Ctrl+F）">查找</button><button id="count-button" type="button" title="字数统计">字数</button></div><span class="ribbon-group-label">校对</span></div>
       <div class="ribbon-group"><div class="ribbon-tools"><button id="selectall-button" type="button" title="全选">全选</button><button id="paste-text-button" type="button" title="粘贴为纯文本">纯粘贴</button><button id="clear-format-button" type="button" title="选择性清除格式">清格式</button></div><span class="ribbon-group-label">编辑</span></div>
     </div>
     <div id="ribbon-panel-view" class="ribbon-panel" role="tabpanel" aria-labelledby="ribbon-tab-view" aria-hidden="true" data-ribbon-panel="view">
@@ -217,7 +224,7 @@
     <aside class="outline" id="outline" aria-label="大纲导航"></aside>
     <main class="workspace">
       <section id="edit-host" class="view">
-        <article id="editor" class="page" contenteditable="true"><p><br></p></article>
+        <article id="editor" class="page" contenteditable="true" data-i18n-ignore translate="no"><p><br></p></article>
       </section>
       <section id="preview-host" class="view"></section>
       <section id="unsupported" class="unsupported">
@@ -237,11 +244,14 @@
   <div id="file-menu" class="menu">
     <button type="button" data-file-action="new">新建空白文档</button>
     <button type="button" data-file-action="open">从云资料打开</button>
+    <div class="menu-divider" aria-hidden="true"></div>
     <button type="button" data-file-action="save">保存</button>
     <button type="button" data-file-action="save-as">另存到云资料</button>
+    <div class="menu-divider" aria-hidden="true"></div>
     <button type="button" data-file-action="export">另存 DOCX 到云资料</button>
     <button type="button" data-file-action="export-html">导出HTML到云资料</button>
     <button type="button" data-file-action="export-txt">导出TXT到云资料</button>
+    <div class="menu-divider" aria-hidden="true"></div>
     <button type="button" data-file-action="props">文档属性</button>
     <button type="button" data-file-action="download-original">保存原文件副本到云资料</button>
     <button type="button" data-file-action="print">打印</button>
@@ -336,6 +346,8 @@
     function decorateIconButton(button, iconName, iconOnly) {
       if (!button || !iconName) return;
       const accessibleName = button.getAttribute("aria-label") || button.getAttribute("title") || button.textContent.trim();
+      const labelText = button.textContent.trim().replace(/\s*[▾]+$/, "").trim();
+      const hasMenuCaret = /▾\s*$/.test(button.textContent);
       const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
       icon.classList.add("tool-icon");
@@ -352,11 +364,42 @@
       } else {
         const label = document.createElement("span");
         label.className = "tool-label";
-        label.textContent = button.textContent.trim();
+        label.textContent = labelText;
         button.textContent = "";
         button.append(icon, label);
-        if (!button.hasAttribute("aria-label")) button.setAttribute("aria-label", accessibleName);
+        if (hasMenuCaret) {
+          const caret = document.createElement("span");
+          caret.className = "menu-caret";
+          caret.setAttribute("aria-hidden", "true");
+          caret.textContent = "▾";
+          button.appendChild(caret);
+        }
+        if (!button.hasAttribute("aria-label")) button.setAttribute("aria-label", labelText || accessibleName);
+        if (button.id === "file-menu-button") {
+          button.setAttribute("aria-haspopup", "menu");
+          button.setAttribute("aria-expanded", "false");
+        }
       }
+    }
+    function decorateMenuItem(button, iconName) {
+      if (!button || button.dataset.iconDecorated) return;
+      const labelText = Array.from(button.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join("").trim();
+      const shortcut = button.querySelector("kbd");
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      icon.classList.add("tool-icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.setAttribute("focusable", "false");
+      use.setAttribute("href", "#write-icon-" + iconName);
+      icon.appendChild(use);
+      const label = document.createElement("span");
+      label.className = "menu-label";
+      label.textContent = labelText;
+      button.textContent = "";
+      button.append(icon, label);
+      if (shortcut) button.appendChild(shortcut);
+      button.dataset.iconDecorated = "true";
+      button.setAttribute("aria-label", labelText + (shortcut ? " " + shortcut.textContent : ""));
     }
     const commandIcons = {
       undo: ["undo", true], redo: ["redo", true], bold: ["bold", true], italic: ["italic", true],
@@ -371,7 +414,7 @@
       if (spec) decorateIconButton(button, spec[0], spec[1]);
     });
     const buttonIcons = {
-      "save-button": "document", "table-button": "table", "import-cloud-button": "cloud-document",
+      "file-menu-button": "document", "save-button": "document", "table-button": "table", "import-cloud-button": "cloud-document",
       "image-cloud-button": "cloud-image", "image-url-button": "image-link", "link-button": "link",
       "hr-button": "horizontal", "pagebreak-button": "page-break", "datetime-button": "calendar",
       "pagenum-button": "page-number", "quote-button": "quote", "code-button": "code",
@@ -385,6 +428,15 @@
     };
     Object.keys(buttonIcons).forEach(function(id){ decorateIconButton(document.getElementById(id), buttonIcons[id], false); });
     document.querySelectorAll("[data-template]").forEach(function(button){ decorateIconButton(button, "document", false); });
+    const fileMenuIcons = { new:"new", open:"open", save:"save", "save-as":"save", export:"document", "export-html":"code", "export-txt":"document", props:"layout", "download-original":"cloud-document", print:"print" };
+    document.querySelectorAll("#file-menu [data-file-action]").forEach(function(button){
+      decorateMenuItem(button, fileMenuIcons[button.dataset.fileAction] || "document");
+      button.setAttribute("role", "menuitem");
+    });
+    const contextMenuIcons = { undo:"undo", redo:"redo", cut:"cut", copy:"copy", paste:"paste", bold:"bold", italic:"italic", underline:"underline", paragraph:"align-justify", heading1:"document", heading2:"document", heading3:"document", citation:"citation", footnote:"footnote", toc:"toc", table:"table", pagebreak:"page-break", count:"count", quote:"quote", link:"link", image:"image", search:"search", selectall:"select", clear:"clear" };
+    document.querySelectorAll("#editor-context-menu [data-context-action]").forEach(function(button){
+      decorateMenuItem(button, contextMenuIcons[button.dataset.contextAction] || "document");
+    });
 
     document.getElementById("filename").textContent = resource.name;
     document.getElementById("readonly-pill").hidden = !readOnly;
@@ -1466,6 +1518,24 @@
       if (!contextMenu.contains(event.target)) contextMenu.classList.remove("show");
     });
     document.addEventListener("keydown", function(event){
+      if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+        const key = event.key.toLowerCase();
+        if (key === "s") {
+          event.preventDefault();
+          saveButton.click();
+          return;
+        }
+        if (key === "f") {
+          event.preventDefault();
+          document.getElementById("find-button").click();
+          return;
+        }
+        if (key === "k") {
+          event.preventDefault();
+          document.getElementById("link-button").click();
+          return;
+        }
+      }
       if (event.key !== "Escape") return;
       const menuWasOpen = contextMenu.classList.contains("show");
       contextMenu.classList.remove("show");
@@ -1689,11 +1759,15 @@
     document.getElementById("download-original-button").addEventListener("click", downloadOriginal);
     document.getElementById("file-menu-button").addEventListener("click", event => {
       event.stopPropagation();
-      fileMenu.classList.toggle("show");
+      const isOpen = fileMenu.classList.toggle("show");
+      event.currentTarget.setAttribute("aria-expanded", String(isOpen));
     });
-    document.addEventListener("click", () => fileMenu.classList.remove("show"));
+    document.addEventListener("click", () => {
+      fileMenu.classList.remove("show");
+      document.getElementById("file-menu-button").setAttribute("aria-expanded", "false");
+    });
     fileMenu.addEventListener("click", event => {
-      const action = event.target.getAttribute("data-file-action");
+      const action = event.target.closest("[data-file-action]")?.getAttribute("data-file-action");
       if (!action) return;
       if (action === "new") newDocument();
       if (action === "open") openCloudDocument();

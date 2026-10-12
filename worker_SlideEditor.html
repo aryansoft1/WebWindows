@@ -16,18 +16,18 @@
     :root{font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:#1f2937;background:#e8ebf0}
     *{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;overflow:hidden}
     button,select,input{font:inherit}
-    .appbar{min-height:45px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#f8fafc;border-bottom:1px solid #d8e0e8;flex:none;flex-wrap:wrap}
-    .appbar button,.appbar select{height:30px;padding:0 10px;border:1px solid transparent;border-radius:5px;background:transparent;color:#334155;cursor:pointer;white-space:nowrap}
-    .appbar button:hover,.appbar select:hover{background:#e7edf4}.appbar button:disabled{opacity:.4;cursor:not-allowed}
+    .appbar{min-height:48px;display:flex;align-items:center;gap:5px;padding:0 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex:none;flex-wrap:wrap}
+    .appbar button,.appbar select{height:34px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:#526174;cursor:pointer;white-space:nowrap;font-size:13px;font-weight:550;transition:background .15s,border-color .15s,color .15s}
+    .appbar button:hover,.appbar button[aria-expanded="true"],.appbar select:hover{border-color:#e2e8f0;background:#fff;color:#c2410c}.appbar button:disabled{opacity:.4;cursor:not-allowed}.appbar .quick-action{background:#fff7ed;color:#c2410c;font-weight:650}.appbar .quick-action:hover{border-color:#fed7aa;background:#ffedd5}
     .brand{font-weight:700;color:#c2410c}.filename{margin-left:auto;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569;font-size:12px}
     .pill{padding:4px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:700}.status{min-width:62px;text-align:right;color:#64748b;font-size:11px}.status.error{color:#b91c1c}
-    .toolbar{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border-bottom:1px solid #d8e0e8;flex:none;flex-wrap:wrap;font-size:12px}
+    .toolbar{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border-bottom:1px solid #e2e8f0;flex:none;flex-wrap:wrap;font-size:12px}
     .toolbar button,.toolbar select,.toolbar input{height:28px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;padding:0 8px;cursor:pointer}
     .toolbar button:hover{background:#fff7ed}.toolbar .sep{width:1px;height:22px;background:#e2e8f0}
     .toolbar input[type=text]{cursor:text;min-width:140px}
-    .toolbar .slide-icon,.appbar .slide-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    .toolbar button.has-icon,.appbar button.has-icon{display:inline-flex;align-items:center;justify-content:center;gap:5px}
-    .toolbar .tool-label,.appbar .app-label{white-space:nowrap}
+    .slide-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+    .toolbar button.has-icon,.appbar button.has-icon{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+    .toolbar .tool-label,.appbar .app-label,.menu .menu-label,.ctxmenu .menu-label{white-space:nowrap}
     .notice{display:none;padding:7px 12px;background:#fffbeb;border-bottom:1px solid #fde68a;color:#854d0e;font-size:12px;flex:none}.notice.show{display:block}
     .workspace{position:relative;flex:1;min-height:0;display:flex;overflow:hidden;background:#dfe3e9}
     .thumbs{width:172px;flex:none;overflow-y:auto;background:#eef1f5;border-right:1px solid #d8e0e8;padding:10px;display:flex;flex-direction:column;gap:8px}
@@ -57,10 +57,10 @@
     .unsupported h2{margin-top:0}.unsupported p{color:#64748b;line-height:1.7}.unsupported button{padding:9px 16px;border:0;border-radius:7px;background:#ea580c;color:#fff;cursor:pointer}
     .loading{position:absolute;inset:0;display:grid;place-items:center;background:rgba(232,235,240,.9);z-index:5;color:#475569}.loading[hidden]{display:none}.spinner{width:30px;height:30px;margin:0 auto 10px;border:3px solid #cbd5e1;border-top-color:#ea580c;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
     .footer{min-height:31px;display:flex;align-items:center;gap:16px;padding:4px 12px;background:#f8fafc;border-top:1px solid #d8e0e8;color:#64748b;font-size:11px;flex:none;flex-wrap:wrap}.footer .right{margin-left:auto}
-    .menu{position:fixed;top:39px;left:8px;z-index:60;display:none;min-width:220px;max-height:70vh;overflow:auto;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.18)}
-    .menu.show{display:block}.menu button{display:block;width:100%;min-height:34px;padding:4px 10px;border:0;border-radius:5px;background:#fff;text-align:left;cursor:pointer;font-size:13px}.menu button:hover{background:#fff7ed}
-    .ctxmenu{position:fixed;z-index:80;display:none;min-width:170px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.18)}
-    .ctxmenu.show{display:block}.ctxmenu button{display:block;width:100%;min-height:32px;border:0;background:#fff;text-align:left;cursor:pointer;border-radius:5px}.ctxmenu button:hover{background:#fff7ed}
+    .menu{position:fixed;top:39px;left:8px;z-index:60;display:none;min-width:232px;max-height:70vh;overflow:auto;padding:7px;background:#fff;border:1px solid #e2e8f0;border-radius:11px;box-shadow:0 16px 40px rgba(15,23,42,.14)}
+    .menu.show{display:block}.menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#455368;text-align:left;cursor:pointer;font-size:13px;font-weight:450;line-height:1.35;transition:background .12s,color .12s}.menu button:hover,.menu button:focus-visible{background:#f1f5f9;color:#c2410c;outline:none}.menu button .slide-icon{width:16px;height:16px;color:#8996a8}.menu button:hover .slide-icon,.menu button:focus-visible .slide-icon{color:#ea580c}
+    .ctxmenu{position:fixed;z-index:80;display:none;min-width:190px;padding:7px;background:#fff;border:1px solid #e2e8f0;border-radius:11px;box-shadow:0 16px 40px rgba(15,23,42,.16)}
+    .ctxmenu.show{display:block}.ctxmenu button{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:5px 9px;border:0;background:transparent;color:#455368;text-align:left;cursor:pointer;border-radius:7px;font-size:13px;font-weight:450}.ctxmenu button:hover,.ctxmenu button:focus-visible{background:#f1f5f9;color:#c2410c;outline:none}.ctxmenu button .slide-icon{width:16px;height:16px;color:#8996a8}
     .overlay{position:fixed;inset:0;z-index:100;display:none;background:#0f172a;color:#f8fafc;flex-direction:column}
     .overlay.show{display:flex}.overlay .pslide{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:1000px;width:100%;margin:0 auto;padding:48px;overflow:auto}
     .overlay .pslide h1{font-size:56px;margin:0 0 20px}.overlay .pslide li,.overlay .pslide p{font-size:30px;line-height:1.7}
@@ -86,12 +86,15 @@
     <button id="file-menu-button" type="button" data-icon="file">文件 ▾</button>
     <button id="slide-menu-button" type="button" data-icon="slides">幻灯片 ▾</button>
     <button id="theme-menu-button" type="button" data-icon="theme">主题 ▾</button>
-    <button id="present-menu-button" type="button" data-icon="present">放映 ▾</button>
+    <button id="present-menu-button" type="button" data-icon="present" title="放映（F5 从头播放，Shift+F5 从当前页播放）">放映 ▾</button>
     <button id="view-menu-button" type="button" data-icon="view">视图 ▾</button>
     <span class="brand">Slide Editor</span>
     <button id="previous-button" type="button" data-icon="previous">‹ 上一页</button>
     <span id="page-label">1 / 1</span>
     <button id="next-button" type="button" data-icon="next">下一页 ›</button>
+    <button id="quick-save-button" class="quick-action" type="button" data-icon="save" title="保存到云资料（Ctrl+S）">保存</button>
+    <button id="quick-add-slide-button" class="quick-action" type="button" data-icon="new" title="新增幻灯片（Ctrl+M）">新建幻灯片</button>
+    <button id="quick-duplicate-slide-button" type="button" data-icon="duplicate" title="复制当前幻灯片">复制幻灯片</button>
     <select id="zoom-select" aria-label="缩放">
       <option value="0.6">60%</option><option value="0.8">80%</option><option value="1" selected>100%</option><option value="1.2">120%</option>
     </select>
@@ -258,17 +261,45 @@
       bullets: '<circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M10 6h10M10 12h10M10 18h10"/>',
       numbering: '<path d="M10 6h10M10 12h10M10 18h10M4 5h2v3M4 11h2v3H4l2-3M4 17h2v3H4"/>',
       "cloud-image": '<path d="M7 16H5a4 4 0 1 1 1-7.9A6 6 0 0 1 17 8h1a4 4 0 0 1 0 8h-2"/><rect x="8" y="13" width="9" height="7" rx="1"/><circle cx="11" cy="15" r=".8"/><path d="m9 19 2-2 2 2 1-1 2 2"/>',
-      "image-link": '<rect x="2" y="4" width="14" height="13" rx="2"/><circle cx="6.5" cy="8" r="1"/><path d="m3 14 4-4 3 3 2-2 3 3M15 19l2 2a3 3 0 0 0 4-4l-2-2M12 18l-1-1a3 3 0 0 1 4-4l1 1"/>'
+      "image-link": '<rect x="2" y="4" width="14" height="13" rx="2"/><circle cx="6.5" cy="8" r="1"/><path d="m3 14 4-4 3 3 2-2 3 3M15 19l2 2a3 3 0 0 0 4-4l-2-2M12 18l-1-1a3 3 0 0 1 4-4l1 1"/>',
+      save: '<path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-8h8v8"/>',
+      new: '<path d="M5 3h10l4 4v6M15 3v5h5M8 12v9M4 16h8"/>',
+      duplicate: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/>',
+      trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/>',
+      "move-up": '<path d="m6 14 6-6 6 6M12 8v12"/>',
+      "move-down": '<path d="m6 10 6 6 6-6M12 4v12"/>',
+      layout: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 10v10"/>',
+      palette: '<path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 1.7-4.4 1.7 1.7 0 0 1 1.2-2.9h1.1A3.5 3.5 0 0 0 21 10.2 8 8 0 0 0 12 3z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="15" cy="8" r=".8"/>',
+      download: '<path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/>',
+      print: '<path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/>',
+      "cloud-open": '<path d="M7 17H5a4 4 0 1 1 1-7.9A6 6 0 0 1 17 8h1a4 4 0 0 1 0 8h-2"/><path d="M12 20V11m-4 4 4-4 4 4"/>',
+      notes: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',
+      grid: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+      eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'
     };
-    document.querySelectorAll("[data-icon]").forEach(function(button){
-      const labelText = (button.title || button.textContent || "").replace(/^[‹›]\s*/, "").replace(/\s*[‹›▾]+\s*$/, "").trim();
+    const menuActionIcons = {
+      new:"new", "open-cloud":"cloud-open", "save-cloud":"save", "save-copy":"duplicate", download:"download", "export-pptx":"download", "export-html":"document", print:"print",
+      add:"new", delete:"trash", duplicate:"duplicate", "move-up":"move-up", "move-down":"move-down", "layout-title":"layout", "layout-title-content":"layout", "layout-two-col":"layout", "layout-pic-text":"image", "layout-blank":"layout",
+      "present-start":"present", "present-current":"present", "present-fullscreen":"fullscreen", "toggle-thumbs":"grid", "toggle-notes":"notes", "toggle-original":"eye"
+    };
+    document.querySelectorAll(".menu [data-action],.ctxmenu [data-action]").forEach(function(button){
+      button.dataset.icon = menuActionIcons[button.dataset.action] || "slides";
+    });
+    function makeSlideIcon(name) {
       const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       icon.classList.add("slide-icon");
       icon.setAttribute("viewBox", "0 0 24 24");
       icon.setAttribute("aria-hidden", "true");
-      icon.innerHTML = slideIconPaths[button.dataset.icon] || slideIconPaths.file;
+      icon.setAttribute("focusable", "false");
+      icon.innerHTML = slideIconPaths[name] || slideIconPaths.file;
+      return icon;
+    }
+    document.querySelectorAll("[data-icon]").forEach(function(button){
+      const labelText = (button.textContent || button.title || "").replace(/^[‹›]\s*/, "").replace(/\s*[‹›▾]+\s*$/, "").trim();
+      const icon = makeSlideIcon(button.dataset.icon);
       const label = document.createElement("span");
-      label.className = button.closest(".toolbar") ? "tool-label" : "app-label";
+      const isMenuItem = Boolean(button.closest(".menu,.ctxmenu"));
+      label.className = isMenuItem ? "menu-label" : (button.closest(".toolbar") ? "tool-label" : "app-label");
       label.textContent = labelText;
       const hasMenuCaret = /▾/.test(button.textContent);
       button.textContent = "";
@@ -282,6 +313,11 @@
       }
       button.classList.add("has-icon");
       button.setAttribute("aria-label", labelText);
+      if (isMenuItem) button.setAttribute("role", "menuitem");
+      if (button.id && button.id.endsWith("-menu-button")) {
+        button.setAttribute("aria-haspopup", "menu");
+        button.setAttribute("aria-expanded", "false");
+      }
       if (!button.title) button.title = labelText;
     });
     document.getElementById("filename").textContent = resource.name;
@@ -821,15 +857,17 @@
     });
     document.getElementById("download-legacy-button").addEventListener("click", downloadOriginal);
     const menus = ["file-menu", "slide-menu", "theme-menu", "present-menu", "view-menu"].map(function(id){ return document.getElementById(id); });
-    function hideMenus(){ menus.forEach(function(m){ m.classList.remove("show"); }); }
+    function hideMenus(){ menus.forEach(function(m){ m.classList.remove("show"); }); document.querySelectorAll(".appbar [aria-haspopup='menu']").forEach(function(button){ button.setAttribute("aria-expanded", "false"); }); }
     function toggleMenu(id, anchor){
       const el = document.getElementById(id);
       const was = el.classList.contains("show");
       hideMenus();
       if (!was) {
         const r = anchor.getBoundingClientRect();
-        el.style.left = r.left + "px"; el.style.top = (r.bottom + 6) + "px";
         el.classList.add("show");
+        const left = Math.max(8, Math.min(r.left, window.innerWidth - el.offsetWidth - 8));
+        el.style.left = left + "px"; el.style.top = (r.bottom + 6) + "px";
+        anchor.setAttribute("aria-expanded", "true");
       }
     }
     document.getElementById("file-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("file-menu", event.currentTarget); });
@@ -837,15 +875,22 @@
     document.getElementById("theme-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("theme-menu", event.currentTarget); });
     document.getElementById("present-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("present-menu", event.currentTarget); });
     document.getElementById("view-menu-button").addEventListener("click", function(event){ event.stopPropagation(); toggleMenu("view-menu", event.currentTarget); });
+    document.getElementById("quick-save-button").addEventListener("click", function(){ saveDeckToEndpoint(true); });
+    document.getElementById("quick-add-slide-button").addEventListener("click", addSlide);
+    document.getElementById("quick-duplicate-slide-button").addEventListener("click", duplicateSlide);
     document.addEventListener("click", function(){ hideMenus(); document.getElementById("ctxmenu").classList.remove("show"); });
     const themeMenu = document.getElementById("theme-menu");
     THEMES.forEach(function(t, i){
-      const b = document.createElement("button"); b.type = "button"; b.textContent = (i + 1) + ". " + t.name;
+      const b = document.createElement("button"); b.type = "button";
+      const icon = makeSlideIcon("palette");
+      const label = document.createElement("span"); label.className = "menu-label"; label.textContent = (i + 1) + ". " + t.name;
+      b.append(icon, label); b.classList.add("has-icon"); b.setAttribute("role", "menuitem"); b.setAttribute("aria-label", label.textContent);
       b.addEventListener("click", function(){ setTheme(i); });
       themeMenu.appendChild(b);
     });
     document.getElementById("file-menu").addEventListener("click", function(event){
-      const a = event.target.dataset && event.target.dataset.action;
+      const actionButton = event.target.closest("[data-action]");
+      const a = actionButton && actionButton.dataset.action;
       if (a === "new") { syncFromCanvas(); state.deck = newDeck(); state.current = 1; state.themeIndex = 0; markDirty(); renderAll(); showNotice("已新建空白演示。"); }
       if (a === "open-cloud") openCloudPresentation();
       if (a === "save-cloud") saveDeckToEndpoint(true);
@@ -856,7 +901,8 @@
       if (a === "print") window.print();
     });
     document.getElementById("slide-menu").addEventListener("click", function(event){
-      const a = event.target.dataset && event.target.dataset.action;
+      const actionButton = event.target.closest("[data-action]");
+      const a = actionButton && actionButton.dataset.action;
       if (a === "add") addSlide();
       if (a === "delete") deleteSlide();
       if (a === "duplicate") duplicateSlide();
@@ -869,7 +915,8 @@
       if (a === "layout-blank") setLayout("blank");
     });
     document.getElementById("present-menu").addEventListener("click", function(event){
-      const a = event.target.dataset && event.target.dataset.action;
+      const actionButton = event.target.closest("[data-action]");
+      const a = actionButton && actionButton.dataset.action;
       if (a === "present-start") startPresent("start");
       if (a === "present-current") startPresent("current");
       if (a === "present-fullscreen") {
@@ -878,7 +925,8 @@
       }
     });
     document.getElementById("view-menu").addEventListener("click", function(event){
-      const a = event.target.dataset && event.target.dataset.action;
+      const actionButton = event.target.closest("[data-action]");
+      const a = actionButton && actionButton.dataset.action;
       if (a === "toggle-thumbs") thumbs.hidden = !thumbs.hidden;
       if (a === "toggle-notes") document.getElementById("notesbar").hidden = !document.getElementById("notesbar").hidden;
       if (a === "toggle-original") {
@@ -894,7 +942,8 @@
       c.style.left = x + "px"; c.style.top = y + "px"; c.classList.add("show");
     }
     document.getElementById("ctxmenu").addEventListener("click", function(event){
-      const a = event.target.dataset && event.target.dataset.action;
+      const actionButton = event.target.closest("[data-action]");
+      const a = actionButton && actionButton.dataset.action;
       if (a === "add") addSlide();
       if (a === "delete") deleteSlide();
       if (a === "duplicate") duplicateSlide();
@@ -1026,7 +1075,27 @@
     document.getElementById("present-next").addEventListener("click", function(){ state.presentIndex += 1; renderPresent(); });
     document.getElementById("present-exit").addEventListener("click", exitPresent);
     document.addEventListener("keydown", function(e){
-      if (!document.getElementById("present-overlay").classList.contains("show")) return;
+      const isPresenting = document.getElementById("present-overlay").classList.contains("show");
+      if (!isPresenting && e.key === "F5") {
+        e.preventDefault();
+        startPresent(e.shiftKey ? "current" : "start");
+        return;
+      }
+      if (!isPresenting && (e.ctrlKey || e.metaKey) && !e.altKey) {
+        const key = e.key.toLowerCase();
+        if (key === "s") {
+          e.preventDefault();
+          saveDeckToEndpoint(true);
+          return;
+        }
+        const inFormField = e.target && e.target.closest && e.target.closest("input,textarea,select");
+        if (key === "m" && !inFormField) {
+          e.preventDefault();
+          addSlide();
+          return;
+        }
+      }
+      if (!isPresenting) return;
       if (e.key === "Escape") exitPresent();
       if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); state.presentIndex += 1; renderPresent(); }
       if (e.key === "ArrowLeft") { e.preventDefault(); state.presentIndex -= 1; renderPresent(); }

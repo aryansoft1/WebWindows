@@ -55,17 +55,23 @@ const W = window // 复用你 main.js 里的全局函数
 
 const STATIC_HIDDEN_KEY = 'webwindows.desktop.hiddenIcons'
 
+function desktopScale() {
+  return W.getDesktopScaleFactor?.() || 1
+}
+
 /* ---------------- 桌面右键（已 OK） ---------------- */
 const desk = reactive({ x: 0, y: 0, show: false })
 
 function showDeskMenu(x, y) {
+  const scale = desktopScale()
+  x /= scale; y /= scale
   desk.x = x; desk.y = y; desk.show = true
   requestAnimationFrame(() => {
     const menu = document.getElementById('custom-context-menu')
     if (!menu) return
     const rect = menu.getBoundingClientRect()
-    desk.x = Math.max(4, Math.min(x, window.innerWidth - rect.width - 4))
-    desk.y = Math.max(4, Math.min(y, window.innerHeight - rect.height - 4))
+    desk.x = Math.max(4, Math.min(x, window.innerWidth / scale - rect.width / scale - 4))
+    desk.y = Math.max(4, Math.min(y, window.innerHeight / scale - rect.height / scale - 4))
     menu.classList.add('show')
   })
 }
@@ -221,6 +227,8 @@ function registryApi() {
 }
 
 function showIconMenu(x, y, el) {
+  const scale = desktopScale()
+  x /= scale; y /= scale
   hideDeskMenu()
   icon.x = x; icon.y = y
   icon.el = el
@@ -232,8 +240,8 @@ function showIconMenu(x, y, el) {
     const menu = document.getElementById('icon-context-menu')
     if (!menu) return
     const rect = menu.getBoundingClientRect()
-    icon.x = Math.max(4, Math.min(x, window.innerWidth - rect.width - 4))
-    icon.y = Math.max(4, Math.min(y, window.innerHeight - rect.height - 4))
+    icon.x = Math.max(4, Math.min(x, window.innerWidth / scale - rect.width / scale - 4))
+    icon.y = Math.max(4, Math.min(y, window.innerHeight / scale - rect.height / scale - 4))
     menu.classList.add('show')
   })
   // 异步补上“移除关联”可见性：只有注册表里的非系统应用才有

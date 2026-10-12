@@ -130,10 +130,11 @@ function bindWindowBehavior(winEl){
 
   const availableBounds = () => {
     const viewport = window.visualViewport;
+    const scale = window.getDesktopScaleFactor?.() || 1;
     const taskbarHeight = document.querySelector('.taskbar')?.offsetHeight || 43;
     return {
-      width: Math.max(0, viewport?.width || window.innerWidth),
-      height: Math.max(0, (viewport?.height || window.innerHeight) - taskbarHeight),
+      width: Math.max(0, (viewport?.width || window.innerWidth) / scale),
+      height: Math.max(0, (viewport?.height || window.innerHeight) / scale - taskbarHeight),
     };
   };
 
@@ -148,8 +149,9 @@ function bindWindowBehavior(winEl){
     movePointerId = e.pointerId;
     winEl.classList.add('is-dragging');
     const rect = winEl.getBoundingClientRect();
-    dx = e.clientX - rect.left;
-    dy = e.clientY - rect.top;
+    const scale = window.getDesktopScaleFactor?.() || 1;
+    dx = (e.clientX - rect.left) / scale;
+    dy = (e.clientY - rect.top) / scale;
     focusTargetWindow(winEl);
     try { header.setPointerCapture(movePointerId); } catch (_) {}
 
@@ -163,8 +165,8 @@ function bindWindowBehavior(winEl){
       const bounds = availableBounds();
       const maxLeft = Math.max(0, bounds.width - winEl.offsetWidth);
       const maxTop = Math.max(0, bounds.height - (header.offsetHeight || 40));
-      winEl.style.left = Math.max(0, Math.min(maxLeft, ev.clientX - dx)) + 'px';
-      winEl.style.top = Math.max(0, Math.min(maxTop, ev.clientY - dy)) + 'px';
+      winEl.style.left = Math.max(0, Math.min(maxLeft, ev.clientX / scale - dx)) + 'px';
+      winEl.style.top = Math.max(0, Math.min(maxTop, ev.clientY / scale - dy)) + 'px';
     };
     stopMove = (ev) => {
       if (!moving || (ev?.pointerId != null && ev.pointerId !== movePointerId)) return;
@@ -198,11 +200,12 @@ function bindWindowBehavior(winEl){
   function hitTest(e){
     const r = winEl.getBoundingClientRect();
     const x = e.clientX, y = e.clientY;
+    const margin = MARGIN * (window.getDesktopScaleFactor?.() || 1);
     let d = '';
-    if (Math.abs(y - r.top)    <= MARGIN) d += 'n';
-    if (Math.abs(y - r.bottom) <= MARGIN) d += 's';
-    if (Math.abs(x - r.left)   <= MARGIN) d += 'w';
-    if (Math.abs(x - r.right)  <= MARGIN) d += 'e';
+    if (Math.abs(y - r.top)    <= margin) d += 'n';
+    if (Math.abs(y - r.bottom) <= margin) d += 's';
+    if (Math.abs(x - r.left)   <= margin) d += 'w';
+    if (Math.abs(x - r.right)  <= margin) d += 'e';
     return d;
   }
   function updateCursor(d){
@@ -232,7 +235,8 @@ function bindWindowBehavior(winEl){
     resizing = true;
     winEl.classList.add('is-resizing');
     dir = d;
-    startX = e.clientX; startY = e.clientY;
+    const scale = window.getDesktopScaleFactor?.() || 1;
+    startX = e.clientX / scale; startY = e.clientY / scale;
     startL = winEl.offsetLeft; startT = winEl.offsetTop;
     startW = winEl.offsetWidth; startH = winEl.offsetHeight;
     resizePointerId = e.pointerId;
@@ -250,8 +254,8 @@ function bindWindowBehavior(winEl){
         return;
       }
       let newL = startL, newT = startT, newW = startW, newH = startH;
-      const dx = ev.clientX - startX;
-      const dy = ev.clientY - startY;
+      const dx = ev.clientX / scale - startX;
+      const dy = ev.clientY / scale - startY;
       const bounds = availableBounds();
       const minW = Math.min(MIN_W, bounds.width);
       const minH = Math.min(MIN_H, bounds.height);
@@ -410,11 +414,12 @@ const MENU_ID_WIN = 'window-context-menu';
 
 function _placeMenu(el, x, y) {
   if (!el) return;
+  const scale = window.getDesktopScaleFactor?.() || 1;
   const pv = el.style.visibility, pd = el.style.display;
   el.style.visibility = 'hidden'; el.style.display = 'none';
   const mw = el.offsetWidth || 160, mh = el.offsetHeight || 120;
-  const vw = innerWidth, vh = innerHeight;
-  let nx = x, ny = y;
+  const vw = innerWidth / scale, vh = innerHeight / scale;
+  let nx = x / scale, ny = y / scale;
   if (nx + mw > vw) nx = Math.max(0, vw - mw - 4);
   if (ny + mh > vh) ny = Math.max(0, vh - mh - 4);
   el.style.visibility = pv || ''; el.style.display = pd || '';

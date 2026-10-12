@@ -691,7 +691,6 @@ window.addEventListener('webwindows:region-changed', () => {
 
 const DESKTOP_SCALE_MIN = 0.75;
 const DESKTOP_SCALE_MAX = 1.5;
-const DESKTOP_SCALE_REFERENCE_WIDTH = 1440;
 
 function isValidDesktopScale(scale) {
     const value = Number(scale);
@@ -712,16 +711,19 @@ function getDesktopScalePreference() {
 }
 
 function getAutomaticDesktopScale() {
-    // innerWidth is in CSS pixels, so devicePixelRatio must not be applied a
-    // second time. It also follows the actual WebWindows viewport in split view.
-    const viewportWidth = Number(window.innerWidth)
-        || Number(document.documentElement?.clientWidth)
-        || Number(window.screen?.width);
-    if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return 1;
-
-    const bounded = Math.min(DESKTOP_SCALE_MAX, Math.max(DESKTOP_SCALE_MIN, viewportWidth / DESKTOP_SCALE_REFERENCE_WIDTH));
-    return Math.round(bounded * 20) / 20;
+    // Automatic mode keeps the browser's 100% coordinate space. Responsive
+    // layouts handle viewport size; CSS zoom remains an explicit user choice.
+    return 1;
 }
+
+function getDesktopScaleFactor() {
+    const scale = Number.parseFloat(getComputedStyle(document.body).zoom);
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
+}
+
+// Pointer events report viewport coordinates while WebWindows positions are
+// stored in body-layout CSS pixels. Consumers use this factor for conversion.
+window.getDesktopScaleFactor = getDesktopScaleFactor;
 
 /** Applies either the automatic viewport scale or an explicit manual scale. */
 function setDesktopScale(scale) {

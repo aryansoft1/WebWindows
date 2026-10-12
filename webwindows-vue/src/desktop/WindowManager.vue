@@ -392,8 +392,9 @@ function makeDesktopIconsDraggable() {
 
     const moveDrag = (event) => {
       if (event.pointerId !== pointerId) return
-      let deltaX = event.clientX - startClientX
-      let deltaY = event.clientY - startClientY
+      const scale = window.getDesktopScaleFactor?.() || 1
+      let deltaX = (event.clientX - startClientX) / scale
+      let deltaY = (event.clientY - startClientY) / scale
       if (!dragging && Math.hypot(deltaX, deltaY) < ICON_DRAG_THRESHOLD) return
 
       dragging = true
@@ -419,8 +420,9 @@ function makeDesktopIconsDraggable() {
       pointerId = event.pointerId
       startClientX = event.clientX
       startClientY = event.clientY
-      startLeft = iconRect.left - desktopRect.left + desktop.scrollLeft
-      startTop = iconRect.top - desktopRect.top + desktop.scrollTop
+      const scale = window.getDesktopScaleFactor?.() || 1
+      startLeft = (iconRect.left - desktopRect.left) / scale + desktop.scrollLeft
+      startTop = (iconRect.top - desktopRect.top) / scale + desktop.scrollTop
       startSlot = Number(icon.dataset.wwGridSlot)
       group = (desktopSelection?.isSelected(icon) ? desktopSelection.selection : [icon]).map(item => ({
         icon: item,

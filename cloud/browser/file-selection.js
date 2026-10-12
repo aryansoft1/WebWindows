@@ -35,6 +35,7 @@
 
   const DRAG_MIME = "application/x-webwindows-files";
   const MARQUEE_CLASS = "selection-marquee";
+  const coordinates = global.WebWindowsCoordinates;
 
   function toRect(a, b) {
     return {
@@ -154,18 +155,11 @@
     }
 
     function selectInRect(rect, additive) {
-      const box = container.getBoundingClientRect();
       const next = additive ? new Set(selection) : new Set();
       let anchorItem = anchor;
       items().forEach((item) => {
         if (!isSelectable(item)) return;
-        const itemRect = item.getBoundingClientRect();
-        const relative = {
-          left: itemRect.left - box.left + container.scrollLeft,
-          top: itemRect.top - box.top + container.scrollTop,
-          right: itemRect.right - box.left + container.scrollLeft,
-          bottom: itemRect.bottom - box.top + container.scrollTop,
-        };
+        const relative = coordinates.relativeRect(item, container);
         if (intersects(relative, rect)) {
           next.add(item);
           if (!anchorItem) anchorItem = item;
@@ -175,19 +169,12 @@
     }
 
     function beginMarquee(event) {
-      const box = container.getBoundingClientRect();
-      const start = {
-        x: event.clientX - box.left + container.scrollLeft,
-        y: event.clientY - box.top + container.scrollTop,
-      };
+      const start = coordinates.localPoint(event, container);
       const node = ensureMarquee();
       let moved = false;
 
       function move(moveEvent) {
-        const current = {
-          x: moveEvent.clientX - box.left + container.scrollLeft,
-          y: moveEvent.clientY - box.top + container.scrollTop,
-        };
+        const current = coordinates.localPoint(moveEvent, container);
         const rect = toRect(start, current);
         // A couple of pixels of jitter must not clear an existing selection.
         if (!moved && rect.width < 3 && rect.height < 3) return;

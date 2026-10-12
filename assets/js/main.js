@@ -717,12 +717,11 @@ function getAutomaticDesktopScale() {
 }
 
 function getDesktopScaleFactor() {
-    const scale = Number.parseFloat(getComputedStyle(document.body).zoom);
-    return Number.isFinite(scale) && scale > 0 ? scale : 1;
+    return window.WebWindowsCoordinates?.scale?.() || 1;
 }
 
-// Pointer events report viewport coordinates while WebWindows positions are
-// stored in body-layout CSS pixels. Consumers use this factor for conversion.
+// Backward-compatible scale accessor; pointer and geometry conversion belongs
+// to the shared WebWindows coordinate system.
 window.getDesktopScaleFactor = getDesktopScaleFactor;
 
 /** Applies either the automatic viewport scale or an explicit manual scale. */

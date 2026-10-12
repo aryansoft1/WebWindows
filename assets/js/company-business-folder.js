@@ -3,6 +3,7 @@
 
   const folder = () => document.getElementById('web')
   const panel = () => document.getElementById('company-business-folder-panel')
+  const coordinates = window.WebWindowsCoordinates
 
   function close() {
     const element = panel()
@@ -22,11 +23,12 @@
       return
     }
 
-    const rect = tile.getBoundingClientRect()
-    const width = Math.min(360, window.innerWidth - 32)
-    const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16))
+    const rect = coordinates.rect(tile)
+    const viewport = coordinates.viewport()
+    const width = Math.min(360, viewport.width - 32)
+    const left = Math.max(16, Math.min(rect.left, viewport.width - width - 16))
     const estimatedHeight = 190
-    const top = rect.bottom + estimatedHeight <= window.innerHeight - 16
+    const top = rect.bottom + estimatedHeight <= viewport.height - 16
       ? rect.bottom + 8
       : Math.max(16, rect.top - estimatedHeight - 8)
     element.style.left = `${left}px`

@@ -129,12 +129,11 @@ function bindWindowBehavior(winEl){
   }
 
   const availableBounds = () => {
-    const viewport = window.visualViewport;
-    const scale = window.getDesktopScaleFactor?.() || 1;
+    const viewport = window.WebWindowsCoordinates.viewport();
     const taskbarHeight = document.querySelector('.taskbar')?.offsetHeight || 43;
     return {
-      width: Math.max(0, (viewport?.width || window.innerWidth) / scale),
-      height: Math.max(0, (viewport?.height || window.innerHeight) / scale - taskbarHeight),
+      width: Math.max(0, viewport.width),
+      height: Math.max(0, viewport.height - taskbarHeight),
     };
   };
 
@@ -148,10 +147,10 @@ function bindWindowBehavior(winEl){
     moving = true;
     movePointerId = e.pointerId;
     winEl.classList.add('is-dragging');
-    const rect = winEl.getBoundingClientRect();
-    const scale = window.getDesktopScaleFactor?.() || 1;
-    dx = (e.clientX - rect.left) / scale;
-    dy = (e.clientY - rect.top) / scale;
+    const rect = window.WebWindowsCoordinates.rect(winEl);
+    const point = window.WebWindowsCoordinates.point(e);
+    dx = point.x - rect.left;
+    dy = point.y - rect.top;
     focusTargetWindow(winEl);
     try { header.setPointerCapture(movePointerId); } catch (_) {}
 
@@ -165,8 +164,9 @@ function bindWindowBehavior(winEl){
       const bounds = availableBounds();
       const maxLeft = Math.max(0, bounds.width - winEl.offsetWidth);
       const maxTop = Math.max(0, bounds.height - (header.offsetHeight || 40));
-      winEl.style.left = Math.max(0, Math.min(maxLeft, ev.clientX / scale - dx)) + 'px';
-      winEl.style.top = Math.max(0, Math.min(maxTop, ev.clientY / scale - dy)) + 'px';
+      const point = window.WebWindowsCoordinates.point(ev);
+      winEl.style.left = Math.max(0, Math.min(maxLeft, point.x - dx)) + 'px';
+      winEl.style.top = Math.max(0, Math.min(maxTop, point.y - dy)) + 'px';
     };
     stopMove = (ev) => {
       if (!moving || (ev?.pointerId != null && ev.pointerId !== movePointerId)) return;
@@ -198,9 +198,9 @@ function bindWindowBehavior(winEl){
   let startL = 0, startT = 0, startW = 0, startH = 0;
 
   function hitTest(e){
-    const r = winEl.getBoundingClientRect();
-    const x = e.clientX, y = e.clientY;
-    const margin = MARGIN * (window.getDesktopScaleFactor?.() || 1);
+    const r = window.WebWindowsCoordinates.rect(winEl);
+    const { x, y } = window.WebWindowsCoordinates.point(e);
+    const margin = MARGIN;
     let d = '';
     if (Math.abs(y - r.top)    <= margin) d += 'n';
     if (Math.abs(y - r.bottom) <= margin) d += 's';
@@ -235,8 +235,8 @@ function bindWindowBehavior(winEl){
     resizing = true;
     winEl.classList.add('is-resizing');
     dir = d;
-    const scale = window.getDesktopScaleFactor?.() || 1;
-    startX = e.clientX / scale; startY = e.clientY / scale;
+    const point = window.WebWindowsCoordinates.point(e);
+    startX = point.x; startY = point.y;
     startL = winEl.offsetLeft; startT = winEl.offsetTop;
     startW = winEl.offsetWidth; startH = winEl.offsetHeight;
     resizePointerId = e.pointerId;
@@ -254,8 +254,9 @@ function bindWindowBehavior(winEl){
         return;
       }
       let newL = startL, newT = startT, newW = startW, newH = startH;
-      const dx = ev.clientX / scale - startX;
-      const dy = ev.clientY / scale - startY;
+      const point = window.WebWindowsCoordinates.point(ev);
+      const dx = point.x - startX;
+      const dy = point.y - startY;
       const bounds = availableBounds();
       const minW = Math.min(MIN_W, bounds.width);
       const minH = Math.min(MIN_H, bounds.height);
@@ -412,14 +413,15 @@ function updateTaskbarActive(id, isActive) {
 /* ---------- 5) 窗口右键（仅转发到旧实现） ---------- */
 const MENU_ID_WIN = 'window-context-menu';
 
-function _placeMenu(el, x, y) {
+function _placeMenu(el, event) {
   if (!el) return;
-  const scale = window.getDesktopScaleFactor?.() || 1;
   const pv = el.style.visibility, pd = el.style.display;
   el.style.visibility = 'hidden'; el.style.display = 'none';
   const mw = el.offsetWidth || 160, mh = el.offsetHeight || 120;
-  const vw = innerWidth / scale, vh = innerHeight / scale;
-  let nx = x / scale, ny = y / scale;
+  const viewport = window.WebWindowsCoordinates.viewport();
+  const point = window.WebWindowsCoordinates.point(event);
+  let nx = point.x, ny = point.y;
+  const vw = viewport.width, vh = viewport.height;
   if (nx + mw > vw) nx = Math.max(0, vw - mw - 4);
   if (ny + mh > vh) ny = Math.max(0, vh - mh - 4);
   el.style.visibility = pv || ''; el.style.display = pd || '';
@@ -436,7 +438,7 @@ function showWindowContextMenu(ev, id) {
   // 把当前窗口 id 存到菜单上，菜单项里用 dataset.winId 取
   menu.dataset.winId = id ?? (document.querySelector('.window.active')?.id?.replace(/^win-/, '') || '');
 
-  _placeMenu(menu, ev?.pageX ?? 0, ev?.pageY ?? 0);
+  _placeMenu(menu, ev);
   menu.style.display = 'block';
 }
 

@@ -52,26 +52,23 @@
 import { reactive, ref, onMounted, onBeforeUnmount } from 'vue'
 
 const W = window // 复用你 main.js 里的全局函数
+const coordinates = W.WebWindowsCoordinates
 
 const STATIC_HIDDEN_KEY = 'webwindows.desktop.hiddenIcons'
-
-function desktopScale() {
-  return W.getDesktopScaleFactor?.() || 1
-}
 
 /* ---------------- 桌面右键（已 OK） ---------------- */
 const desk = reactive({ x: 0, y: 0, show: false })
 
-function showDeskMenu(x, y) {
-  const scale = desktopScale()
-  x /= scale; y /= scale
+function showDeskMenu(point) {
+  const x = point.x, y = point.y
   desk.x = x; desk.y = y; desk.show = true
   requestAnimationFrame(() => {
     const menu = document.getElementById('custom-context-menu')
     if (!menu) return
-    const rect = menu.getBoundingClientRect()
-    desk.x = Math.max(4, Math.min(x, window.innerWidth / scale - rect.width / scale - 4))
-    desk.y = Math.max(4, Math.min(y, window.innerHeight / scale - rect.height / scale - 4))
+    const rect = coordinates.rect(menu)
+    const viewport = coordinates.viewport()
+    desk.x = Math.max(4, Math.min(x, viewport.width - rect.width - 4))
+    desk.y = Math.max(4, Math.min(y, viewport.height - rect.height - 4))
     menu.classList.add('show')
   })
 }
@@ -198,11 +195,12 @@ function onGlobalContext(e) {
   hideIconMenu()
   // 图标优先：点在桌面图标上弹图标自己的菜单
   const iconEl = t?.closest?.('.desktop .icon')
+  const point = coordinates.point(e)
   if (iconEl) {
-    showIconMenu(e.pageX, e.pageY, iconEl)
+    showIconMenu(point, iconEl)
     return
   }
-  showDeskMenu(e.pageX, e.pageY)
+  showDeskMenu(point)
 }
 
 /* ---------------- 图标右键（桌面图标自己的菜单） ---------------- */
@@ -226,9 +224,8 @@ function registryApi() {
   }
 }
 
-function showIconMenu(x, y, el) {
-  const scale = desktopScale()
-  x /= scale; y /= scale
+function showIconMenu(point, el) {
+  const x = point.x, y = point.y
   hideDeskMenu()
   icon.x = x; icon.y = y
   icon.el = el
@@ -239,9 +236,10 @@ function showIconMenu(x, y, el) {
   requestAnimationFrame(() => {
     const menu = document.getElementById('icon-context-menu')
     if (!menu) return
-    const rect = menu.getBoundingClientRect()
-    icon.x = Math.max(4, Math.min(x, window.innerWidth / scale - rect.width / scale - 4))
-    icon.y = Math.max(4, Math.min(y, window.innerHeight / scale - rect.height / scale - 4))
+    const rect = coordinates.rect(menu)
+    const viewport = coordinates.viewport()
+    icon.x = Math.max(4, Math.min(x, viewport.width - rect.width - 4))
+    icon.y = Math.max(4, Math.min(y, viewport.height - rect.height - 4))
     menu.classList.add('show')
   })
   // 异步补上“移除关联”可见性：只有注册表里的非系统应用才有
@@ -329,8 +327,8 @@ async function hideDesktopIcon(el) {
 let suppressTouchClickUntil = 0
 let longPressTimer = null
 let longPressPointerId = null
-let longPressStartX = 0
-let longPressStartY = 0
+let longPressStartClient = { x: 0, y: 0 }
+let longPressPoint = { x: 0, y: 0 }
 
 function clearLongPress() {
   if (longPressTimer != null) {
@@ -354,8 +352,8 @@ function onPointerDown(event) {
   if (windowHeader?.querySelector('.buttons')?.contains(target)) return
 
   longPressPointerId = event.pointerId
-  longPressStartX = event.clientX
-  longPressStartY = event.clientY
+  longPressStartClient = coordinates.clientPoint(event)
+  longPressPoint = coordinates.point(event)
   longPressTimer = window.setTimeout(() => {
     longPressTimer = null
     suppressTouchClickUntil = Date.now() + 700
@@ -364,7 +362,7 @@ function onPointerDown(event) {
       if (win) {
         hideDeskMenu()
         W.showWindowContextMenu?.(
-          { preventDefault() {}, pageX: longPressStartX, pageY: longPressStartY },
+          { preventDefault() {}, webwindowsLayoutPoint: longPressPoint },
           win.id.replace(/^win-/, '')
         )
       }
@@ -375,7 +373,7 @@ function onPointerDown(event) {
       hideDeskMenu()
       hideIconMenu()
       W.showWindowContextMenu?.(
-        { preventDefault() {}, pageX: longPressStartX, pageY: longPressStartY },
+        { preventDefault() {}, webwindowsLayoutPoint: longPressPoint },
         id
       )
       return
@@ -383,18 +381,19 @@ function onPointerDown(event) {
     if (desktopIcon && desktopIcon.isConnected) {
       hideDeskMenu()
       hideWindowMenu()
-      showIconMenu(longPressStartX, longPressStartY, desktopIcon)
+      showIconMenu(longPressPoint, desktopIcon)
       return
     }
     hideWindowMenu()
     hideIconMenu()
-    showDeskMenu(longPressStartX, longPressStartY)
+    showDeskMenu(longPressPoint)
   }, 520)
 }
 
 function onPointerMove(event) {
   if (event.pointerId !== longPressPointerId) return
-  if (Math.hypot(event.clientX - longPressStartX, event.clientY - longPressStartY) > 12) {
+  const point = coordinates.clientPoint(event)
+  if (Math.hypot(point.x - longPressStartClient.x, point.y - longPressStartClient.y) > 12) {
     clearLongPress()
   }
 }
@@ -447,8 +446,10 @@ function bindWindowContext(winEl) {
     if (!menu) return
     menu.style.display = 'block' // 需先显示才能量宽高
     const mw = menu.offsetWidth, mh = menu.offsetHeight
-    const vw = window.innerWidth, vh = window.innerHeight
-    let left = e.pageX, top = e.pageY
+    const viewport = coordinates.viewport()
+    const point = coordinates.point(e)
+    const vw = viewport.width, vh = viewport.height
+    let left = point.x, top = point.y
     if (left + mw > vw) left = vw - mw - 8
     if (top + mh > vh) top = vh - mh - 8
     menu.style.left = left + 'px'

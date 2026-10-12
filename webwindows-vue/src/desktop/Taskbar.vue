@@ -34,15 +34,17 @@ function togglePowerMenu() {
 
     if (!powerBtn || !menu) return;
     hideUserPopup();
-    const rect = powerBtn.getBoundingClientRect();
+    const coordinates = window.WebWindowsCoordinates;
+    const rect = coordinates.rect(powerBtn);
 
     if (menu.style.display !== "block") {
         menu.style.display = "block";
         requestAnimationFrame(() => {
             const menuHeight = menu.offsetHeight;
             const menuWidth = menu.offsetWidth;
+            const viewport = coordinates.viewport();
             const centerX = rect.left + rect.width / 2 - menuWidth / 2;
-            const maxLeft = window.innerWidth - menuWidth - 10;
+            const maxLeft = viewport.width - menuWidth - 10;
 
             menu.style.left = `${Math.min(centerX, maxLeft)}px`;
             menu.style.top = `${rect.top - menuHeight - 5}px`;

@@ -110,8 +110,9 @@
     let dragPreview = null;
     header.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || event.target.closest?.(".taskbar-window-preview__close")) return;
-      const rect = preview.getBoundingClientRect();
-      dragPreview = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+      const rect = window.WebWindowsCoordinates.rect(preview);
+      const point = window.WebWindowsCoordinates.point(event);
+      dragPreview = { id: event.pointerId, dx: point.x - rect.left, dy: point.y - rect.top };
       preview.style.left = `${rect.left}px`;
       preview.style.top = `${rect.top}px`;
       preview.style.bottom = "auto";
@@ -122,8 +123,10 @@
       if (!dragPreview || event.pointerId !== dragPreview.id) return;
       const width = preview.offsetWidth || 304;
       const height = preview.offsetHeight || 240;
-      preview.style.left = `${Math.max(4, Math.min(innerWidth - width - 4, event.clientX - dragPreview.dx))}px`;
-      preview.style.top = `${Math.max(4, Math.min(innerHeight - height - 4, event.clientY - dragPreview.dy))}px`;
+      const point = window.WebWindowsCoordinates.point(event);
+      const viewport = window.WebWindowsCoordinates.viewport();
+      preview.style.left = `${Math.max(4, Math.min(viewport.width - width - 4, point.x - dragPreview.dx))}px`;
+      preview.style.top = `${Math.max(4, Math.min(viewport.height - height - 4, point.y - dragPreview.dy))}px`;
     });
     const endPreviewDrag = (event) => { if (dragPreview && event.pointerId === dragPreview.id) dragPreview = null; };
     header.addEventListener("pointerup", endPreviewDrag);
@@ -455,12 +458,13 @@
     preview.dataset.windowId = icon.dataset.id || "";
     const viewport = preview.querySelector(".taskbar-window-preview__viewport");
     viewport.replaceChildren(liveMiniature(icon, win));
-    const rect = icon.getBoundingClientRect();
+    const rect = window.WebWindowsCoordinates.rect(icon);
+    const viewportBounds = window.WebWindowsCoordinates.viewport();
     preview.hidden = false;
     activePreviewId = icon.dataset.id || null;
     const width = preview.offsetWidth || 304;
-    preview.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, rect.left + rect.width / 2 - width / 2))}px`;
-    preview.style.bottom = `${Math.max(52, innerHeight - rect.top + 8)}px`;
+    preview.style.left = `${Math.max(8, Math.min(viewportBounds.width - width - 8, rect.left + rect.width / 2 - width / 2))}px`;
+    preview.style.bottom = `${Math.max(52, viewportBounds.height - rect.top + 8)}px`;
     preview.style.top = "auto";
     return viewport;
   }

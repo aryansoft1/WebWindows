@@ -138,36 +138,39 @@ export default {
   methods: {
     restoreWidgetGeometry(geometry) {
       if (!geometry || !Number.isFinite(Number(geometry.x)) || !Number.isFinite(Number(geometry.y))) return
-      this.position.x = Math.max(0, Math.min(1, Number(geometry.x))) * (window.innerWidth || document.documentElement.clientWidth)
-      this.position.y = Math.max(0, Math.min(1, Number(geometry.y))) * (window.innerHeight || document.documentElement.clientHeight)
+      const viewport = window.WebWindowsCoordinates.viewport()
+      this.position.x = Math.max(0, Math.min(1, Number(geometry.x))) * viewport.width
+      this.position.y = Math.max(0, Math.min(1, Number(geometry.y))) * viewport.height
       this.hasDragged = true
     },
     onMouseDown(e) {
       if (e.button !== 0) return
       this.isDragging = true;
-      const rect = this.$el.getBoundingClientRect()
-      this.dragOffset.x = e.clientX - rect.left
-      this.dragOffset.y = e.clientY - rect.top
+      const point = window.WebWindowsCoordinates.point(e)
+      const rect = window.WebWindowsCoordinates.rect(this.$el)
+      this.dragOffset.x = point.x - rect.left
+      this.dragOffset.y = point.y - rect.top
     },
     onMouseMove(e) {
       if (!this.isDragging) return
       if (!this.hasDragged) this.hasDragged = true   // ★关键：第一次移动时切到 left/top 模式
-      this.position.x = e.pageX - this.dragOffset.x
-      this.position.y = e.pageY - this.dragOffset.y
+      const point = window.WebWindowsCoordinates.point(e)
+      this.position.x = point.x - this.dragOffset.x
+      this.position.y = point.y - this.dragOffset.y
     },
     onMouseUp() {
       this.isDragging = false;
     },
     onTouchStart(e) {
-      const touch = e.touches[0];
-      const rect = this.$el.getBoundingClientRect()
-      this.touchOffset.x = touch.clientX - rect.left
-      this.touchOffset.y = touch.clientY - rect.top
+      const point = window.WebWindowsCoordinates.point(e)
+      const rect = window.WebWindowsCoordinates.rect(this.$el)
+      this.touchOffset.x = point.x - rect.left
+      this.touchOffset.y = point.y - rect.top
 
       const onTouchMove = (e) => {
-        const touch = e.touches[0];
-        this.position.x = touch.pageX - this.touchOffset.x;
-        this.position.y = touch.pageY - this.touchOffset.y;
+        const point = window.WebWindowsCoordinates.point(e)
+        this.position.x = point.x - this.touchOffset.x;
+        this.position.y = point.y - this.touchOffset.y;
         if (!this.hasDragged) this.hasDragged = true
         e.preventDefault(); // 禁止默认滚动
       };

@@ -294,8 +294,7 @@ function makeDesktopIconsDraggable() {
     })
 
     let pointerId = null
-    let startClientX = 0
-    let startClientY = 0
+    let startPointer = { x: 0, y: 0 }
     let startLeft = 0
     let startTop = 0
     let startSlot = null
@@ -392,9 +391,9 @@ function makeDesktopIconsDraggable() {
 
     const moveDrag = (event) => {
       if (event.pointerId !== pointerId) return
-      const scale = window.getDesktopScaleFactor?.() || 1
-      let deltaX = (event.clientX - startClientX) / scale
-      let deltaY = (event.clientY - startClientY) / scale
+      const point = window.WebWindowsCoordinates.point(event)
+      let deltaX = point.x - startPointer.x
+      let deltaY = point.y - startPointer.y
       if (!dragging && Math.hypot(deltaX, deltaY) < ICON_DRAG_THRESHOLD) return
 
       dragging = true
@@ -415,14 +414,11 @@ function makeDesktopIconsDraggable() {
     const startDrag = (event) => {
       if (isCompactDesktopLayout() || event.button !== 0 || pointerId != null) return
       if (event.ctrlKey || event.metaKey || event.shiftKey) return
-      const desktopRect = desktop.getBoundingClientRect()
-      const iconRect = icon.getBoundingClientRect()
       pointerId = event.pointerId
-      startClientX = event.clientX
-      startClientY = event.clientY
-      const scale = window.getDesktopScaleFactor?.() || 1
-      startLeft = (iconRect.left - desktopRect.left) / scale + desktop.scrollLeft
-      startTop = (iconRect.top - desktopRect.top) / scale + desktop.scrollTop
+      startPointer = window.WebWindowsCoordinates.point(event)
+      const iconRect = window.WebWindowsCoordinates.relativeRect(icon, desktop)
+      startLeft = iconRect.left
+      startTop = iconRect.top
       startSlot = Number(icon.dataset.wwGridSlot)
       group = (desktopSelection?.isSelected(icon) ? desktopSelection.selection : [icon]).map(item => ({
         icon: item,

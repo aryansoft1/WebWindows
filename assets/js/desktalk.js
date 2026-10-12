@@ -18,6 +18,7 @@ var PROFILE_KEY='ww_profile';
   window.DT_centerChat = function(){
     var chat = document.getElementById('chat');
     if (!chat) return;
+    var viewport = window.WebWindowsCoordinates.viewport();
 
     // 1) 清除所有会干扰居中的 inline 定位（尤其是 inset）
     chat.style.inset = '';
@@ -35,10 +36,10 @@ var PROFILE_KEY='ww_profile';
     }
 
     // 3) 量尺寸，计算像素居中
-    var w = chat.offsetWidth  || Math.min(520, Math.max(360, window.innerWidth * 0.42));
+    var w = chat.offsetWidth  || Math.min(520, Math.max(360, viewport.width * 0.42));
     var h = chat.offsetHeight || 360;
-    var L = Math.max(8, Math.round((window.innerWidth  - w) / 2));
-    var T = Math.max(8, Math.round((window.innerHeight - h) / 2));
+    var L = Math.max(8, Math.round((viewport.width  - w) / 2));
+    var T = Math.max(8, Math.round((viewport.height - h) / 2));
 
     // 4) 用 left/top 像素定位到正中
     chat.style.left = L + 'px';
@@ -64,7 +65,8 @@ var PROFILE_KEY='ww_profile';
       // 点击到按钮/图标不触发拖动
       if (e.target.closest('.actions,button,.icon-btn')) return;
 
-      const rect = win.getBoundingClientRect();
+      const rect = window.WebWindowsCoordinates.rect(win);
+      const point = window.WebWindowsCoordinates.point(e);
       // 清除 inset，改用 left/top
       win.style.inset = '';
       win.style.right = 'auto';
@@ -73,8 +75,8 @@ var PROFILE_KEY='ww_profile';
       if (!win.style.top ) win.style.top  = rect.top  + 'px';
 
       isDragging = true;
-      offsetX = e.clientX - rect.left;
-      offsetY = e.clientY - rect.top;
+      offsetX = point.x - rect.left;
+      offsetY = point.y - rect.top;
       e.preventDefault();
     });
     // 绑定拖动时，加一条标题栏点击拦截
@@ -87,13 +89,15 @@ var PROFILE_KEY='ww_profile';
 e.stopPropagation(); }, true); // 注意第三个参数 true：在捕获阶段就拦住
     document.addEventListener('mousemove', e => {
       if (!isDragging) return;
-      let x = e.clientX - offsetX;
-      let y = e.clientY - offsetY;
+      const point = window.WebWindowsCoordinates.point(e);
+      let x = point.x - offsetX;
+      let y = point.y - offsetY;
 
       // 约束在视口内（留 8px 边距）
       const pad = 8;
-      const maxX = window.innerWidth  - win.offsetWidth  - pad;
-      const maxY = window.innerHeight - win.offsetHeight - pad;
+      const viewport = window.WebWindowsCoordinates.viewport();
+      const maxX = viewport.width  - win.offsetWidth  - pad;
+      const maxY = viewport.height - win.offsetHeight - pad;
       x = Math.min(Math.max(pad, x), Math.max(pad, maxX));
       y = Math.min(Math.max(pad, y), Math.max(pad, maxY));
 
@@ -113,9 +117,10 @@ e.stopPropagation(); }, true); // 注意第三个参数 true：在捕获阶段�
 
     // 窗口尺寸变化时，保证仍在可视范围
     window.addEventListener('resize', () => {
-      const rect = win.getBoundingClientRect();
-      let L = Math.min(rect.left, window.innerWidth  - win.offsetWidth  - 8);
-      let T = Math.min(rect.top , window.innerHeight - win.offsetHeight - 8);
+      const rect = window.WebWindowsCoordinates.rect(win);
+      const viewport = window.WebWindowsCoordinates.viewport();
+      let L = Math.min(rect.left, viewport.width  - win.offsetWidth  - 8);
+      let T = Math.min(rect.top , viewport.height - win.offsetHeight - 8);
       L = Math.max(8, L); T = Math.max(8, T);
       win.style.left = L + 'px';
       win.style.top  = T + 'px';
@@ -272,7 +277,8 @@ function showProfile(p,rect){
   + '  <button class="btn primary" id="pop-chat">立即聊天</button>'
   + (isFriend(p.id)?'':'<button class="btn" id="pop-add">加好友</button>')
   + '</div>';
-  var w=pop.offsetWidth||260,h=pop.offsetHeight||140; var x=Math.max(12,rect.right-w); var y=rect.bottom+8; if(y+h>window.innerHeight-12) y=rect.top-h-8;
+  var viewport=window.WebWindowsCoordinates.viewport();
+  var w=pop.offsetWidth||260,h=pop.offsetHeight||140; var x=Math.max(12,rect.right-w); var y=rect.bottom+8; if(y+h>viewport.height-12) y=rect.top-h-8;
   pop.style.left=x+'px'; pop.style.top=y+'px'; pop.style.display='block';
   $('#pop-chat').onclick=function(){ openChat(p,rect)};
   var add=$('#pop-add'); if(add){ add.onclick=function(){ addFriend(p,function(){Overlay.HUD.show('已添加「'+p.name+'」为好友','ok');showProfile(p,rect);}) } }
@@ -310,8 +316,8 @@ function personRow(p){
 
   row.appendChild(av); row.appendChild(main); row.appendChild(cta);
 
-  row.onclick=function(){ openChat(p, av.getBoundingClientRect()) };
-  row.addEventListener('mouseenter',function(){ clearTimeout(popTimer); showProfile(p,av.getBoundingClientRect()) });
+  row.onclick=function(){ openChat(p, window.WebWindowsCoordinates.rect(av)) };
+  row.addEventListener('mouseenter',function(){ clearTimeout(popTimer); showProfile(p,window.WebWindowsCoordinates.rect(av)) });
   row.addEventListener('mouseleave',function(){ popTimer=setTimeout(hideProfile,150) });
   if(pop){ pop.addEventListener('mouseenter',function(){ clearTimeout(popTimer) }); pop.addEventListener('mouseleave',function(){ popTimer=setTimeout(hideProfile,120) }) }
 
@@ -943,7 +949,8 @@ async function openChat(p, rect){
 
     // 5) 定位：优先锚点；否则用历史位置；都没有则居中
     if (rect && chat){
-      var tail=6, est=chat.offsetHeight||360, width=Math.min(420,Math.max(300,window.innerWidth*0.32));
+      var viewport=window.WebWindowsCoordinates.viewport();
+      var tail=6, est=chat.offsetHeight||360, width=Math.min(420,Math.max(300,viewport.width*0.32));
       var x=Math.max(12,rect.right-width); var y=rect.top-est-tail; if(y<12) y=rect.bottom+tail;
       chat.style.left=x+'px'; chat.style.top=y+'px';
       chat.style.bottom='auto'; chat.style.right='auto'; chat.style.inset='';
@@ -2044,7 +2051,7 @@ function showIsland(peer, text){
     panel.classList.toggle('show');
     if (panel.classList.contains('show')){
       const r = emojiBtn.getBoundingClientRect();
-      panel.style.left = Math.max(8, r.left - inputRow.getBoundingClientRect().left) + 'px';
+      panel.style.left = Math.max(8, window.WebWindowsCoordinates.relativeRect(emojiBtn, inputRow).left) + 'px';
       panel.style.bottom = (inputRow.offsetHeight + 12) + 'px';
     }
   }

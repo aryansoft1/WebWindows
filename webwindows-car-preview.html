@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101923">
+  <title>WebWindows Automotive 入口</title>
+  <script>
+    const automotiveEntry = location.protocol === 'file:'
+      ? 'http://127.0.0.1:4180/automotive/'
+      : new URL('automotive/', location.href).href;
+    location.replace(automotiveEntry);
+  </script>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: #101923; color: #e8f3f5; }
+    body { min-height: 90vh; display: grid; place-content: center; gap: 16px; margin: 24px; }
+    img { width: 48px; height: 48px; object-fit: contain; }
+    h1 { margin: 0; font-size: 24px; }
+    p { margin: 0; color: #a6b8c8; line-height: 1.7; }
+    a { color: #97efce; }
+  </style>
+</head>
+<body>
+  <img src="assets/icons/logo.png" alt="WebWindows">
+  <h1>WebWindows Automotive</h1>
+  <p>车载版已迁至独立入口。请先启动本地服务，再打开模拟器。</p>
+  <a id="entry" href="http://127.0.0.1:4180/automotive/">打开车载模拟器</a>
+  <script>document.getElementById('entry').href = automotiveEntry;</script>
+</body>
+</html>

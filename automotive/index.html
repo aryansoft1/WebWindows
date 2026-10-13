@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101821">
+  <meta name="color-scheme" content="dark light">
+  <title>WebWindows Automotive · 问道</title>
+  <link rel="icon" href="../assets/icons/logo.png">
+  <link rel="stylesheet" href="styles/automotive.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div class="automotive" id="automotive-root" data-mode="RESTRICTED" data-view="driving" data-theme="dark" data-drive-side="left">
+    <header class="system-bar">
+      <a class="brand" href="./" aria-label="WebWindows Automotive"><img src="../assets/icons/logo.png" alt=""><div><strong>WebWindows <span>Automotive</span></strong><small data-i18n="prototype">研发模拟</small></div></a>
+      <div class="mode-pill" id="mode-pill"><span class="status-dot"></span><span id="mode-label">状态受限</span></div>
+      <div class="system-status"><span id="network-status"></span><span id="gps-status"></span><time id="system-clock">--:--</time></div>
+      <button class="simulator-button" id="simulator-button" data-action="simulator" type="button"></button>
+    </header>
+    <div class="restricted-banner" id="restricted-banner" role="status" hidden></div>
+    <main class="workspace">
+      <section class="driving-shell" id="driving-shell" aria-label="驾驶界面">
+        <section class="navigation-panel" id="navigation-panel">
+          <div class="map-canvas" id="navigation-map" data-zoom="1"></div>
+          <div class="navigation-brand"><img src="../assets/icons/wendao.png" alt=""><div><strong data-i18n="wendaoCar">问道 · 车载导航</strong><small id="nav-status"></small></div><span class="mock-map-label" data-i18n="mockMap">模拟地图</span></div>
+          <div class="turn-card" id="turn-card"><div class="turn-symbol" id="turn-symbol"></div><div><strong id="turn-distance"></strong><p id="turn-instruction"></p></div></div>
+          <div class="nav-fault" id="nav-fault" hidden></div>
+          <div class="map-controls"><span class="north-label" id="north-label"></span><button id="nav-zoom-in" data-action="zoom-in" type="button"></button><button id="nav-zoom-out" data-action="zoom-out" type="button"></button><button id="nav-recenter" data-action="recenter" type="button"></button></div>
+          <div class="trip-summary" id="trip-summary">
+            <button class="trip-destination" data-action="destinations" type="button"><span class="destination-dot"></span><span><small data-i18n="destination">目的地</small><strong id="destination-name"></strong></span><span id="destination-chevron"></span></button>
+            <div class="trip-stat"><strong id="trip-arrival"></strong><small data-i18n="arrival">预计到达</small></div><div class="trip-stat"><strong id="trip-distance"></strong><small data-i18n="remaining">剩余路程</small></div><div class="trip-stat duration-stat"><strong id="trip-duration"></strong><small data-i18n="travelTime">剩余时间</small></div>
+            <button class="trip-control" id="nav-primary" data-action="nav-primary" type="button"></button>
+          </div>
+          <span class="map-attribution" data-i18n="noRealNavigation">路线用于交互演示，请勿用于真实道路导航。</span>
+        </section>
+        <aside class="information-stack">
+          <section class="card vehicle-card" id="vehicle-card">
+            <div class="card-heading"><span data-i18n="vehicle">车辆状态</span><span class="small-label" data-i18n="simulatedVehicle">模拟车辆</span></div>
+            <div class="vehicle-main"><div class="speed-group"><strong id="vehicle-speed">48</strong><span id="speed-unit">km/h</span></div><div class="gear-group"><strong id="vehicle-gear">D</strong><span id="vehicle-ready"></span></div><div class="vehicle-art" aria-hidden="true"><svg viewBox="0 0 250 110" fill="none"><defs><linearGradient id="carPaint" x1="20" y1="15" x2="200" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#c8d6e1"/><stop offset=".5" stop-color="#6d8599"/><stop offset="1" stop-color="#a0b6c8"/></linearGradient></defs><ellipse cx="129" cy="93" rx="99" ry="8" fill="#000" opacity=".25"/><path d="m20 68 7-22 47-8 28-23h63l33 28 30 9 9 19-10 14H30L20 68Z" fill="url(#carPaint)" stroke="#c0d4e3" stroke-width="1.3"/><path d="m89 39 19-19h51l25 21-95-2Z" fill="#233747"/><path d="M133 20v20M32 48l-5 18M40 67l161 3M146 46h13" stroke="#dce8f1" opacity=".6"/><path d="m29 51 26-3-7 9-21 2M209 52l17 6 3 8-23-6" fill="#dffaff"/><circle cx="65" cy="81" r="17" fill="#101822" stroke="#899ba9" stroke-width="3"/><circle cx="65" cy="81" r="9" stroke="#c6d2db" stroke-width="3"/><circle cx="193" cy="81" r="17" fill="#101822" stroke="#899ba9" stroke-width="3"/><circle cx="193" cy="81" r="9" stroke="#c6d2db" stroke-width="3"/></svg></div></div>
+            <div class="energy-row"><div class="energy-value" id="vehicle-battery"></div><div class="energy-track"><i id="battery-fill"></i></div><div class="range-value" id="vehicle-range"></div></div>
+            <div class="vehicle-footer"><span id="brake-status"></span><span class="live-indicator" id="vehicle-connection"></span></div>
+          </section>
+          <section class="card media-card" id="media-card">
+            <div class="card-heading"><span data-i18n="media">此刻播放</span><span class="small-label" id="media-status"></span></div>
+            <div class="media-content"><div class="album-art" id="album-art" aria-hidden="true"><i></i><i></i><i></i><span>WW<br>STUDIO</span></div><div class="track-copy"><strong id="media-title"></strong><p id="media-artist"></p><small data-i18n="mockMedia">模拟播放器 · 无音频输出</small></div></div>
+            <div class="media-bottom"><div class="media-progress"><span id="media-elapsed">0:00</span><div><i id="media-fill"></i></div><span id="media-duration">3:48</span></div><div class="media-controls"><button data-action="media-prev" id="media-prev" type="button"></button><button class="play-button" data-action="media-play" id="media-play" type="button"></button><button data-action="media-next" id="media-next" type="button"></button></div></div>
+          </section>
+          <section class="card dynamic-card" id="dynamic-card" aria-live="polite"></section>
+        </aside>
+      </section>
+      <section class="parking-shell" id="parking-shell" aria-label="WebWindows 停车桌面" hidden inert>
+        <iframe id="parking-desktop" title="WebWindows 停车桌面" hidden inert></iframe>
+        <div class="desktop-loading" id="desktop-loading"><div class="loading-mark"></div><strong data-i18n="desktopLoading">正在载入 WebWindows 停车桌面</strong><span id="desktop-loading-note"></span><button class="button" id="desktop-retry" data-action="desktop-retry" type="button" hidden data-i18n="retry">重试</button></div>
+      </section>
+    </main>
+    <nav class="automotive-dock" id="automotive-dock" aria-label="车载工具栏"><div class="dock-apps" id="dock-apps"></div><div class="dock-divider"></div><button class="climate-quick" data-action="climate-quick" type="button"><span id="dock-climate-icon"></span><strong id="dock-temperature">22°</strong></button><button class="desktop-switch" id="desktop-switch" data-action="switch-view" type="button"></button></nav>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <dialog id="automotive-dialog" class="automotive-dialog"><header class="dialog-header"><div><small id="dialog-eyebrow"></small><h1 id="dialog-title"></h1></div><button class="icon-button" data-action="close-dialog" id="dialog-close" type="button"></button></header><div class="dialog-body" id="dialog-body"></div></dialog>
+  </div>
+  <noscript>WebWindows Automotive 需要启用 JavaScript。Please enable JavaScript.</noscript>
+</body>
+</html>

@@ -20,7 +20,7 @@ WebWindows 接入目录为 `apps/exodus/`，应用 ID 为 `com.aryansoft.webwind
 
 网页版使用 WebGL 2 兼容渲染、单线程导出，不需要在整个 WebWindows 网站启用跨源隔离。使用最新版 Edge、Chrome 或 Firefox。全屏受浏览器权限控制；如果嵌入窗口不允许全屏，请最大化 WebWindows 游戏窗口。
 
-`web.config` 只配置本目录的 IIS MIME 类型和缓存策略，不改变站点根配置。WebAssembly 文件须以 `application/wasm` 提供，PCK 文件以 `application/octet-stream` 提供。正式托管建议 HTTPS。
+`web.config` 只配置本目录的 IIS MIME 类型、引擎压缩响应和缓存策略，不改变站点根配置。引擎为无损预压缩的 `index.engine.gz`，须以 `Content-Type: application/wasm` 和 `Content-Encoding: gzip` 提供；PCK 文件以 `application/octet-stream` 提供。压缩解码后的引擎与原始导出逐字节一致。IIS 使用随包的 `web.config`；其他服务器也须设置相同响应头，不能将压缩文件作为未编码的普通二进制发送。正式托管建议 HTTPS。
 
 中文字体为 Noto Sans CJK SC，来自 notofonts/noto-cjk，按 SIL Open Font License 1.1 分发，授权全文见 `FONT-LICENSE.txt`。
 

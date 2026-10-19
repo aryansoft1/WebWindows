@@ -6,9 +6,10 @@
   <title>功能中心</title>
   <script src="assets/js/locale-region.js?v=20260802-1"></script>
   <script defer src="assets/js/tw.js?v=20261005-camera-entry-i18n-1"></script>
-<link rel="stylesheet" href="assets/css/function-center.css?v=20260729-mobile-3">
+<link rel="stylesheet" href="assets/css/function-center.css?v=20261019-exodus-1">
   <script defer src="assets/js/app-registry.js?v=20260729-5"></script>
-  <script defer src="assets/js/function-center.js?v=20261004-function-center-i18n-1"></script>
+  <script defer src="apps/exodus/data-cleanup.js?v=20261019-1"></script>
+  <script defer src="assets/js/function-center.js?v=20261019-exodus-1"></script>
 </head>
 <body>
   <div class="function-center-shell">
@@ -26,6 +27,7 @@
         <button data-view="available">可添加</button>
         <button data-view="system">系统功能</button>
         <button data-view="office">办公与文件</button>
+        <button data-view="games">游戏</button>
       </nav>
       <div class="repository-state">
         <span id="repositoryIndicator"></span>
@@ -63,10 +65,14 @@
     <form method="dialog">
       <h3>移除功能</h3>
       <p id="removeFunctionMessage"></p>
-      <div class="remove-function-note">这只会解除当前使用者的功能关联。服务器程序文件、云资料和个人数据都会保留。</div>
+      <div id="removeFunctionNote" class="remove-function-note">这只会解除当前使用者的功能关联。服务器程序文件、云资料和个人数据都会保留。</div>
+      <div id="removeFunctionDataOption" class="remove-function-data" hidden>
+        <label for="removeFunctionClearData"><input id="removeFunctionClearData" type="checkbox">同时删除此浏览器中的游戏存档、截图和设置</label>
+        <p>将清除本浏览器内所有“出埃及记”游戏数据，无法撤销。请先关闭游戏窗口。其他应用、Windows 版和其他设备的数据不受影响。</p>
+      </div>
       <div class="dialog-actions">
         <button value="cancel">取消</button>
-        <button value="confirm" class="danger">确认移除</button>
+        <button id="removeFunctionConfirm" value="confirm" class="danger">确认移除</button>
       </div>
     </form>
   </dialog>

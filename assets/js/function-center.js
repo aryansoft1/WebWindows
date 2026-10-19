@@ -6,11 +6,27 @@
     installed: ["我的功能", "这里显示当前使用者已经添加的功能。"],
     available: ["可添加", "从服务器功能仓库添加新的使用关联。"],
     system: ["系统功能", "由管理员配置并随 WebWindows 提供的受保护功能。"],
-    office: ["办公与文件", "支持云资料中文档、表格、演示文稿和其他文件的功能。"]
+    office: ["办公与文件", "支持云资料中文档、表格、演示文稿和其他文件的功能。"],
+    games: ["游戏", "添加和管理游戏，开始新的旅程。"]
   };
 
   let activeView = "all";
   let pendingRemoval = null;
+  let removing = false;
+
+  function canClearUserData(app) {
+    return app?.id === "com.aryansoft.webwindows.exodus" &&
+      app.dataManagement?.adapter === "exodus-local-v1";
+  }
+
+  function updateRemovalAction() {
+    const option = document.getElementById("removeFunctionDataOption");
+    const button = document.getElementById("removeFunctionConfirm");
+    if (!option || !button) return;
+    const clear = !option.hidden && document.getElementById("removeFunctionClearData")?.checked;
+    button.textContent = clear
+      ? "删除数据并移除" : "移除并保留数据";
+  }
 
   function hostWindow() {
     try {
@@ -51,8 +67,22 @@
 
   function setStatus(message, error) {
     const status = document.getElementById("catalogStatus");
-    status.textContent = message || "";
+    if (Array.isArray(message)) {
+      status.replaceChildren(...message.map((part) => part instanceof Node ? part : document.createTextNode(String(part))));
+    } else {
+      status.textContent = message || "";
+    }
     status.classList.toggle("error", Boolean(error));
+  }
+
+  function isolatedText(value) {
+    const node = element("span", "", value);
+    node.setAttribute("data-i18n-ignore", "");
+    return node;
+  }
+
+  function setParts(node, parts) {
+    node.replaceChildren(...parts.map((part) => part instanceof Node ? part : document.createTextNode(String(part))));
   }
 
   function isSystem(app, association) {
@@ -77,7 +107,12 @@
   function descriptionFor(app) {
     if (app.description) return app.description;
     const extensions = fileExtensions(app);
-    if (extensions.length) return `支持 ${extensions.join("、")} 文件。`;
+    if (extensions.length) {
+      const host = hostWindow();
+      const language = (host.WebWindowsI18n || window.WebWindowsI18n)?.getLanguage?.() || "zh";
+      const separator = language === "en" ? ", " : "、";
+      return ["支持 ", extensions.join(separator), " 文件。"];
+    }
     if (app.type === "system") return "WebWindows 内置系统功能。";
     return "可关联到当前使用者的 WebWindows 功能。";
   }
@@ -86,7 +121,7 @@
     try {
       const host = hostWindow();
       const user = JSON.parse(host.sessionStorage.getItem("webwindows_user") || "null");
-      if (!user) return "本机使用者 · 仅本机";
+      if (!user) return ["本机使用者", " · ", "仅本机"];
       const state = host.WebWindows?.functionSync?.getState?.();
       const suffix = {
         syncing: "同步中",
@@ -95,10 +130,14 @@
         error: "等待重试",
         local: "仅本机"
       }[state?.status] || "准备同步";
-      return `${user.nickname || user.username || "登录账户"} · ${suffix}`;
+      return [isolatedText(user.nickname || user.username || "登录账户"), " · ", suffix];
     } catch (_) {
-      return "本机使用者 · 仅本机";
+      return ["本机使用者", " · ", "仅本机"];
     }
+  }
+
+  function renderScopeLabel() {
+    setParts(document.getElementById("accountScope"), scopeLabel());
   }
 
   function renderRepositoryState() {
@@ -119,12 +158,14 @@
     const availableCount = records.filter(({ app, association }) =>
       !isSystem(app, association) && !association.installed).length;
     const summary = document.getElementById("catalogSummary");
-    summary.replaceChildren(
-      element("span", "", `目录功能 ${records.length}`),
-      element("span", "", `我的功能 ${installedCount}`),
-      element("span", "", `可添加 ${availableCount}`),
-      element("span", "", `系统功能 ${systemCount}`)
-    );
+    summary.replaceChildren(...[
+      ["目录功能 ", records.length], ["我的功能 ", installedCount],
+      ["可添加 ", availableCount], ["系统功能 ", systemCount]
+    ].map(([label, count]) => {
+      const item = element("span");
+      setParts(item, [label, String(count)]);
+      return item;
+    }));
   }
 
   function actionButton(label, className, handler) {
@@ -135,9 +176,19 @@
   }
 
   function requestRemoval(app) {
+    if (removing) return;
     pendingRemoval = app;
-    document.getElementById("removeFunctionMessage").textContent =
-      `确定从当前使用者移除“${app.name}”吗？`;
+    setParts(document.getElementById("removeFunctionMessage"), ["确定从当前使用者移除“", isolatedText(app.name), "”吗？"]);
+    const cleanupAvailable = canClearUserData(app);
+    const checkbox = document.getElementById("removeFunctionClearData");
+    const option = document.getElementById("removeFunctionDataOption");
+    const note = document.getElementById("removeFunctionNote");
+    if (checkbox) checkbox.checked = false;
+    if (option) option.hidden = !cleanupAvailable;
+    if (note) note.textContent = cleanupAvailable
+      ? "默认保留本浏览器的游戏进度，重新添加后可以继续。勾选下方选项才会清理游戏数据。"
+      : "这只会解除当前使用者的功能关联。服务器程序文件、云资料和个人数据都会保留。";
+    updateRemovalAction();
     const dialog = document.getElementById("removeFunctionDialog");
     if (typeof dialog.showModal === "function") dialog.showModal();
   }
@@ -146,14 +197,25 @@
     if (!pendingRemoval) return;
     const app = pendingRemoval;
     pendingRemoval = null;
+    const clearData = canClearUserData(app) && document.getElementById("removeFunctionClearData")?.checked === true;
+    let dataCleared = false;
+    removing = true;
     try {
-      setStatus(`正在移除 ${app.name} 的使用关联……`);
-      await registry().uninstall(app.id, { retainData: true });
+      setStatus(["正在移除 ", isolatedText(app.name), " 的使用关联……"]);
+      if (clearData) {
+        const cleaner = window.WebWindows?.exodusData;
+        if (!cleaner?.supports(app)) throw new Error("游戏数据清理服务未加载，请刷新后重试。");
+        await cleaner.clear(app);
+        dataCleared = true;
+      }
+      await registry().uninstall(app.id, { retainData: !clearData });
       await renderCatalog();
-      setStatus(`${app.name} 已移除；服务器程序文件、云资料和个人数据均已保留。`);
+      setStatus([isolatedText(app.name), clearData
+        ? " 已移除，本浏览器中的游戏存档、截图和设置已清理。"
+        : " 已移除；服务器程序文件、云资料和个人数据均已保留。"]);
     } catch (error) {
-      setStatus(error.message || "移除失败。", true);
-    }
+      setStatus((dataCleared ? "本浏览器的游戏数据已清理，但移除关联失败：" : "") + (error.message || "移除失败。"), true);
+    } finally { removing = false; }
   }
 
   function createCard(app, association) {
@@ -168,7 +230,11 @@
 
     const details = element("div", "catalog-card-details");
     details.appendChild(element("h3", "", app.name));
-    details.appendChild(element("p", "", descriptionFor(app)));
+    const description = element("p");
+    const descriptionContent = descriptionFor(app);
+    if (Array.isArray(descriptionContent)) setParts(description, descriptionContent);
+    else description.textContent = descriptionContent;
+    details.appendChild(description);
     const metadata = element("div", "catalog-card-meta");
     const system = isSystem(app, association);
     metadata.appendChild(element(
@@ -177,6 +243,7 @@
       system ? "系统功能" : (association.installed ? "已添加" : "可添加")
     ));
     metadata.appendChild(element("span", "", `版本 ${app.version || "1.0.0"}`));
+    if (app.category === "games") metadata.appendChild(element("span", "category-games", "游戏"));
     const extensions = fileExtensions(app);
     if (extensions.length) metadata.appendChild(element("span", "", extensions.join("、")));
     details.appendChild(metadata);
@@ -197,10 +264,10 @@
     } else if (!system) {
       actions.appendChild(actionButton("添加", "primary", async () => {
         try {
-          setStatus(`正在添加 ${app.name}……`);
+          setStatus(["正在添加 ", isolatedText(app.name), "……"]);
           await registry().install(app.id, { source: "repository" });
           await renderCatalog();
-          setStatus(`${app.name} 已关联到当前使用者。`);
+          setStatus([isolatedText(app.name), " 已关联到当前使用者。"]);
         } catch (error) {
           setStatus(error.message || "添加失败。", true);
         }
@@ -216,6 +283,7 @@
     if (activeView === "available") return !system && !association.installed;
     if (activeView === "system") return system;
     if (activeView === "office") return isOffice(app);
+    if (activeView === "games") return app.category === "games";
     return true;
   }
 
@@ -237,7 +305,7 @@
     })));
     updateSummary(records);
     renderRepositoryState();
-    document.getElementById("accountScope").textContent = scopeLabel();
+    renderScopeLabel();
 
     const search = document.getElementById("functionCenterSearch").value
       .trim().toLowerCase();
@@ -285,6 +353,7 @@
       }
     });
     const dialog = document.getElementById("removeFunctionDialog");
+    document.getElementById("removeFunctionClearData")?.addEventListener("change", updateRemovalAction);
     dialog.addEventListener("close", () => {
       if (dialog.returnValue === "confirm") removePending();
       else pendingRemoval = null;
@@ -297,7 +366,7 @@
         renderCatalog().catch((error) => setStatus(error.message, true));
       });
       host.addEventListener("webwindows:function-sync-state", () => {
-        document.getElementById("accountScope").textContent = scopeLabel();
+        renderScopeLabel();
       });
     }
     renderCatalog().catch((error) => setStatus(error.message || "功能中心初始化失败。", true));

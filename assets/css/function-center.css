@@ -359,6 +359,36 @@ dialog p {
   line-height: 1.5;
 }
 
+.remove-function-data[hidden] { display: none; }
+
+.remove-function-data {
+  margin-top: 14px;
+  border: 1px solid #f3b4ae;
+  border-radius: 9px;
+  padding: 12px;
+  background: #fff8f7;
+}
+
+.remove-function-data label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.remove-function-data input { flex: 0 0 auto; margin: 4px 0 0; }
+
+.remove-function-data p {
+  margin: 10px 0 0;
+  color: #8a3026;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.catalog-card-meta span.category-games { background: #f0eaff; color: #6941a5; }
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;

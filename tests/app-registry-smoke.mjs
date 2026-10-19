@@ -102,7 +102,19 @@ await new Promise((resolve) => setTimeout(resolve, 0));
 vm.runInContext(resourceOpenSource, context, { filename: "resource-open.js" });
 
 assert.equal((await apps.listInstalled()).length, 18);
-assert.equal((await apps.listCatalog()).length, 18);
+assert.equal((await apps.listCatalog()).length, manifest.apps.length);
+const exodusId = "com.aryansoft.webwindows.exodus";
+assert.equal(await apps.isInstalled(exodusId), false);
+await apps.install(exodusId, { source: "repository" });
+assert.equal(await apps.isDesktopVisible(exodusId), true);
+await apps.launch(exodusId);
+assert.deepEqual(openedWindows.at(-1), [
+  "exodus", "出埃及记", "apps/exodus/index.html?v=0.1.0", "apps/exodus/icon.svg",
+  true, "", "1180px", "740px"
+]);
+await apps.uninstall(exodusId, { retainData: true });
+assert.equal(await apps.isInstalled(exodusId), false);
+assert.equal((await apps.getInstallation(exodusId)).retainData, true);
 assert.equal(await apps.isDesktopVisible("com.aryansoft.webwindows.sheet"), true);
 await apps.setDesktopVisible("com.aryansoft.webwindows.sheet", false);
 assert.equal(await apps.isDesktopVisible("com.aryansoft.webwindows.sheet"), false);
@@ -287,7 +299,7 @@ await assert.rejects(
 await apps.setDesktopVisible("com.aryansoft.webwindows.news", false);
 assert.equal(
   await apps.isDesktopVisible("com.aryansoft.webwindows.news"),
-  true
+  false
 );
 
 await windowObject.openWindow(

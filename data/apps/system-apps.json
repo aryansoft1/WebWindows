@@ -4,8 +4,8 @@
     "id": "aryansoft-main",
     "name": "WebWindows 功能仓库",
     "baseUrl": "/",
-    "catalogVersion": "2026.10.05.1",
-    "updatedAt": "2026-10-05T00:00:00+09:00"
+    "catalogVersion": "2026.10.19.1",
+    "updatedAt": "2026-10-19T00:00:00+09:00"
   },
   "apps": [
     {
@@ -345,7 +345,7 @@
       "type": "application",
       "name": "傲映(APlay)",
       "icon": "assets/icons/aplay.png",
-      "entry": "aplay.html?v=20260729-mobile-1",
+      "entry": "aplay.html?v=20261007-source-proxy-3",
       "install": {
         "defaultState": "installed",
         "source": "preinstalled",
@@ -364,7 +364,22 @@
         "singleton": true,
         "width": "1020px",
         "height": "725px"
-      }
+      },
+      "fileHandlers": [
+        {
+          "action": "open",
+          "adapter": "cloud-media",
+          "extensions": [
+            ".mp3", ".wav", ".ogg", ".oga", ".m4a", ".aac", ".flac", ".opus",
+            ".mp4", ".webm", ".mov", ".m4v", ".ogv", ".mkv"
+          ],
+          "mimeTypes": [
+            "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/aac", "audio/flac", "audio/opus",
+            "video/mp4", "video/webm", "video/quicktime", "video/ogg", "video/x-matroska"
+          ],
+          "priority": 100
+        }
+      ]
     },
     {
       "id": "com.aryansoft.webwindows.dreama",
@@ -556,6 +571,37 @@
           "priority": 100
         }
       ]
+    },
+    {
+      "id": "com.aryansoft.webwindows.exodus",
+      "legacyIds": ["exodus"],
+      "type": "application",
+      "name": "出埃及记",
+      "description": "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。",
+      "category": "games",
+      "dataManagement": {"adapter": "exodus-local-v1", "scope": "browser"},
+      "version": "0.1.0",
+      "icon": "apps/exodus/icon.svg",
+      "entry": "apps/exodus/index.html?v=0.1.0",
+      "install": {
+        "defaultState": "available",
+        "source": "repository",
+        "uninstallable": true
+      },
+      "placement": {
+        "desktop": true,
+        "startMenu": true,
+        "startMenuGroup": "user",
+        "startMenuOrder": 90,
+        "allFunctions": true,
+        "taskbar": false
+      },
+      "window": {
+        "mode": "iframe",
+        "singleton": true,
+        "width": "1180px",
+        "height": "740px"
+      }
     },
     {
       "id": "webwindows.system.file-preview",

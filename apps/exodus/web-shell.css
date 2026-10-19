@@ -1,0 +1,15 @@
+:root{color-scheme:dark;font-family:system-ui,"Microsoft YaHei",sans-serif;background:#0b1019;color:#f5e7c0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+button{font:inherit;cursor:pointer;border:1px solid #b5944c;border-radius:7px;background:#192b40;color:#f5df9c;padding:9px 18px}
+button:hover{background:#29425d}button:focus-visible{outline:3px solid #e7bd57;outline-offset:3px}button:disabled{cursor:wait;opacity:.65}
+[hidden]{display:none!important}#game-area{position:relative;width:100%;height:100%;overflow:hidden;background:#080c13}
+#canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+#start-screen{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#07111ee8,#07111e78),url(cover.png) center/cover}
+.intro{width:min(650px,92%);padding:24px 28px;border-radius:14px;background:#0b1523da;border:1px solid #a78749;box-shadow:0 16px 70px #0007}
+.eyebrow{font-size:12px;letter-spacing:.28em;color:#c6a767}h1{margin:8px 0 16px;font-size:clamp(30px,5vw,54px);letter-spacing:.12em}.intro p{line-height:1.7}
+#start-button{font-size:20px;padding:12px 34px;margin:8px 0}#status{font-size:14px;min-height:24px;color:#e6d6af}#progress{display:block;width:100%;accent-color:#cda957}
+.keys,.storage-note{font-size:13px;color:#b9c4d3}.storage-note{opacity:.8}
+#toolbar{position:absolute;right:10px;top:10px;z-index:3;height:36px;padding:4px 8px;display:flex;align-items:center;justify-content:space-between;border:1px solid #364357;border-radius:7px;background:#111c2ae8;gap:8px}
+#toolbar small{font-size:11px;color:#9eacbf;margin-left:8px}#toolbar button{font-size:12px;padding:5px 12px;margin-left:8px}
+#help{position:absolute;z-index:3;right:10px;top:54px;max-width:min(620px,calc(100% - 20px));padding:12px 20px;border:1px solid #a78749;border-radius:8px;background:#111e31f5;box-shadow:0 8px 30px #0008;font-size:14px;line-height:1.8}
+@media(max-height:540px){.intro{padding:12px 24px}.intro p{margin:6px 0}h1{font-size:28px;margin:4px 0}.eyebrow{display:none}#start-button{padding:8px 26px}}

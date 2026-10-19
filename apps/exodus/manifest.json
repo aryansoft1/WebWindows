@@ -1,0 +1,15 @@
+{
+  "id": "com.aryansoft.webwindows.exodus",
+  "legacyIds": ["exodus"],
+  "type": "application",
+  "name": "出埃及记",
+  "description": "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。",
+  "category": "games",
+  "dataManagement": {"adapter": "exodus-local-v1", "scope": "browser"},
+  "version": "0.1.0",
+  "icon": "icon.svg",
+  "entry": "index.html",
+  "install": {"defaultState": "available", "source": "repository", "uninstallable": true},
+  "placement": {"desktop": true, "startMenu": true, "startMenuGroup": "user", "startMenuOrder": 90, "allFunctions": true, "taskbar": false},
+  "window": {"mode": "iframe", "singleton": true, "width": "1180px", "height": "740px"}
+}

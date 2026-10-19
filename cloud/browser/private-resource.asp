@@ -9,7 +9,7 @@ Response.AddHeader "X-WebWindows-Private-Resource-Version", "2026.08.10.4"
 Const MAX_PRIVATE_FILE_BYTES = 15728640
 Const MAX_CHUNK_BYTES = 131072
 
-Dim userId, usernameFolder, normalizedUsername, operation
+Dim userId, usernameFolder, normalizedUsername, operation, privateWriteLockPath
 Dim webWindowsUserId, webWindowsUsername, webWindowsCookieUsername
 webWindowsUserId = Trim(CStr(Session("webwindows_user_id")))
 webWindowsUsername = Trim(CStr(Session("webwindows_username")))
@@ -60,6 +60,8 @@ End If
 Select Case operation
   Case "content"
     SendContent False
+  Case "revision"
+    SendRevision
   Case "editor-data"
     SendContent True
   Case "create-folder"
@@ -158,6 +160,73 @@ Function PhysicalPath(ByVal relativePath)
   End If
 End Function
 
+Function PrivateFileRevision(ByVal targetPath)
+  Dim fso, file, modifiedAt, milliseconds
+  Set fso = Server.CreateObject("Scripting.FileSystemObject")
+  If targetPath = "" Or Not fso.FileExists(targetPath) Then
+    Set fso = Nothing
+    PrivateFileRevision = ""
+    Exit Function
+  End If
+  Set file = fso.GetFile(targetPath)
+  modifiedAt = file.DateLastModified
+  milliseconds = Int((CDbl(modifiedAt) - Fix(CDbl(modifiedAt))) * 86400000 + 0.5)
+  PrivateFileRevision = "W/""" & CStr(file.Size) & "-" & CStr(Year(modifiedAt)) & _
+    Right("0" & CStr(Month(modifiedAt)), 2) & Right("0" & CStr(Day(modifiedAt)), 2) & _
+    Right("0" & CStr(Hour(modifiedAt)), 2) & Right("0" & CStr(Minute(modifiedAt)), 2) & _
+    Right("0" & CStr(Second(modifiedAt)), 2) & Right("00" & CStr(milliseconds), 3) & """"
+  Set file = Nothing
+  Set fso = Nothing
+End Function
+
+Function AcquirePrivateWriteLock(ByVal uploadId)
+  Dim fso, lockFile, attempt, lockAge
+  AcquirePrivateWriteLock = False
+  privateWriteLockPath = ""
+  EnsurePrivateRoot
+  Set fso = Server.CreateObject("Scripting.FileSystemObject")
+  privateWriteLockPath = PrivateRoot() & "\_system\write.lock"
+  For attempt = 1 To 2
+    Set lockFile = Nothing
+    Err.Clear
+    On Error Resume Next
+    Set lockFile = fso.CreateTextFile(privateWriteLockPath, False, False)
+    If Err.Number = 0 Then
+      lockFile.WriteLine CStr(uploadId)
+      lockFile.Close
+      If Err.Number = 0 Then
+        AcquirePrivateWriteLock = True
+        On Error GoTo 0
+        Set lockFile = Nothing
+        Exit For
+      End If
+      Err.Clear
+      If fso.FileExists(privateWriteLockPath) Then fso.DeleteFile privateWriteLockPath, True
+    Else
+      Err.Clear
+      If fso.FileExists(privateWriteLockPath) Then
+        lockAge = DateDiff("s", fso.GetFile(privateWriteLockPath).DateLastModified, Now())
+        If lockAge > 1800 Then fso.DeleteFile privateWriteLockPath, True
+      End If
+    End If
+    On Error GoTo 0
+    Set lockFile = Nothing
+  Next
+  Set fso = Nothing
+  If Not AcquirePrivateWriteLock Then privateWriteLockPath = ""
+End Function
+
+Sub ReleasePrivateWriteLock()
+  Dim fso
+  If privateWriteLockPath = "" Then Exit Sub
+  On Error Resume Next
+  Set fso = Server.CreateObject("Scripting.FileSystemObject")
+  If fso.FileExists(privateWriteLockPath) Then fso.DeleteFile privateWriteLockPath, True
+  Set fso = Nothing
+  privateWriteLockPath = ""
+  On Error GoTo 0
+End Sub
+
 Function EditorPath(ByVal relativePath, ByVal editorType)
   If LCase(Trim(CStr(editorType))) = "write-editor" Then
     EditorPath = PhysicalPath(relativePath) & ".write.json"
@@ -182,6 +251,24 @@ Function AllowedCloudFile(ByVal fileName)
   AllowedCloudFile = (InStr(1, ",xlsx,xls,csv,docx,doc,pptx,ppt,pdf,png,jpg,jpeg,gif,webp,json,md,txt,zip,mp3,wav,ogg,oga,m4a,aac,flac,opus,mp4,webm,mov,m4v,ogv,mkv,", _
     "," & extension & ",", vbTextCompare) > 0)
 End Function
+
+Sub SendRevision()
+  Dim relativePath, targetPath, fso, revision
+  If Not TryPrivatePath(Request.QueryString("path"), relativePath) Or relativePath = "" Then
+    JsonError "400 Bad Request", "INVALID_PATH", "私人文件位置无效"
+  End If
+  targetPath = PhysicalPath(relativePath)
+  Set fso = Server.CreateObject("Scripting.FileSystemObject")
+  If targetPath = "" Or Not fso.FileExists(targetPath) Then
+    Set fso = Nothing
+    JsonError "404 Not Found", "NOT_FOUND", "私人文件不存在"
+  End If
+  Set fso = Nothing
+  revision = PrivateFileRevision(targetPath)
+  Response.AddHeader "ETag", revision
+  Response.AddHeader "Cache-Control", "private, no-store"
+  JsonOk """revision"":""" & Json(revision) & """"
+End Sub
 
 Sub SendContent(ByVal editorData)
   Dim relativePath, targetPath, fso, fileName, extension, contentType, stream, editorType
@@ -270,6 +357,7 @@ Sub SendContent(ByVal editorData)
   Response.AddHeader "Cache-Control", "private, no-store"
   Response.AddHeader "X-Content-Type-Options", "nosniff"
   If Not editorData Then
+    Response.AddHeader "ETag", PrivateFileRevision(targetPath)
     Response.AddHeader "Content-Disposition", "inline; filename*=UTF-8''" & Replace(Server.URLEncode(fileName), "+", "%20")
   End If
   Response.BinaryWrite stream.Read
@@ -369,7 +457,7 @@ Sub DeletePrivateFolder()
 End Sub
 
 Sub BeginUpload()
-  Dim mode, relativePath, parentPath, fileName, targetPath, fso, uploadId, tempPath, editorType, sourceExtension
+  Dim mode, relativePath, parentPath, fileName, targetPath, fso, uploadId, tempPath, editorType, sourceExtension, expectedRevision
   mode = LCase(Trim(CStr(Request.Form("mode"))))
   If mode = "editor" Then
     If Not TryPrivatePath(Request.Form("path"), relativePath) Or relativePath = "" Then
@@ -424,12 +512,25 @@ Sub BeginUpload()
 
   EnsurePrivateRoot
   Randomize
+  expectedRevision = Trim(CStr(Request.Form("expectedRevision")))
+  If Len(expectedRevision) > 160 Or (expectedRevision <> "" And mode <> "save-as") Then
+    JsonError "400 Bad Request", "INVALID_REVISION", "文件修订标记无效"
+  End If
+  If expectedRevision <> "" Then
+    Set fso = Server.CreateObject("Scripting.FileSystemObject")
+    If Not fso.FileExists(targetPath) Or PrivateFileRevision(targetPath) <> expectedRevision Then
+      Set fso = Nothing
+      JsonError "409 Conflict", "REVISION_CONFLICT", "文件自打开后已更改，请另存为"
+    End If
+    Set fso = Nothing
+  End If
   uploadId = CStr(userId) & "-" & Replace(CStr(Timer), ".", "") & "-" & CStr(Int(Rnd() * 1000000))
   tempPath = PrivateRoot() & "\_system\uploads\" & uploadId & ".tmp"
   Session("private_upload_target_" & uploadId) = targetPath
   Session("private_upload_temp_" & uploadId) = tempPath
   Session("private_upload_mode_" & uploadId) = mode
   Session("private_upload_overwrite_" & uploadId) = (Trim(CStr(Request.Form("overwrite"))) = "1")
+  Session("private_upload_expected_revision_" & uploadId) = expectedRevision
   Session("private_upload_size_" & uploadId) = 0
   JsonOk """uploadId"":""" & Json(uploadId) & """,""path"":""" & Json(relativePath) & """"
 End Sub
@@ -470,7 +571,7 @@ Sub AppendChunk()
 End Sub
 
 Sub CommitUpload()
-  Dim uploadId, targetPath, tempPath, mode, fso, backupPath
+  Dim uploadId, targetPath, tempPath, mode, fso, backupPath, expectedRevision, currentRevision, committedRevision
   Dim quotaKnown, quotaLookupOk, legacyDefault, quotaMB, currentBytes, projectedBytes, statsOk
   uploadId = Trim(CStr(Request.QueryString("id")))
   targetPath = CStr(Session("private_upload_target_" & uploadId))
@@ -483,6 +584,25 @@ Sub CommitUpload()
   If Not fso.FileExists(tempPath) Then
     Set fso = Nothing
     JsonError "409 Conflict", "UPLOAD_EMPTY", "没有可保存的上传内容"
+  End If
+  If Not AcquirePrivateWriteLock(uploadId) Then
+    Set fso = Nothing
+    CancelUploadById uploadId
+    JsonError "409 Conflict", "WRITE_IN_PROGRESS", "当前账户正在保存其他文件，请稍后重试"
+  End If
+  expectedRevision = CStr(Session("private_upload_expected_revision_" & uploadId))
+  If expectedRevision <> "" Then
+    If Not fso.FileExists(targetPath) Then
+      Set fso = Nothing
+      CancelUploadById uploadId
+      JsonError "409 Conflict", "REVISION_CONFLICT", "文件自打开后已更改，请另存为"
+    End If
+    currentRevision = PrivateFileRevision(targetPath)
+    If currentRevision <> expectedRevision Then
+      Set fso = Nothing
+      CancelUploadById uploadId
+      JsonError "409 Conflict", "REVISION_CONFLICT", "文件自打开后已更改，请另存为"
+    End If
   End If
   If mode = "save-as" And fso.FileExists(targetPath) And _
      Not CBool(Session("private_upload_overwrite_" & uploadId)) Then
@@ -519,8 +639,9 @@ Sub CommitUpload()
   End If
   fso.MoveFile tempPath, targetPath
   Set fso = Nothing
+  committedRevision = PrivateFileRevision(targetPath)
   ClearUpload uploadId
-  JsonOk """saved"":true"
+  JsonOk """saved"":true,""revision"":""" & Json(committedRevision) & """"
 End Sub
 
 Function CurrentUserQuotaMB(ByRef quotaKnown, ByRef legacyDefault, ByRef lookupSucceeded)
@@ -622,6 +743,7 @@ Sub ClearUpload(ByVal uploadId)
   Session.Contents.Remove "private_upload_temp_" & uploadId
   Session.Contents.Remove "private_upload_mode_" & uploadId
   Session.Contents.Remove "private_upload_overwrite_" & uploadId
+  Session.Contents.Remove "private_upload_expected_revision_" & uploadId
   Session.Contents.Remove "private_upload_size_" & uploadId
 End Sub
 
@@ -637,12 +759,14 @@ Function Json(ByVal value)
 End Function
 
 Sub JsonOk(ByVal fields)
+  ReleasePrivateWriteLock
   Response.ContentType = "application/json"
   Response.Write "{""ok"":true," & fields & "}"
   Response.End
 End Sub
 
 Sub JsonError(ByVal statusText, ByVal code, ByVal message)
+  ReleasePrivateWriteLock
   Response.Status = statusText
   Response.ContentType = "application/json"
   Response.Write "{""ok"":false,""error"":{""code"":""" & Json(code) & _

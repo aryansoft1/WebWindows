@@ -657,6 +657,52 @@
           "priority": 10
         }
       ]
+    },
+    {
+      "id": "com.aryansoft.webwindows.graphics",
+      "type": "application",
+      "name": "WebWindows Graphics／图形设计",
+      "description": "离线绘图、图层、文字与常见图像导出。",
+      "category": "office",
+      "version": "2.0.0",
+      "icon": "apps/graphics/icon.svg",
+      "entry": "apps/graphics/dist/index.html?v=2.0.0",
+      "install": {
+        "defaultState": "available",
+        "source": "repository",
+        "uninstallable": true
+      },
+      "placement": {
+        "desktop": false,
+        "startMenu": true,
+        "startMenuGroup": "user",
+        "startMenuOrder": 80,
+        "allFunctions": true,
+        "taskbar": false
+      },
+      "window": {
+        "mode": "iframe",
+        "singleton": true,
+        "width": "1280px",
+        "height": "820px"
+      },
+      "fileAssociations": [
+        {
+          "type": "com.aryansoft.webwindows.graphics.project",
+          "extensions": [".wwgfx"],
+          "mimeTypes": ["application/vnd.webwindows.graphics"],
+          "actions": ["open"]
+        }
+      ],
+      "fileHandlers": [
+        {
+          "action": "open",
+          "adapter": "cloud-graphics",
+          "extensions": [".wwgfx"],
+          "mimeTypes": ["application/vnd.webwindows.graphics"],
+          "priority": 100
+        }
+      ]
     }
   ]
 }

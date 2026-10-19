@@ -1,0 +1,15 @@
+{
+  "name": "webwindows-graphics",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --config vite.config.js"
+  },
+  "dependencies": {
+    "konva": "10.9.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.6"
+  }
+}

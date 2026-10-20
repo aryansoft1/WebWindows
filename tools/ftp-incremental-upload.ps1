@@ -16,11 +16,12 @@ New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
 $curl = @("--silent","--show-error","--fail","--noproxy","*","--retry","5","--retry-all-errors","--retry-delay","1")
 $results = New-Object System.Collections.Generic.List[string]
 
-# curl reports "no such remote file" as exit 78. That is an expected answer to
-# the "does this already exist?" probe, not a failure, so the native stderr must
-# not be allowed to terminate the run under ErrorActionPreference = Stop. Keep
-# stderr separate: PowerShell 7.6 can fail its native process setup after a
-# connection reset when stderr is merged into captured stdout with 2>&1.
+# curl reports a missing file as exit 78 and a missing parent directory as exit
+# 9. Those are expected answers to the "does this already exist?" probe, not
+# failures, so the native stderr must not be allowed to terminate the run under
+# ErrorActionPreference = Stop. Keep stderr separate: PowerShell 7.6 can fail its
+# native process setup after a connection reset when stderr is merged into
+# captured stdout with 2>&1.
 function Invoke-Curl {
   param([string[]]$CurlArgs, [switch]$AllowMissing)
   $previous = $ErrorActionPreference
@@ -28,7 +29,7 @@ function Invoke-Curl {
   try {
     & curl.exe @CurlArgs
     $code = $LASTEXITCODE
-    if ($code -ne 0 -and -not ($AllowMissing -and $code -eq 78)) {
+    if ($code -ne 0 -and -not ($AllowMissing -and $code -in @(9, 78))) {
       throw "curl failed with exit $code"
     }
     return $code
@@ -60,7 +61,7 @@ foreach ($relative in $Files) {
     if ($LASTEXITCODE -ne 0) { throw "Backup download failed for $relative" }
   }
 
-  Invoke-Curl -CurlArgs ($curl + @("--upload-file", $local, "--user", "${ftpUser}:${ftpPassword}", ("ftp://" + $ftpHost + "/wwwroot/" + $relative))) | Out-Null
+  Invoke-Curl -CurlArgs ($curl + @("--ftp-create-dirs", "--upload-file", $local, "--user", "${ftpUser}:${ftpPassword}", ("ftp://" + $ftpHost + "/wwwroot/" + $relative))) | Out-Null
 
   # The STOR return code alone proved insufficient in an earlier incident, so
   # the decision is made on the bytes that actually landed on the server.

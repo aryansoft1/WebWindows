@@ -7,6 +7,7 @@ import {
 } from "./model.js";
 import { loadLastProject, saveProject } from "./storage.js";
 import { GraphicsStage } from "./stage.js";
+import { startApplicationActionsBridge } from "./application-actions.js";
 
 const messages = {
   zh: {
@@ -53,6 +54,7 @@ const stage = new GraphicsStage(stageContainer, {
 
 let language = "zh";
 let documentModel = null;
+let applicationActionsBridge = null;
 let history = null;
 let selectedId = null;
 let selectedLayerId = null;
@@ -157,6 +159,7 @@ function refreshEditor() {
   updateLayerList();
   updateInspector();
   updateHistoryButtons();
+  applicationActionsBridge?.publishState();
 }
 
 function markChanged(next) {
@@ -800,8 +803,20 @@ async function initialize() {
   delete app.dataset.loading;
   if (dirty) scheduleSave();
   stage.resize();
+  applicationActionsBridge = startApplicationActionsBridge({
+    actionRegistry,
+    getDocumentState: () => {
+      const current = currentDocument();
+      return current ? { documentId: current.id, revision: current.revision, selectedObjectId: selectedId || null } : null;
+    }
+  });
 }
 
 initialize().catch(reportError);
-window.addEventListener("pagehide", (event) => { if (!event.persisted) stage.destroy(); });
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) {
+    applicationActionsBridge?.close();
+    stage.destroy();
+  }
+});
 window.addEventListener("pageshow", (event) => { if (event.persisted) stage.resize(); });

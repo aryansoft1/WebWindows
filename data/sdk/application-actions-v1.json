@@ -1,0 +1,51 @@
+{
+  "$id": "https://www.y0.hk/data/sdk/application-actions-v1.json",
+  "schemaVersion": 1,
+  "contract": "webwindows-application-actions-v1",
+  "status": "developer-preview",
+  "permission": "app.actions.invoke",
+  "api": {
+    "global": "WebWindowsApplicationActionsV1",
+    "methods": ["isSupported", "invoke"],
+    "availability": "verified-manifest-v2-sdk-1-with-requested-and-release-approved-permission"
+  },
+  "targetPolicy": {
+    "mode": "explicit-allowlist",
+    "targets": ["com.aryansoft.webwindows.graphics"]
+  },
+  "transport": {
+    "hostConnection": "same-origin-window-message-with-transferred-message-channel",
+    "actionRequests": "message-channel-only",
+    "replayProtection": "per-session-request-id-cache",
+    "ordering": "serialized-per-target-document"
+  },
+  "request": {
+    "requiredFields": ["targetAppId", "actionId", "params"],
+    "unknownFields": "rejected",
+    "documentBinding": ["documentId", "expectedRevision"],
+    "selectionBinding": "selectedObjectId-is-checked-for-selection-dependent-actions",
+    "staleDocument": "reject-and-require-a-new-user-approved-request"
+  },
+  "approval": {
+    "owner": "host",
+    "requiredForEveryCall": true,
+    "beforeTargetMutation": true,
+    "persistentGrant": false,
+    "modelMayExecuteWithoutUserApproval": false
+  },
+  "privacy": {
+    "targetDocumentContentReturned": false,
+    "targetDocumentContentSentToCaller": false,
+    "resultFields": ["applied", "documentId", "revision"]
+  },
+  "limits": {
+    "targetAppCount": 1,
+    "batchRequests": false,
+    "actionsPerMinutePerSession": 30,
+    "requestTimeoutMs": 12000
+  },
+  "relatedContracts": [
+    "webwindows-function-permissions-v1",
+    "webwindows-graphics-actions-v1"
+  ]
+}

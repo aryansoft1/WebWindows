@@ -31,13 +31,14 @@ export function validateActionRequest(request) {
   }
   if (request.actionId === "graphics.layer.addText") {
     if (typeof params.text !== "string" || !params.text.trim() || params.text.length > 10000 ||
-        !Number.isFinite(params.x) || !Number.isFinite(params.y) || !Number.isFinite(params.fontSize) ||
+      !Number.isFinite(params.x) || Math.abs(params.x) > 24000 || !Number.isFinite(params.y) || Math.abs(params.y) > 24000 || !Number.isFinite(params.fontSize) ||
         params.fontSize < 6 || params.fontSize > 400 || !COLOR.test(params.fill)) {
       throw new TypeError("The text action parameters are invalid.");
     }
   }
   if (request.actionId === "graphics.selection.setProperties" &&
-      Object.values(params).some((value) => !Number.isFinite(value) || Math.abs(value) > 24000)) {
+      Object.entries(params).some(([key, value]) => !Number.isFinite(value) ||
+        (key === "width" || key === "height" ? value < 1 || value > 24000 : Math.abs(value) > 24000))) {
     throw new TypeError("The selection properties are invalid.");
   }
   return { actionId: request.actionId, params: { ...params } };
@@ -62,5 +63,5 @@ export class LocalActionRegistry {
   }
 }
 
-// This is an editor-internal UI dispatcher. It does not listen for cross-app messages,
-// expose a window API, or authorize DeskTalk/AI calls.
+// This registry validates both local editor operations and the separately authorized
+// MessageChannel bridge. The bridge owns caller identity and user confirmation.

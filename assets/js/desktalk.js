@@ -801,7 +801,7 @@ async function chooseAndSendCloudFile(){
   }catch(error){showChatFileNotice(error.message||'文件发送失败','warn',10000);}
 }
 async function sendCustomCloudEmoji(){
-  try{if(!currentPeer||!currentPeer.id)throw new Error('请先打开好友会话');if(!confirm('请确认你拥有该图片的使用权，且内容合法、适宜公开分享。'))return;
+  try{if(!currentPeer||!currentPeer.id)throw new Error('请先打开好友会话');if(!await window.WebWindows.dialog.confirm('请确认你拥有该图片的使用权，且内容合法、适宜公开分享。'))return;
     var dialog=cloudDialog();if(!dialog)throw new Error('云资料选择器尚未加载');var source=await dialog.open({purpose:'desktalk-emoji-source',location:'private',fileTypes:[{name:'PNG 表情',extensions:['png']}]});if(!source)return;
     var blob=await dialog.read(source);if(blob.type&&blob.type!=='image/png')throw new Error('表情必须是 PNG 图片');if(!blob.size||blob.size>512*1024)throw new Error('PNG 表情最大 512 KB');
     var bitmap=await createImageBitmap(blob);if(bitmap.width>512||bitmap.height>512||bitmap.width*bitmap.height>262144){bitmap.close();throw new Error('图片尺寸不能超过 512×512');}
@@ -854,7 +854,7 @@ async function handleCallSignal(message,from){
   if(data.kind==='hangup'){endCall(false);return true;}
   if(data.kind==='offer'){
     if(activeCall){return true;}
-    if(!confirm((data.callKind==='video'?'视频':'语音')+'通话邀请来自 '+(currentPeer&&currentPeer.name||from)+'。接听？')){activeCall={id:data.callId,pc:null};callSignal('hangup').catch(function(){});activeCall=null;return true;}
+    if(!await window.WebWindows.dialog.confirm((data.callKind==='video'?'视频':'语音')+'通话邀请来自 '+(currentPeer&&currentPeer.name||from)+'。接听？')){activeCall={id:data.callId,pc:null};callSignal('hangup').catch(function(){});activeCall=null;return true;}
     try{
       activeCall={id:data.callId,kind:data.callKind||'audio',initiator:false,queue:[]};activeCall.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:activeCall.kind==='video'});
       var media=document.createElement(activeCall.kind==='video'?'video':'audio');media.id='dt-call-media';media.autoplay=true;media.playsInline=true;media.muted=true;media.srcObject=activeCall.stream;media.style.cssText='position:fixed;right:24px;bottom:24px;width:'+(activeCall.kind==='video'?'280px':'1px')+';height:'+(activeCall.kind==='video'?'180px':'1px')+';z-index:2147483647;background:#111;border-radius:12px;';document.body.appendChild(media);
@@ -1472,6 +1472,7 @@ var aiBody=$('#ai-body'), aiInput=$('#ai-input'), aiSend=$('#ai-send');
       if(Array.isArray(data)) return data.map(extractAIText).join('\n');
       if(data.choices && data.choices.length){
         var c=data.choices[0];
+        if(c.message && Array.isArray(c.message.tool_calls) && c.message.tool_calls.length) return c.message.content || '';
         if(c.message && typeof c.message.content==='string') return c.message.content || '(空响应)';
         if(typeof c.text==='string') return c.text;
         if(c.delta && c.delta.content) return c.delta.content;
@@ -1482,6 +1483,38 @@ var aiBody=$('#ai-body'), aiInput=$('#ai-input'), aiSend=$('#ai-send');
       if(data.data && typeof data.data.text==='string') return data.data.text;
       return JSON.stringify(data);
     }catch(e){ return '解析失败：'+e.message; }
+  }
+  function graphicsToolDefinitions(){
+    return [
+      {type:'function',function:{name:'graphics_add_shape',description:'Propose one rectangle, ellipse, or line in the currently open WebWindows Graphics document. The user must approve it before execution.',parameters:{type:'object',properties:{kind:{type:'string',enum:['rect','ellipse','line']},x:{type:'number'},y:{type:'number'},width:{type:'number',exclusiveMinimum:0,maximum:24000},height:{type:'number',exclusiveMinimum:0,maximum:24000},fill:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},stroke:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},strokeWidth:{type:'number',minimum:0,maximum:128}},required:['kind','x','y','width','height','fill','stroke','strokeWidth'],additionalProperties:false}}},
+      {type:'function',function:{name:'graphics_add_text',description:'Propose one text object in the currently open WebWindows Graphics document. The user must approve it before execution.',parameters:{type:'object',properties:{text:{type:'string',minLength:1,maxLength:10000},x:{type:'number',minimum:-24000,maximum:24000},y:{type:'number',minimum:-24000,maximum:24000},fontSize:{type:'number',minimum:6,maximum:400},fill:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'}},required:['text','x','y','fontSize','fill'],additionalProperties:false}}}
+    ];
+  }
+  function graphicsIntent(text){
+    return /画图|绘制|画一个|添加图形|添加文字|创建图形|在\s*Graphics|graphics|draw\s+(?:a|an|the)?\s*(?:shape|rectangle|ellipse|circle|line|text)|add\s+(?:a|an)?\s*(?:shape|rectangle|ellipse|circle|line|text)/i.test(String(text||''));
+  }
+  function parseGraphicsToolProposal(data){
+    var message=data && data.choices && data.choices[0] && data.choices[0].message;
+    var calls=message && message.tool_calls;
+    if(!Array.isArray(calls)||!calls.length) return null;
+    if(calls.length!==1) throw new Error('一次只允许提交一个 Graphics 动作。');
+    var call=calls[0]||{};
+    var name=call.function && call.function.name;
+    var args=call.function && call.function.arguments;
+    if(typeof args==='string'){
+      try{ args=JSON.parse(args) }catch(_){ throw new Error('桌讯返回的 Graphics 参数不是有效 JSON。'); }
+    }
+    if(!args||typeof args!=='object'||Array.isArray(args)) throw new Error('桌讯没有返回有效的 Graphics 动作参数。');
+    var actionId=name==='graphics_add_shape'?'graphics.layer.addShape':name==='graphics_add_text'?'graphics.layer.addText':'';
+    if(!actionId) throw new Error('桌讯返回了未支持的 Graphics 动作。');
+    var fields=actionId==='graphics.layer.addShape'?['kind','x','y','width','height','fill','stroke','strokeWidth']:['text','x','y','fontSize','fill'];
+    var keys=Object.keys(args);
+    if(keys.some(function(key){return fields.indexOf(key)<0})||fields.some(function(key){return !Object.prototype.hasOwnProperty.call(args,key)})) throw new Error('桌讯返回的 Graphics 参数字段不完整。');
+    if(actionId==='graphics.layer.addShape'){
+      if(['rect','ellipse','line'].indexOf(args.kind)<0||![args.x,args.y,args.width,args.height,args.strokeWidth].every(Number.isFinite)||Math.abs(args.x)>24000||Math.abs(args.y)>24000||args.width<=0||args.width>24000||args.height<=0||args.height>24000||args.strokeWidth<0||args.strokeWidth>128||!/^#[0-9a-f]{6}$/i.test(args.fill)||!/^#[0-9a-f]{6}$/i.test(args.stroke)) throw new Error('桌讯返回的 Graphics 图形参数无效。');
+    }else if(typeof args.text!=='string'||!args.text.trim()||args.text.length>10000||!Number.isFinite(args.x)||Math.abs(args.x)>24000||!Number.isFinite(args.y)||Math.abs(args.y)>24000||!Number.isFinite(args.fontSize)||args.fontSize<6||args.fontSize>400||!/^#[0-9a-f]{6}$/i.test(args.fill)) throw new Error('桌讯返回的 Graphics 文字参数无效。');
+    var clean={actionId:actionId,params:Object.assign({},args)};
+    return clean;
   }
 function aiAppend(role, text){
   if(!aiBody) return;
@@ -1520,7 +1553,39 @@ function aiAppend(role, text){
 
   row.appendChild(tag); row.appendChild(bubble);
   aiBody.appendChild(row); aiBody.scrollTop=aiBody.scrollHeight;
-}if(aiSend) aiSend.onclick=sendAI;
+}
+function aiAppendGraphicsProposal(action){
+  if(!aiBody) return;
+  var row=document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='flex-start';
+  var tag=document.createElement('div'); tag.textContent='小讯'; tag.style.fontWeight='700'; tag.style.minWidth='4ch';
+  var bubble=document.createElement('div'); bubble.className='bubble'; bubble.style.padding='10px'; bubble.style.border='1px solid var(--border)'; bubble.style.borderRadius='10px';
+  var title=document.createElement('strong'); title.textContent='Graphics 操作建议';
+  var summary=document.createElement('p'); summary.style.whiteSpace='pre-wrap'; summary.style.margin='8px 0';
+  if(action.actionId==='graphics.layer.addShape') summary.textContent='添加'+({rect:'矩形',ellipse:'椭圆',line:'直线'}[action.params.kind]||'图形')+'，位置（'+action.params.x+', '+action.params.y+'），大小 '+action.params.width+' × '+action.params.height+'。';
+  else summary.textContent='添加文字“'+action.params.text.slice(0,100)+'”，位置（'+action.params.x+', '+action.params.y+'）。';
+  var actions=document.createElement('div'); actions.style.display='flex'; actions.style.gap='8px';
+  var apply=document.createElement('button'); apply.type='button'; apply.textContent='确认并应用';
+  var cancel=document.createElement('button'); cancel.type='button'; cancel.textContent='取消';
+  var status=document.createElement('span'); status.setAttribute('role','status'); status.style.marginLeft='8px';
+  apply.addEventListener('click',function(event){
+    if(!event.isTrusted||apply.disabled) return;
+    apply.disabled=true; cancel.disabled=true; status.textContent='正在请求确认…';
+    var api=window.WebWindows && window.WebWindows.applicationActions;
+    if(!api||typeof api.invoke!=='function'){
+      status.textContent='Graphics 动作连接尚未就绪。'; apply.disabled=false; cancel.disabled=false; return;
+    }
+    api.invoke({targetAppId:'com.aryansoft.webwindows.graphics',actionId:action.actionId,params:action.params},{caller:{kind:'first-party'}}).then(function(result){
+      status.textContent='已应用到 Graphics（文档版本 '+result.revision+'）。';
+      var historyText='已在 Graphics 执行动作，文档版本 '+result.revision+'。'; aiHistory.push({role:'assistant',content:historyText}); trimAIHistory();
+    }).catch(function(error){
+      status.textContent=error && error.code==='cancelled'?'已取消。':'未执行：'+(error && error.message || '操作失败。');
+      apply.disabled=false; cancel.disabled=false;
+    });
+  });
+  cancel.addEventListener('click',function(event){ if(!event.isTrusted) return; apply.disabled=true; cancel.disabled=true; status.textContent='已取消。'; });
+  actions.append(apply,cancel,status); bubble.append(title,summary,actions); row.append(tag,bubble); aiBody.appendChild(row); aiBody.scrollTop=aiBody.scrollHeight;
+}
+if(aiSend) aiSend.onclick=sendAI;
 if(aiInput) aiInput.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); sendAI() }});
 function sendAI(){
 
@@ -1545,10 +1610,21 @@ function sendAI(){
     reasoning_effort: 'low',
     stream: false
   };
+  var allowGraphicsTools=graphicsIntent(v);
+  if(allowGraphicsTools){ payload.tools=graphicsToolDefinitions(); payload.tool_choice='auto'; }
   requestAI(payload, 0).then(function(data){
     var text = extractAIText(data);
-    aiAppend('ai', text);
-    aiHistory.push({ role:'assistant', content:text });
+    var hasToolCalls=!!(data&&data.choices&&data.choices[0]&&data.choices[0].message&&Array.isArray(data.choices[0].message.tool_calls)&&data.choices[0].message.tool_calls.length);
+    if(hasToolCalls&&!allowGraphicsTools) throw new Error('此请求没有启用 Graphics 动作工具。');
+    var proposal=allowGraphicsTools?parseGraphicsToolProposal(data):null;
+    if(proposal){
+      if(text) aiAppend('ai', text);
+      aiAppendGraphicsProposal(proposal);
+      aiHistory.push({ role:'assistant', content:'已准备一项待用户确认的 Graphics 操作。' });
+    }else{
+      aiAppend('ai', text);
+      aiHistory.push({ role:'assistant', content:text });
+    }
     trimAIHistory();
   }).catch(function(err){
     aiAppend('ai', err && err.isFriendly

@@ -285,14 +285,21 @@ declare global {
       saveEndpoint?: string;
       writeUrl?: string;
       overwrite?: boolean;
+      revision?: string | null;
+    }
+
+    interface CloudFileReadResult {
+      blob: Blob;
+      revision: string | null;
     }
 
     interface CloudFileDialogAPI {
       open(options: CloudFileDialogOptions & { multiple: true }): Promise<CloudResource[] | null>;
       open(options: CloudFileDialogOptions & { multiple?: false }): Promise<CloudResource | null>;
       save(options: CloudFileDialogOptions): Promise<CloudResource | null>;
-      write(resource: CloudResource, content: BlobPart | Blob, options?: { overwrite?: boolean }): Promise<CloudResource>;
+      write(resource: CloudResource, content: BlobPart | Blob, options?: { overwrite?: boolean; expectedRevision?: string }): Promise<CloudResource>;
       read(resource: CloudResource): Promise<Blob>;
+      readWithRevision(resource: CloudResource): Promise<CloudFileReadResult>;
       saveBlob(options: CloudFileDialogOptions, content: BlobPart | Blob): Promise<CloudResource | null>;
     }
 
@@ -305,9 +312,50 @@ declare global {
       cancelLabel?: string;
     }
 
+    interface SystemDialogPromptOptions extends SystemDialogConfirmOptions {
+      defaultValue?: string;
+      placeholder?: string;
+      inputType?: "text" | "password" | "url" | "email" | "number";
+    }
+
     interface SystemDialogAPI {
       alert(message: string, options?: SystemDialogAlertOptions): Promise<void>;
       confirm(message: string, options?: SystemDialogConfirmOptions): Promise<boolean>;
+      prompt(message: string, options?: SystemDialogPromptOptions): Promise<string | null>;
+      close(): void;
+    }
+
+    type GraphicsApplicationActionRequest =
+      | {
+          targetAppId: "com.aryansoft.webwindows.graphics";
+          actionId: "graphics.layer.addShape";
+          params: { kind: "rect" | "ellipse" | "line"; x: number; y: number; width: number; height: number; fill: string; stroke: string; strokeWidth: number };
+        }
+      | {
+          targetAppId: "com.aryansoft.webwindows.graphics";
+          actionId: "graphics.layer.addText";
+          params: { text: string; x: number; y: number; fontSize: number; fill: string };
+        }
+      | {
+          targetAppId: "com.aryansoft.webwindows.graphics";
+          actionId: "graphics.selection.delete";
+          params: Record<string, never>;
+        }
+      | {
+          targetAppId: "com.aryansoft.webwindows.graphics";
+          actionId: "graphics.selection.setProperties";
+          params: { x?: number; y?: number; width?: number; height?: number };
+        };
+
+    interface ApplicationActionResult {
+      applied: true;
+      documentId: string;
+      revision: number;
+    }
+
+    interface ApplicationActionsV1 {
+      isSupported(): boolean;
+      invoke(request: GraphicsApplicationActionRequest): Promise<ApplicationActionResult>;
     }
 
     interface WebWindowsNamespace {
@@ -319,7 +367,9 @@ declare global {
 
   interface Window {
     WebWindows: WebWindowsPublicAPI.WebWindowsNamespace;
+    WebWindowsApplicationActionsV1?: WebWindowsPublicAPI.ApplicationActionsV1;
   }
 
   var WebWindows: WebWindowsPublicAPI.WebWindowsNamespace;
+  var WebWindowsApplicationActionsV1: WebWindowsPublicAPI.ApplicationActionsV1 | undefined;
 }

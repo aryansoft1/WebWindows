@@ -603,6 +603,316 @@
   window.WebWindows = window.WebWindows || {};
   window.WebWindows.apps = api;
 
+  const APPLICATION_ACTIONS_CONTRACT = "webwindows-application-actions-v1";
+  const GRAPHICS_APP_ID = "com.aryansoft.webwindows.graphics";
+  const GRAPHICS_ENTRY_PATH = "/apps/graphics/dist/index.html";
+  const graphicsSessions = new Map();
+  const graphicsWaiters = new Set();
+  let graphicsLaunchPromise = null;
+
+  function actionError(code, message) {
+    const error = new Error(message);
+    error.code = code;
+    return error;
+  }
+
+  function actionOpaqueId(prefix) {
+    if (!window.crypto?.getRandomValues) throw actionError("unavailable", "此环境无法建立安全的应用动作通道。");
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return `${prefix}_${Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  function validateGraphicsActionRequest(request) {
+    if (!request || typeof request !== "object" || Array.isArray(request) ||
+        Object.keys(request).some((key) => !["targetAppId", "actionId", "params"].includes(key)) ||
+        request.targetAppId !== GRAPHICS_APP_ID || typeof request.actionId !== "string" ||
+        !request.params || typeof request.params !== "object" || Array.isArray(request.params)) {
+      throw actionError("invalid-action", "Graphics 动作请求无效。");
+    }
+    const params = request.params;
+    const fields = {
+      "graphics.layer.addShape": ["kind", "x", "y", "width", "height", "fill", "stroke", "strokeWidth"],
+      "graphics.layer.addText": ["text", "x", "y", "fontSize", "fill"],
+      "graphics.selection.delete": [],
+      "graphics.selection.setProperties": ["x", "y", "width", "height"]
+    }[request.actionId];
+    if (!fields || Object.keys(params).some((key) => !fields.includes(key)) ||
+        (request.actionId === "graphics.selection.setProperties" && Object.keys(params).length === 0)) {
+      throw actionError("invalid-action", "Graphics 动作包含未支持的字段。");
+    }
+    const color = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+    const geometry = () => [params.x, params.y, params.width, params.height, params.strokeWidth].every(Number.isFinite) &&
+      Math.abs(params.x) <= 24000 && Math.abs(params.y) <= 24000 &&
+      params.width > 0 && params.width <= 24000 && params.height > 0 && params.height <= 24000 &&
+      params.strokeWidth >= 0 && params.strokeWidth <= 128;
+    if (request.actionId === "graphics.layer.addShape" &&
+        !["rect", "ellipse", "line"].includes(params.kind) ||
+        request.actionId === "graphics.layer.addShape" && (!geometry() || !color(params.fill) || !color(params.stroke))) {
+      throw actionError("invalid-action", "Graphics 图形参数无效。");
+    }
+    if (request.actionId === "graphics.layer.addText" &&
+        (typeof params.text !== "string" || !params.text.trim() || params.text.length > 10000 ||
+         !Number.isFinite(params.x) || Math.abs(params.x) > 24000 || !Number.isFinite(params.y) || Math.abs(params.y) > 24000 || !Number.isFinite(params.fontSize) ||
+         params.fontSize < 6 || params.fontSize > 400 || !color(params.fill))) {
+      throw actionError("invalid-action", "Graphics 文字参数无效。");
+    }
+    if (request.actionId === "graphics.selection.setProperties" &&
+        Object.entries(params).some(([key, value]) => !Number.isFinite(value) ||
+          (key === "width" || key === "height" ? value < 1 || value > 24000 : Math.abs(value) > 24000))) {
+      throw actionError("invalid-action", "Graphics 选中对象参数无效。");
+    }
+    return { targetAppId: GRAPHICS_APP_ID, actionId: request.actionId, params: { ...params } };
+  }
+
+  function isTrustedGraphicsFrame(source) {
+    if (typeof document.querySelectorAll !== "function") return false;
+    return Array.from(document.querySelectorAll("iframe")).some((frame) => {
+      if (frame.contentWindow !== source) return false;
+      try {
+        const url = new URL(frame.getAttribute("src") || frame.src, window.location.href);
+        return url.origin === window.location.origin && url.pathname.replace(/\/$/, "") === GRAPHICS_ENTRY_PATH;
+      } catch { return false; }
+    });
+  }
+
+  function findReadyGraphicsSession() {
+    for (const session of graphicsSessions.values()) {
+      if (!session.closed && session.ready && session.state) return session;
+    }
+    return null;
+  }
+
+  function settleGraphicsWaiters(session, error = null) {
+    for (const waiter of [...graphicsWaiters]) {
+      if (error) waiter.reject(error);
+      else if (!session || (session.ready && session.state)) waiter.resolve(session);
+      if (error || !session || (session.ready && session.state)) {
+        clearTimeout(waiter.timer);
+        graphicsWaiters.delete(waiter);
+      }
+    }
+  }
+
+  function waitForGraphicsSession(timeoutMs = 15000) {
+    const ready = findReadyGraphicsSession();
+    if (ready) return { promise: Promise.resolve(ready), cancel() {} };
+    let waiter;
+    const promise = new Promise((resolve, reject) => {
+      waiter = { resolve, reject, timer: null };
+      waiter.timer = setTimeout(() => {
+        graphicsWaiters.delete(waiter);
+        reject(actionError("target-unavailable", "Graphics 未能在规定时间内就绪。"));
+      }, timeoutMs);
+      graphicsWaiters.add(waiter);
+    });
+    return {
+      promise,
+      cancel(error) {
+        if (!graphicsWaiters.delete(waiter)) return;
+        clearTimeout(waiter.timer);
+        waiter.reject(error);
+      }
+    };
+  }
+
+  function closeGraphicsSession(session, reason, failWaiters = true) {
+    if (!session || session.closed) return;
+    session.closed = true;
+    for (const pending of session.pending.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(actionError("target-unavailable", reason || "Graphics 连接已关闭。"));
+    }
+    session.pending.clear();
+    try { session.port.close(); } catch {}
+    graphicsSessions.delete(session.source);
+    if (failWaiters) settleGraphicsWaiters(null, actionError("target-unavailable", reason || "Graphics 连接已关闭。"));
+  }
+
+  function updateGraphicsState(session, message) {
+    if (typeof message.documentId !== "string" || !message.documentId || message.documentId.length > 120 ||
+        !Number.isSafeInteger(message.revision) || message.revision < 0 ||
+        !(message.selectedObjectId === null || typeof message.selectedObjectId === "string" && message.selectedObjectId.length <= 120)) return false;
+    session.state = { documentId: message.documentId, revision: message.revision, selectedObjectId: message.selectedObjectId };
+    if (message.type === "ready") session.ready = true;
+    settleGraphicsWaiters(session);
+    return true;
+  }
+
+  function handleGraphicsPortMessage(session, event) {
+    const message = event.data;
+    if (session.closed || message?.contract !== APPLICATION_ACTIONS_CONTRACT || message.version !== 1 || message.sessionId !== session.sessionId) return;
+    if (message.type === "ready" || message.type === "state") {
+      updateGraphicsState(session, message);
+      return;
+    }
+    if (message.type === "close") {
+      closeGraphicsSession(session, "Graphics 连接已关闭。");
+      return;
+    }
+    if (message.type !== "action.result" || typeof message.requestId !== "string") return;
+    const pending = session.pending.get(message.requestId);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    session.pending.delete(message.requestId);
+    if (Number.isSafeInteger(message.revision) && message.revision >= 0 &&
+        typeof message.documentId === "string" && message.documentId) {
+      session.state = {
+        documentId: message.documentId,
+        revision: message.revision,
+        selectedObjectId: typeof message.selectedObjectId === "string" ? message.selectedObjectId : null
+      };
+    }
+    if (message.ok === true && session.state) pending.resolve({ applied: true, ...session.state });
+    else pending.reject(actionError(message.error?.code || "action-failed", String(message.error?.message || "Graphics 未能执行该动作。").slice(0, 240)));
+  }
+
+  function onGraphicsConnect(event) {
+    const message = event.data;
+    if (typeof window.MessageChannel !== "function" || event.origin !== window.location.origin || !isTrustedGraphicsFrame(event.source) || event.ports?.length ||
+        message?.contract !== APPLICATION_ACTIONS_CONTRACT || message.version !== 1 || message.type !== "connect" ||
+        message.appId !== GRAPHICS_APP_ID || typeof message.connectId !== "string" || !/^connect_[a-f0-9]{32}$/.test(message.connectId)) return;
+    const oldSession = graphicsSessions.get(event.source);
+    if (oldSession) closeGraphicsSession(oldSession, "Graphics 建立了新连接。", false);
+    const channel = new MessageChannel();
+    const session = {
+      source: event.source,
+      frame: Array.from(document.querySelectorAll("iframe")).find((frame) => frame.contentWindow === event.source),
+      port: channel.port1,
+      sessionId: actionOpaqueId("session"),
+      state: null,
+      ready: false,
+      closed: false,
+      pending: new Map(),
+      recentRequests: []
+    };
+    graphicsSessions.set(event.source, session);
+    session.port.onmessage = (portEvent) => handleGraphicsPortMessage(session, portEvent);
+    session.port.onmessageerror = () => closeGraphicsSession(session, "Graphics 消息通道失效。");
+    session.port.start?.();
+    try {
+      event.source.postMessage({
+        contract: APPLICATION_ACTIONS_CONTRACT,
+        version: 1,
+        type: "connected",
+        targetAppId: GRAPHICS_APP_ID,
+        connectId: message.connectId,
+        sessionId: session.sessionId
+      }, event.origin, [channel.port2]);
+    } catch {
+      closeGraphicsSession(session, "无法建立 Graphics 动作通道。");
+    }
+  }
+
+  window.addEventListener("message", onGraphicsConnect);
+
+  function actionSummary(action) {
+    const params = action.params;
+    if (action.actionId === "graphics.layer.addShape") {
+      const names = { rect: "矩形", ellipse: "椭圆", line: "直线" };
+      return `在 Graphics 当前画布添加${names[params.kind]}，位置（${params.x}, ${params.y}），大小 ${params.width} × ${params.height}。`;
+    }
+    if (action.actionId === "graphics.layer.addText") {
+      const text = params.text.replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 80);
+      return `在 Graphics 当前画布添加文字“${text}”，位置（${params.x}, ${params.y}）。`;
+    }
+    if (action.actionId === "graphics.selection.delete") return "删除 Graphics 当前选中的对象。";
+    return `修改 Graphics 当前选中对象的 ${Object.keys(params).join("、")} 属性。`;
+  }
+
+  async function confirmGraphicsAction(action, caller, willOpen) {
+    const source = caller?.kind === "developer"
+      ? `开发者应用 ${String(caller.appId || "unknown").slice(0, 100)}${caller.version ? `（${String(caller.version).slice(0, 32)}）` : ""}`
+      : "桌讯";
+    const message = `${source} 请求执行以下 Graphics 操作${willOpen ? "（将打开 Graphics）" : ""}：\n\n${actionSummary(action)}\n\n确认后会立即修改当前画布。`;
+    const dialog = window.WebWindows?.dialog;
+    if (typeof dialog?.confirm === "function") return Boolean(await dialog.confirm(message, { title: "确认应用动作", confirmLabel: "执行", cancelLabel: "取消" }));
+    return Boolean(window.confirm?.(message));
+  }
+
+  async function acquireGraphicsSession() {
+    const ready = findReadyGraphicsSession();
+    if (ready) return ready;
+    if (!graphicsLaunchPromise) {
+      const waiter = waitForGraphicsSession();
+      graphicsLaunchPromise = (async () => {
+        try {
+          await api.launch(GRAPHICS_APP_ID);
+          return await waiter.promise;
+        } catch (error) {
+          waiter.cancel(error);
+          throw error;
+        }
+      })().finally(() => { graphicsLaunchPromise = null; });
+    }
+    return graphicsLaunchPromise;
+  }
+
+  function sendGraphicsAction(session, action) {
+    if (!session || session.closed || !session.ready || !session.state) return Promise.reject(actionError("target-unavailable", "Graphics 当前未就绪。"));
+    const now = Date.now();
+    session.recentRequests = session.recentRequests.filter((time) => now - time < 60000);
+    if (session.recentRequests.length >= 30) return Promise.reject(actionError("rate-limited", "Graphics 操作过于频繁，请稍后再试。"));
+    session.recentRequests.push(now);
+    const requestId = actionOpaqueId("request");
+    const state = { ...session.state };
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        session.pending.delete(requestId);
+        reject(actionError("action-timeout", "Graphics 动作执行超时，请检查画布状态。"));
+      }, 12000);
+      session.pending.set(requestId, { resolve, reject, timer });
+      try {
+        session.port.postMessage({
+          contract: APPLICATION_ACTIONS_CONTRACT,
+          version: 1,
+          type: "action.request",
+          sessionId: session.sessionId,
+          requestId,
+          targetAppId: GRAPHICS_APP_ID,
+          documentId: state.documentId,
+          expectedRevision: state.revision,
+          selectedObjectId: state.selectedObjectId,
+          actionId: action.actionId,
+          params: action.params
+        });
+      } catch (error) {
+        clearTimeout(timer);
+        session.pending.delete(requestId);
+        reject(actionError("target-unavailable", error?.message || "Graphics 消息通道已关闭。"));
+      }
+    });
+  }
+
+  async function invokeApplicationAction(request, options = {}) {
+    options = options && typeof options === "object" ? options : {};
+    if (typeof window.MessageChannel !== "function" || typeof window.crypto?.getRandomValues !== "function") {
+      throw actionError("unavailable", "此环境不支持应用动作通道。");
+    }
+    const action = validateGraphicsActionRequest(request);
+    const existing = findReadyGraphicsSession();
+    const approvedState = existing ? { ...existing.state } : null;
+    const approved = await confirmGraphicsAction(action, options.caller, !existing);
+    if (!approved) throw actionError("cancelled", "用户取消了 Graphics 操作。");
+    let session = existing;
+    if (existing && (existing.closed || graphicsSessions.get(existing.source) !== existing)) {
+      throw actionError("target-unavailable", "确认期间 Graphics 连接已关闭，请重新提交操作。");
+    }
+    if (existing && !existing.state) throw actionError("target-unavailable", "确认期间 Graphics 文档状态不可用。");
+    if (existing && (existing.state.documentId !== approvedState.documentId || existing.state.revision !== approvedState.revision ||
+        existing.state.selectedObjectId !== approvedState.selectedObjectId)) {
+      throw actionError("document-changed", "确认期间 Graphics 文档已变化，请重新检查操作内容后再试。");
+    }
+    if (!session) session = await acquireGraphicsSession();
+    return sendGraphicsAction(session, action);
+  }
+
+  window.WebWindows.applicationActions = Object.freeze({
+    contract: APPLICATION_ACTIONS_CONTRACT,
+    isSupported: () => typeof window.MessageChannel === "function" && typeof window.crypto?.getRandomValues === "function",
+    invoke: invokeApplicationAction
+  });
+
   function installLegacyBridge() {
     if (typeof window.openWindow !== "function" || window.openWindow.__webWindowsAppBridge) return;
     capturedWindowOpener = window.openWindow.bind(window);

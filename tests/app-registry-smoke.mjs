@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { MessageChannel } from "node:worker_threads";
+import { webcrypto } from "node:crypto";
 import vm from "node:vm";
 
 const manifest = JSON.parse(
@@ -18,12 +20,16 @@ const storage = new Map();
 const session = new Map();
 const events = new Map();
 const openedWindows = [];
+let graphicsFrame = null;
 let mailboxOpenCount = 0;
 let aboutOpenCount = 0;
 const windowObject = {
   indexedDB: null,
   WebWindows: {},
-  location: { origin: "https://webwindows.test" },
+  crypto: webcrypto,
+  MessageChannel,
+  confirm: () => true,
+  location: { origin: "https://webwindows.test", href: "https://webwindows.test/" },
   addEventListener(type, handler) {
     if (!events.has(type)) events.set(type, []);
     events.get(type).push(handler);
@@ -43,6 +49,9 @@ const windowObject = {
     aboutOpenCount += 1;
   }
 };
+const documentObject = {
+  querySelectorAll(selector) { return selector === "iframe" && graphicsFrame ? [graphicsFrame] : []; }
+};
 
 const context = vm.createContext({
   window: windowObject,
@@ -53,6 +62,11 @@ const context = vm.createContext({
       this.detail = init?.detail;
     }
   },
+  document: documentObject,
+  MessageChannel,
+  crypto: webcrypto,
+  Uint8Array,
+  URL,
   fetch: async (url) => ({
     ok: true,
     status: 200,
@@ -99,6 +113,65 @@ vm.runInContext(registrySource, context, { filename: "app-registry.js" });
 const apps = windowObject.WebWindows.apps;
 await apps.ready();
 await new Promise((resolve) => setTimeout(resolve, 0));
+assert.equal(windowObject.WebWindows.applicationActions.contract, "webwindows-application-actions-v1");
+assert.equal(typeof windowObject.WebWindows.applicationActions.invoke, "function");
+const graphicsState = { documentId: "doc_registry_smoke", revision: 0, selectedObjectId: null };
+let graphicsClientPort = null;
+let graphicsPortSessionId = null;
+const graphicsWindow = {
+  postMessage(message, targetOrigin, ports) {
+    assert.equal(targetOrigin, windowObject.location.origin);
+    assert.equal(message.type, "connected");
+    graphicsPortSessionId = message.sessionId;
+    graphicsClientPort = ports[0];
+    graphicsClientPort.onmessage = (event) => {
+      if (event.data?.type !== "action.request") return;
+      graphicsState.revision += 1;
+      graphicsClientPort.postMessage({
+        contract: "webwindows-application-actions-v1",
+        version: 1,
+        type: "action.result",
+        sessionId: graphicsPortSessionId,
+        requestId: event.data.requestId,
+        ok: true,
+        documentId: graphicsState.documentId,
+        revision: graphicsState.revision,
+        selectedObjectId: graphicsState.selectedObjectId
+      });
+    };
+    graphicsClientPort.start?.();
+    graphicsClientPort.postMessage({
+      contract: "webwindows-application-actions-v1",
+      version: 1,
+      type: "ready",
+      sessionId: graphicsPortSessionId,
+      ...graphicsState
+    });
+  }
+};
+graphicsFrame = {
+  contentWindow: graphicsWindow,
+  src: "apps/graphics/dist/index.html?v=2.0.0",
+  getAttribute(name) { return name === "src" ? this.src : null; }
+};
+for (const handler of events.get("message") || []) {
+  handler({
+    data: { contract: "webwindows-application-actions-v1", version: 1, type: "connect", connectId: "connect_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", appId: "com.aryansoft.webwindows.graphics" },
+    source: graphicsWindow,
+    origin: windowObject.location.origin,
+    ports: []
+  });
+}
+await new Promise((resolve) => setTimeout(resolve, 0));
+const applicationAction = await windowObject.WebWindows.applicationActions.invoke({
+  targetAppId: "com.aryansoft.webwindows.graphics",
+  actionId: "graphics.layer.addShape",
+  params: { kind: "ellipse", x: 10, y: 12, width: 80, height: 60, fill: "#ffffff", stroke: "#000000", strokeWidth: 2 }
+}, { caller: { kind: "first-party" } });
+assert.equal(applicationAction.applied, true);
+assert.equal(applicationAction.revision, 1);
+graphicsClientPort.postMessage({ contract: "webwindows-application-actions-v1", version: 1, type: "close", sessionId: graphicsPortSessionId });
+graphicsClientPort.close();
 vm.runInContext(resourceOpenSource, context, { filename: "resource-open.js" });
 
 assert.equal((await apps.listInstalled()).length, 18);
@@ -109,7 +182,7 @@ await apps.install(exodusId, { source: "repository" });
 assert.equal(await apps.isDesktopVisible(exodusId), true);
 await apps.launch(exodusId);
 assert.deepEqual(openedWindows.at(-1), [
-  "exodus", "出埃及记", "apps/exodus/index.html?v=0.1.0", "apps/exodus/icon.svg",
+  "exodus", "出埃及记", "apps/exodus/index.html?v=0.1.0", manifest.apps.find((app) => app.id === exodusId).icon,
   true, "", "1180px", "740px"
 ]);
 await apps.uninstall(exodusId, { retainData: true });

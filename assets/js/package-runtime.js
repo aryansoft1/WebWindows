@@ -7,6 +7,8 @@
   const TRUST_STATES = Object.freeze({ SYSTEM:"system-trusted", VERIFIED:"verified-release", LEGACY:"legacy-unverified", FAILED:"verification-failed" });
   const PERMISSION_POLICY_VERSION = 1;
   const SOURCE_MANIFEST_INTEGRITY_VERSION = 1;
+  const APPLICATION_ACTIONS_CONTRACT = "webwindows-application-actions-v1";
+  const APPLICATION_ACTIONS_PERMISSION = "app.actions.invoke";
   let runtimeTrustState = TRUST_STATES.FAILED;
   let verifiedRuntimePackageIdentity = null;
   let productionBrokerContext = null;
@@ -15,6 +17,7 @@
   let productionPolicyContracts = null;
   let activeProductionBroker = null;
   let activeProductionBrokerPort = null;
+  let activeProductionApplicationActionsPort = null;
 
   class RuntimeVerificationError extends Error {
     constructor(code, message) { super(message); this.name = "RuntimeVerificationError"; this.code = code; }
@@ -309,8 +312,10 @@
   function destroyProductionBrokerContext(reason) {
     activeProductionBroker?.close?.("request-cancelled");
     activeProductionBrokerPort?.close?.();
+    activeProductionApplicationActionsPort?.close?.();
     activeProductionBroker = null;
     activeProductionBrokerPort = null;
+    activeProductionApplicationActionsPort = null;
     productionPolicyContracts = null;
     if (productionBrokerContext || activeRuntimeSessionId) console.info("[WebWindows Runtime Context]", JSON.stringify({ contextState:"destroyed", runtimeSessionId:activeRuntimeSessionId, reason:reason || "runtime-stop" }));
     productionBrokerContext = null;
@@ -343,18 +348,25 @@
     const contents = await readArchive(await downloadPackage(packageUrl));
     runtimeTrustState = TRUST_STATES.LEGACY; verifiedRuntimePackageIdentity = null; return { contents, entry };
   }
-  async function executePreparedPackage(contents, entry, brokerSession = null) {
+  async function executePreparedPackage(contents, entry, brokerSessions = []) {
+    const sessions = (Array.isArray(brokerSessions) ? brokerSessions : brokerSessions ? [brokerSessions] : []).filter(Boolean);
     if (!contents.has(entry) || ![".html", ".htm"].includes(extension(entry))) throw new Error("Manifest 指定的 HTML 入口不存在。");
     const urls = new Map(), textAssets = new Map();
     for (const [path, bytes] of contents) if (![".html", ".htm", ".css", ".js"].includes(extension(path))) urls.set(path, createDataUrl(bytes, MIME_TYPES[extension(path)] || "application/octet-stream"));
     for (const [path, bytes] of contents) if ([".css", ".js"].includes(extension(path))) { const text = new TextDecoder("utf-8", { fatal:true }).decode(bytes); textAssets.set(path, extension(path) === ".css" ? rewriteCss(text, path, urls) : text); }
     const html = new TextDecoder("utf-8", { fatal:true }).decode(contents.get(entry));
     const frame = document.getElementById("packageFrame");
-    if (brokerSession) frame.addEventListener("load", () => {
-      try { frame.contentWindow.postMessage(brokerSession.initMessage, "*", [brokerSession.sandboxPort]); }
-      catch { destroyProductionBrokerContext("broker-init-failed"); }
+    if (sessions.length) frame.addEventListener("load", () => {
+      for (const session of sessions) {
+        try { frame.contentWindow.postMessage(session.initMessage, "*", [session.sandboxPort]); }
+        catch {
+          if (typeof session.onInitFailure === "function") session.onInitFailure();
+          else destroyProductionBrokerContext("broker-init-failed");
+        }
+      }
     }, { once:true });
-    frame.srcdoc = rewriteHtml(html, entry, urls, textAssets, brokerSession?.bootstrap || "");
+    const bootstrap = sessions.map((session) => session.bootstrap).filter(Boolean).join("\n");
+    frame.srcdoc = rewriteHtml(html, entry, urls, textAssets, bootstrap);
     frame.hidden = false; document.getElementById("runtimeState").hidden = true;
   }
 
@@ -393,6 +405,69 @@
     const wire = { sessionId:broker.binding.sessionId, snapshotId:broker.binding.snapshotId };
     return { bootstrap:module.createProductionSdkBootstrap(wire, launch), initMessage:broker.initMessage(), sandboxPort:channel.port2 };
   }
+
+  function validateApplicationActionRequest(request) {
+    const allowed = ["targetAppId", "actionId", "params"];
+    const actionIds = new Set(["graphics.layer.addShape", "graphics.layer.addText", "graphics.selection.delete", "graphics.selection.setProperties"]);
+    if (!request || typeof request !== "object" || Array.isArray(request) ||
+        Object.keys(request).some((key) => !allowed.includes(key)) ||
+        request.targetAppId !== "com.aryansoft.webwindows.graphics" || !actionIds.has(request.actionId) ||
+        !request.params || typeof request.params !== "object" || Array.isArray(request.params)) {
+      throw new TypeError("The application action request is invalid.");
+    }
+    return { targetAppId:request.targetAppId, actionId:request.actionId, params:{ ...request.params } };
+  }
+
+  function createApplicationActionsSdkBootstrap(sessionId) {
+    const contract = JSON.stringify(APPLICATION_ACTIONS_CONTRACT);
+    const wireSessionId = JSON.stringify(sessionId);
+    return `(()=>{const C=${contract},S=${wireSessionId};let port=null;const pending=new Map();function fail(code,message){const e=new Error(message||"Application action failed.");e.code=code||"action-failed";return e;}function receive(event){const m=event.data;if(m?.contract!==C||m.version!==1||m.type!=="sdk.result"||m.sessionId!==S||typeof m.requestId!=="string")return;const p=pending.get(m.requestId);if(!p)return;clearTimeout(p.timer);pending.delete(m.requestId);if(m.ok===true&&m.result&&m.result.applied===true)p.resolve(m.result);else p.reject(fail(m.error?.code,m.error?.message));}function init(event){const m=event.data;if(event.source!==parent||event.ports?.length!==1||m?.contract!==C||m.version!==1||m.type!=="sdk.init"||m.sessionId!==S)return;window.removeEventListener("message",init);port=event.ports[0];port.onmessage=receive;port.start?.();}function requestId(){if(!crypto?.randomUUID)throw fail("unavailable","Secure request IDs are not available.");return "sdk_"+crypto.randomUUID().replace(/-/g,"");}function invoke(request){return new Promise((resolve,reject)=>{if(!port){reject(fail("unavailable","Application Actions are not available in this package session."));return;}let clean;try{if(!request||typeof request!=="object"||Array.isArray(request)||Object.keys(request).some(k=>!["targetAppId","actionId","params"].includes(k)))throw new TypeError("Unsupported request fields.");if(request.targetAppId!=="com.aryansoft.webwindows.graphics"||typeof request.actionId!=="string"||!request.params||typeof request.params!=="object"||Array.isArray(request.params))throw new TypeError("Invalid action request.");clean={targetAppId:request.targetAppId,actionId:request.actionId,params:request.params};}catch(e){reject(fail("invalid-action",e.message));return;}let id;try{id=requestId();}catch(e){reject(e);return;}const timer=setTimeout(()=>{pending.delete(id);reject(fail("action-timeout","The host did not complete the action request."));},120000);pending.set(id,{resolve,reject,timer});try{port.postMessage({contract:C,version:1,type:"sdk.invoke",sessionId:S,requestId:id,request:clean});}catch(e){clearTimeout(timer);pending.delete(id);reject(fail("unavailable",e.message));}});}Object.defineProperty(window,"WebWindowsApplicationActionsV1",{value:Object.freeze({isSupported:()=>Boolean(port),invoke}),configurable:false,writable:false});window.addEventListener("message",init);})();`;
+  }
+
+  async function createProductionApplicationActionsSession(prepared) {
+    const context = productionBrokerContext;
+    if (!context || !isProductionBrokerContextActive(context) || prepared.manifestVersion !== 2 || prepared.sdkVersion !== "1" ||
+        !context.requestedPermissions.includes(APPLICATION_ACTIONS_PERMISSION) ||
+        !context.approvedPermissions.includes(APPLICATION_ACTIONS_PERMISSION)) return null;
+    const permission = productionPolicyContracts?.permissions?.permissions?.find((item) => item.id === APPLICATION_ACTIONS_PERMISSION);
+    if (!permission?.sourceDeclarable || permission.prompt !== "host-owned-user-action") return null;
+
+    const channel = new MessageChannel();
+    const sessionId = opaqueId("actions");
+    const seen = new Set();
+    activeProductionApplicationActionsPort = channel.port1;
+    channel.port1.onmessage = async (event) => {
+      const message = event.data;
+      if (!message || typeof message !== "object" || Array.isArray(message) ||
+          message.contract !== APPLICATION_ACTIONS_CONTRACT || message.version !== 1 ||
+          message.type !== "sdk.invoke" || message.sessionId !== sessionId ||
+          typeof message.requestId !== "string" || !/^sdk_[a-f0-9]{32}$/.test(message.requestId)) return;
+      if (seen.has(message.requestId)) {
+        try { channel.port1.postMessage({ contract:APPLICATION_ACTIONS_CONTRACT, version:1, type:"sdk.result", sessionId, requestId:message.requestId, ok:false, error:{ code:"replayed-request", message:"The request was already handled." } }); } catch {}
+        return;
+      }
+      seen.add(message.requestId);
+      if (seen.size > 256) seen.delete(seen.values().next().value);
+      try {
+        if (!isProductionBrokerContextActive(context)) throw new Error("The verified package session is no longer active.");
+        const request = validateApplicationActionRequest(message.request);
+        const hostApi = window.parent?.WebWindows?.applicationActions || window.WebWindows?.applicationActions;
+        if (typeof hostApi?.invoke !== "function") throw new Error("The WebWindows application action host is unavailable.");
+        const result = await hostApi.invoke(request, { caller:{ kind:"developer", appId:context.appId, version:context.version } });
+        if (result?.applied !== true || typeof result.documentId !== "string" || !Number.isSafeInteger(result.revision)) throw new Error("The target app returned an invalid action result.");
+        channel.port1.postMessage({ contract:APPLICATION_ACTIONS_CONTRACT, version:1, type:"sdk.result", sessionId, requestId:message.requestId, ok:true, result:{ applied:true, documentId:result.documentId, revision:result.revision } });
+      } catch (error) {
+        try { channel.port1.postMessage({ contract:APPLICATION_ACTIONS_CONTRACT, version:1, type:"sdk.result", sessionId, requestId:message.requestId, ok:false, error:{ code:error?.code || "action-denied", message:String(error?.message || "The application action was denied.").slice(0, 240) } }); } catch {}
+      }
+    };
+    channel.port1.start?.();
+    return {
+      bootstrap:createApplicationActionsSdkBootstrap(sessionId),
+      initMessage:{ contract:APPLICATION_ACTIONS_CONTRACT, version:1, type:"sdk.init", sessionId },
+      sandboxPort:channel.port2,
+      onInitFailure:() => { channel.port1.close(); if (activeProductionApplicationActionsPort === channel.port1) activeProductionApplicationActionsPort = null; }
+    };
+  }
   function setError(error) {
     destroyProductionBrokerContext("verification-failed"); runtimeTrustState = TRUST_STATES.FAILED; verifiedRuntimePackageIdentity = null;
     const state = document.getElementById("runtimeState"); state.dataset.errorCode = error?.code || "runtime-release-verification-failed"; state.classList.add("error"); state.querySelector("h1").textContent = "功能无法启动";
@@ -405,7 +480,8 @@
     const params = new URLSearchParams(location.search), prepared = params.has("release") ? await prepareVerified(params, activeRuntimeSessionId) : await prepareLegacy(params);
     if (!params.has("release")) recordContextDiagnostics({ runtimeSessionId:activeRuntimeSessionId, expected:null, requestedPermissions:[], runtimeCapabilities:null, context:null, denialReason:"legacy-unverified" });
     const brokerSession = params.has("release") ? await createProductionBrokerSession(prepared) : null;
-    await executePreparedPackage(prepared.contents, prepared.entry, brokerSession);
+    const applicationActionsSession = params.has("release") ? await createProductionApplicationActionsSession(prepared) : null;
+    await executePreparedPackage(prepared.contents, prepared.entry, [brokerSession, applicationActionsSession]);
   }
   window.addEventListener?.("pagehide", () => destroyProductionBrokerContext("pagehide"));
   document.addEventListener("DOMContentLoaded", () => start().catch((error) => setError(error)));

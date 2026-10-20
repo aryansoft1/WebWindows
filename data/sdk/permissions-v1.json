@@ -20,7 +20,8 @@
   "sourceDeclaration": {
     "default": "not-declarable",
     "declarablePermissionIds": [
-      "device.battery-status.read"
+      "device.battery-status.read",
+      "app.actions.invoke"
     ],
     "note": "Source-declarable means a Manifest v2 may request the permission. It never means granted, enabled, or capability-supported."
   },
@@ -28,7 +29,8 @@
     "permissionId": {
       "type": "string",
       "enum": [
-        "device.battery-status.read"
+        "device.battery-status.read",
+        "app.actions.invoke"
       ]
     }
   },
@@ -154,6 +156,16 @@
       "prompt": "resource-grant",
       "userGesture": false,
       "publicApiTargets": ["fileDialog.write"]
+    },
+    {
+      "id": "app.actions.invoke",
+      "displayName": "Cross-app actions",
+      "description": "Request an allowlisted action in another first-party WebWindows app. Every call requires host-owned user confirmation.",
+      "sourceDeclarable": true,
+      "risk": "high",
+      "prompt": "host-owned-user-action",
+      "userGesture": false,
+      "publicApiTargets": ["WebWindowsApplicationActionsV1.invoke"]
     }
   ]
 }

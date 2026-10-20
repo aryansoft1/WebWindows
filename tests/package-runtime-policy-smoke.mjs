@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import vm from "node:vm";
 import { webcrypto } from "node:crypto";
+import { MessageChannel } from "node:worker_threads";
 
 const runtimeSource = await fs.readFile(
   new URL("../assets/js/package-runtime.js", import.meta.url), "utf8"
@@ -25,6 +26,19 @@ const instrumented = runtimeSource.replace(hook, `
     rewriteCss,
     rewriteHtml,
     readArchive,
+    validateApplicationActionRequest,
+    createProductionApplicationActionsSession,
+    setApplicationActionsContext(context, contracts, parent) {
+      productionBrokerContext = context;
+      activeRuntimeSessionId = context?.runtimeSessionId || null;
+      productionPolicyContracts = contracts;
+      globalThis.parent = parent;
+      globalThis.WebWindows = parent?.WebWindows;
+    },
+    disposeApplicationActions() {
+      activeProductionApplicationActionsPort?.close?.();
+      activeProductionApplicationActionsPort = null;
+    },
     start
   });
 ${hook}`);
@@ -108,6 +122,7 @@ const context = {
   Error,
   Promise,
   crypto: webcrypto,
+  MessageChannel,
   btoa,
   location: { search: "?appId=com.example.test&version=1.0.0&entry=index.html" },
   fetch: async () => ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) }),
@@ -245,6 +260,95 @@ assert.equal(frame.hidden, false);
 assert.equal(runtimeState.hidden, true);
 assert.match(frame.srcdoc, /connect-src 'none'/);
 assert.match(frame.srcdoc, /globalThis\.started = true/);
+
+const applicationActionsPermission = {
+  id: "app.actions.invoke",
+  sourceDeclarable: true,
+  prompt: "host-owned-user-action"
+};
+const permissionContracts = { permissions: { permissions: [applicationActionsPermission] } };
+const unapprovedContext = {
+  runtimeSessionId: "runtime_unapproved",
+  appId: "com.example.unapproved",
+  version: "1.0.0",
+  requestedPermissions: ["app.actions.invoke"],
+  approvedPermissions: []
+};
+const shellCalls = [];
+const shellWindow = {
+  WebWindows: {
+    applicationActions: {
+      async invoke(request, options) {
+        shellCalls.push({ request, options });
+        return { applied: true, documentId: "doc_sdk_test", revision: 4 };
+      }
+    }
+  }
+};
+let actionSession = null;
+try {
+policy.setApplicationActionsContext(unapprovedContext, permissionContracts, shellWindow);
+assert.equal(await policy.createProductionApplicationActionsSession({ manifestVersion: 2, sdkVersion: "1" }), null);
+assert.throws(() => policy.validateApplicationActionRequest({
+  targetAppId: "com.example.other",
+  actionId: "graphics.layer.addShape",
+  params: {}
+}), /application action request is invalid/i);
+
+const approvedContext = {
+  ...unapprovedContext,
+  runtimeSessionId: "runtime_approved",
+  appId: "com.example.approved",
+  version: "2.1.0",
+  approvedPermissions: ["app.actions.invoke"]
+};
+policy.setApplicationActionsContext(approvedContext, permissionContracts, shellWindow);
+assert.equal(await policy.createProductionApplicationActionsSession({ manifestVersion: 1, sdkVersion: null }), null);
+actionSession = await policy.createProductionApplicationActionsSession({ manifestVersion: 2, sdkVersion: "1" });
+assert.ok(actionSession);
+const sdkEvents = new Map();
+const sdkWindow = {
+  addEventListener(type, callback) {
+    if (!sdkEvents.has(type)) sdkEvents.set(type, new Set());
+    sdkEvents.get(type).add(callback);
+  },
+  removeEventListener(type, callback) { sdkEvents.get(type)?.delete(callback); }
+};
+const sdkContext = {
+  window: sdkWindow,
+  parent: shellWindow,
+  crypto: webcrypto,
+  Promise,
+  Map,
+  Object,
+  Error,
+  String,
+  Number,
+  RegExp,
+  Array,
+  JSON,
+  setTimeout,
+  clearTimeout
+};
+sdkContext.globalThis = sdkContext;
+vm.runInNewContext(actionSession.bootstrap, sdkContext, { filename: "application-actions-sdk-bootstrap.js" });
+for (const handler of sdkEvents.get("message") || []) {
+  handler({ source: shellWindow, data: actionSession.initMessage, ports: [actionSession.sandboxPort] });
+}
+assert.equal(sdkWindow.WebWindowsApplicationActionsV1.isSupported(), true);
+const sdkResult = await sdkWindow.WebWindowsApplicationActionsV1.invoke({
+  targetAppId: "com.aryansoft.webwindows.graphics",
+  actionId: "graphics.layer.addShape",
+  params: { kind: "ellipse", x: 1, y: 2, width: 40, height: 30, fill: "#ffffff", stroke: "#000000", strokeWidth: 2 }
+});
+assert.deepEqual(JSON.parse(JSON.stringify(sdkResult)), { applied: true, documentId: "doc_sdk_test", revision: 4 });
+assert.equal(shellCalls.length, 1);
+assert.equal(shellCalls[0].options.caller.appId, "com.example.approved");
+assert.equal(shellCalls[0].options.caller.version, "2.1.0");
+} finally {
+  policy.disposeApplicationActions();
+  actionSession?.sandboxPort.close();
+}
 
 assert.match(runtimePage, /sandbox="allow-scripts allow-forms allow-modals allow-downloads"/);
 assert.doesNotMatch(runtimePage, /allow-same-origin/);

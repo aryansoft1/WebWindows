@@ -1,4 +1,7 @@
-param([string[]]$Files)
+param(
+  [string[]]$Files,
+  [string[]]$ExpectedNewFiles = @()
+)
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -16,30 +19,31 @@ New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
 $curl = @("--silent","--show-error","--fail","--noproxy","*","--retry","5","--retry-all-errors","--retry-delay","1")
 $results = New-Object System.Collections.Generic.List[string]
 
-# curl reports a missing file as exit 78 and a missing parent directory as exit
-# 9. Those are expected answers to the "does this already exist?" probe, not
-# failures, so the native stderr must not be allowed to terminate the run under
-# ErrorActionPreference = Stop. Keep stderr separate: PowerShell 7.6 can fail its
-# native process setup after a connection reset when stderr is merged into
-# captured stdout with 2>&1.
+# curl reports a missing file as exit 78. Exit 9 can mean either a missing parent
+# directory or denied access, so accept it only for a path explicitly listed in
+# ExpectedNewFiles. These expected answers to the "does this already exist?"
+# probe must not terminate the run under ErrorActionPreference = Stop. Keep
+# stderr separate: PowerShell 7.6 can fail its native process setup after a
+# connection reset when stderr is merged into captured stdout with 2>&1.
 function Invoke-Curl {
-  param([string[]]$CurlArgs, [switch]$AllowMissing)
+  param([string[]]$CurlArgs, [switch]$AllowMissing, [switch]$AllowMissingParent)
   $previous = $ErrorActionPreference
   $ErrorActionPreference = "Continue"
   try {
     & curl.exe @CurlArgs
     $code = $LASTEXITCODE
-    if ($code -ne 0 -and -not ($AllowMissing -and $code -in @(9, 78))) {
+    $expectedMissing = $AllowMissing -and ($code -eq 78 -or ($AllowMissingParent -and $code -eq 9))
+    if ($code -ne 0 -and -not $expectedMissing) {
       throw "curl failed with exit $code"
     }
     return $code
   } finally { $ErrorActionPreference = $previous }
 }
 
-function Get-RemoteHash([string]$relative) {
+function Get-RemoteHash([string]$relative, [switch]$AllowMissingParent) {
   $tmp = Join-Path $env:TEMP ("ww-rb-" + [guid]::NewGuid().ToString("N") + ".bin")
   try {
-    $code = Invoke-Curl -CurlArgs ($curl + @("--output", $tmp, "--user", "${ftpUser}:${ftpPassword}", ("ftp://" + $ftpHost + "/wwwroot/" + $relative))) -AllowMissing
+    $code = Invoke-Curl -CurlArgs ($curl + @("--output", $tmp, "--user", "${ftpUser}:${ftpPassword}", ("ftp://" + $ftpHost + "/wwwroot/" + $relative))) -AllowMissing -AllowMissingParent:$AllowMissingParent
     if ($code -ne 0) { return $null }
     return (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
   } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force } }
@@ -53,7 +57,7 @@ foreach ($relative in $Files) {
 
   # Back up the current production bytes before overwriting. A file that does
   # not exist yet is a new deployment and needs no backup.
-  $remoteBefore = Get-RemoteHash $relative
+  $remoteBefore = Get-RemoteHash $relative -AllowMissingParent:($ExpectedNewFiles -contains $relative)
   if ($remoteBefore) {
     $backupPath = Join-Path $backupRoot ($relative -replace '/', '\')
     New-Item -ItemType Directory -Path (Split-Path -Parent $backupPath) -Force | Out-Null

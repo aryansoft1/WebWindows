@@ -581,7 +581,7 @@
       "category": "games",
       "dataManagement": {"adapter": "exodus-local-v1", "scope": "browser"},
       "version": "0.1.0",
-      "icon": "apps/exodus/icon.svg",
+      "icon": "apps/exodus/index.icon.png?v=20261020-icon-1",
       "entry": "apps/exodus/index.html?v=0.1.0",
       "install": {
         "defaultState": "available",

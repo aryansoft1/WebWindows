@@ -18,16 +18,18 @@ $results = New-Object System.Collections.Generic.List[string]
 
 # curl reports "no such remote file" as exit 78. That is an expected answer to
 # the "does this already exist?" probe, not a failure, so the native stderr must
-# not be allowed to terminate the run under ErrorActionPreference = Stop.
+# not be allowed to terminate the run under ErrorActionPreference = Stop. Keep
+# stderr separate: PowerShell 7.6 can fail its native process setup after a
+# connection reset when stderr is merged into captured stdout with 2>&1.
 function Invoke-Curl {
   param([string[]]$CurlArgs, [switch]$AllowMissing)
   $previous = $ErrorActionPreference
   $ErrorActionPreference = "Continue"
   try {
-    $output = & curl.exe @CurlArgs 2>&1
+    & curl.exe @CurlArgs
     $code = $LASTEXITCODE
     if ($code -ne 0 -and -not ($AllowMissing -and $code -eq 78)) {
-      throw "curl failed with exit $code : $output"
+      throw "curl failed with exit $code"
     }
     return $code
   } finally { $ErrorActionPreference = $previous }

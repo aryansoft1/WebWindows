@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>高级计算器</title>
+  <link rel="stylesheet" href="calculator.css">
+</head>
+<body>
+  <main class="calculator-app" aria-label="高级计算器">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">▦</span>
+        <h1>高级计算器</h1>
+      </div>
+      <select class="mode-select" id="calculator-mode" aria-label="计算模式">
+        <option value="basic">普通</option>
+        <option value="scientific">科学</option>
+      </select>
+      <button class="icon-button" id="history-open" type="button" aria-label="查看历史记录" title="历史记录">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11a8.5 8.5 0 1 1 2.2 5.7M3.5 5.5V11h5.4M12 7v5l3.4 2"/></svg>
+      </button>
+    </header>
+
+    <div class="science-view-tabs" id="science-view-tabs" role="tablist" aria-label="科学计算方式" hidden>
+      <button class="science-view-tab is-active" id="science-tab-formula" type="button" role="tab" aria-controls="science-workbench" aria-selected="true" data-science-view="formula">公式工作台</button>
+      <button class="science-view-tab" id="science-tab-expression" type="button" role="tab" aria-controls="scientific-panel" aria-selected="false" data-science-view="expression">自由算式</button>
+    </div>
+
+    <div class="calculator-workspace">
+      <section class="science-workbench" id="science-workbench" role="tabpanel" aria-labelledby="science-tab-formula" aria-label="公式与变量工作台" hidden>
+        <aside class="formula-library" aria-label="公式库">
+          <div class="library-heading">
+            <div>
+              <h2>公式库</h2>
+              <p>按问题场景选择</p>
+            </div>
+            <span class="library-count" id="formula-count">4</span>
+          </div>
+          <label class="formula-search-label" for="formula-search">搜索名称、变量或单位</label>
+          <input class="formula-search" id="formula-search" type="search" placeholder="例如：动能、mol、视差" autocomplete="off">
+          <div class="formula-filters" id="formula-filters" aria-label="公式领域筛选">
+            <button type="button" class="is-active" data-formula-domain="全部">全部</button>
+            <button type="button" data-formula-domain="物理">物理</button>
+            <button type="button" data-formula-domain="化学">化学</button>
+            <button type="button" data-formula-domain="天文学">天文学</button>
+          </div>
+          <div class="formula-list" id="formula-list" aria-label="公式模板"></div>
+          <div class="saved-groups" id="saved-groups" hidden>
+            <h3>已保存的参数组</h3>
+            <div id="science-presets"></div>
+          </div>
+        </aside>
+
+        <article class="formula-work-area">
+          <div class="formula-title-row">
+            <div>
+              <p class="formula-eyebrow" id="formula-domain-label">物理 · 关系式</p>
+              <h2 id="formula-title">动能</h2>
+              <p class="formula-description" id="formula-description">质量与速度 → 能量</p>
+            </div>
+            <span class="formula-equation" id="formula-equation">Eₖ = ½mv²</span>
+          </div>
+
+          <section class="variable-section" aria-labelledby="variable-title">
+            <div class="section-heading">
+              <div>
+                <h3 id="variable-title">输入变量</h3>
+                <p>每个数值都带有明确单位</p>
+              </div>
+              <span class="variable-count" id="variable-count">2 个变量</span>
+            </div>
+            <div class="variable-list" id="variable-list"></div>
+          </section>
+
+          <section class="science-result-card" aria-labelledby="science-result-label">
+            <div class="science-result-heading">
+              <span id="science-result-label">动能 Eₖ</span>
+              <div class="science-result-actions">
+                <button class="science-copy-button" id="science-copy-result" type="button">复制结果</button>
+                <button class="science-history-button" id="science-save-history" type="button">记入历史</button>
+              </div>
+            </div>
+            <output class="science-result-value" id="science-result-value" aria-live="polite">9</output>
+            <span class="science-result-unit" id="science-result-unit">J</span>
+            <p class="science-result-error" id="science-result-error" role="alert" hidden></p>
+          </section>
+
+          <section class="calculation-steps" aria-labelledby="steps-title">
+            <div class="section-heading compact-heading">
+              <div>
+                <h3 id="steps-title">代入过程</h3>
+                <p>单位换算与中间步骤</p>
+              </div>
+              <button class="save-science-preset" id="save-science-preset" type="button">保存参数组</button>
+            </div>
+            <ol id="science-steps"></ol>
+          </section>
+        </article>
+
+        <aside class="formula-inspector" aria-label="公式说明">
+          <section class="inspector-section">
+            <span class="inspector-label">关系类型</span>
+            <strong id="formula-kind">经典力学关系</strong>
+            <span class="inspector-version" id="formula-version">physics.kinetic-energy · v1.0</span>
+          </section>
+          <section class="inspector-section">
+            <span class="inspector-label">适用条件</span>
+            <p id="formula-conditions">适用于速度远低于光速的情形；输入量统一换算到 kg 与 m/s。</p>
+          </section>
+          <section class="inspector-section">
+            <span class="inspector-label">来源说明</span>
+            <p id="formula-source">基本关系式：Eₖ = ½mv²。关系式在经典力学条件下使用。</p>
+          </section>
+          <div class="inspector-note">
+            <span aria-hidden="true">ⓘ</span>
+            <p>更改参数会重新计算；历史参数组可再次载入。结果以 8 位有效数字显示，采用双精度数值。</p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="display-card" aria-label="计算结果">
+        <div class="expression-preview" id="expression-preview">
+          <div class="expression-heading">
+            <span>算式</span>
+            <div class="expression-actions">
+              <button class="parentheses-shortcut" id="parentheses-open" type="button" aria-label="插入括号组" title="插入括号组">( )</button>
+              <button class="edit-expression" id="edit-open" type="button" aria-label="编辑完整算式">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.2 2.2 0 0 0-3.1-3.1L4 16.5Z"/><path d="m15.2 6.1 3.1 3.1"/></svg>
+                <span>编辑</span>
+              </button>
+            </div>
+          </div>
+          <div class="expression-value" id="expression-display" aria-live="polite">0</div>
+        </div>
+
+        <div class="expression-editor" id="expression-editor" hidden>
+          <div class="editor-heading">
+            <label for="expression-input">编辑算式</label>
+            <div class="editor-actions">
+              <button class="text-button text-button-secondary" id="edit-cancel" type="button">返回</button>
+              <button class="text-button" id="edit-done" type="button">完成</button>
+            </div>
+          </div>
+          <div class="editor-field">
+            <pre class="highlight-layer" id="expression-highlight" aria-hidden="true"></pre>
+            <textarea id="expression-input" rows="2" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="算式表达式"></textarea>
+          </div>
+          <div class="group-previews" id="group-previews" aria-label="括号内计算结果" hidden></div>
+          <p class="editor-error" id="editor-error" role="alert" hidden></p>
+          <div class="parenthesis-tools" aria-label="算式编辑按键">
+            <button type="button" data-edit-key="(" aria-label="插入左括号">(</button>
+            <button type="button" data-edit-key=")" aria-label="插入右括号">)</button>
+            <button type="button" data-edit-key="%">%</button>
+            <span class="tool-spacer"></span>
+            <button type="button" data-edit-key="×">×</button>
+            <button type="button" data-edit-key="÷">÷</button>
+          </div>
+        </div>
+
+        <div class="result-row">
+          <div class="result-heading">
+            <span>结果</span>
+          </div>
+          <output class="result-value" id="result-value" aria-live="polite">0</output>
+          <div class="result-footer">
+            <button class="copy-button" id="copy-result" type="button" aria-label="复制计算结果" title="复制结果">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="scientific-panel" id="scientific-panel" role="tabpanel" aria-labelledby="science-tab-expression" aria-label="自由算式中的科学函数" hidden>
+        <div class="scientific-panel-heading">
+          <span>函数与常数</span>
+          <button class="angle-mode" id="angle-mode" type="button" aria-label="切换三角函数角度单位">DEG</button>
+        </div>
+        <p class="scientific-panel-copy">用于直接输入单条算式。带单位变量与公式步骤请用“公式工作台”。</p>
+        <div class="scientific-grid">
+          <button type="button" data-science="sin">sin</button>
+          <button type="button" data-science="cos">cos</button>
+          <button type="button" data-science="tan">tan</button>
+          <button type="button" data-science="asin">sin⁻¹</button>
+          <button type="button" data-science="acos">cos⁻¹</button>
+          <button type="button" data-science="atan">tan⁻¹</button>
+          <button type="button" data-science="sinh">sinh</button>
+          <button type="button" data-science="cosh">cosh</button>
+          <button type="button" data-science="tanh">tanh</button>
+          <button type="button" data-science="sqrt" aria-label="平方根">√x</button>
+          <button type="button" data-science="cbrt" aria-label="立方根">∛x</button>
+          <button type="button" data-science="reciprocal" aria-label="倒数">1/x</button>
+          <button type="button" data-science="log">log</button>
+          <button type="button" data-science="log2">log₂</button>
+          <button type="button" data-science="ln">ln</button>
+          <button type="button" data-science="pow10">10ˣ</button>
+          <button type="button" data-science="exp">eˣ</button>
+          <button type="button" data-science="square">x²</button>
+          <button type="button" data-science="cube">x³</button>
+          <button type="button" data-science="power">xʸ</button>
+          <button type="button" data-science="factorial">n!</button>
+          <button type="button" data-science="pi">π</button>
+          <button type="button" data-science="e">e</button>
+          <button type="button" data-science="exponent" aria-label="科学记数法指数">EXP</button>
+        </div>
+        <details class="scientific-more">
+          <summary>更多函数</summary>
+          <div class="scientific-grid scientific-grid-more">
+            <button type="button" data-science="asinh">asinh</button>
+            <button type="button" data-science="acosh">acosh</button>
+            <button type="button" data-science="atanh">atanh</button>
+            <button type="button" data-science="abs">|x|</button>
+          </div>
+        </details>
+        <p class="scientific-precision">反三角函数跟随 DEG/RAD 输出角度；超越函数和非整数次幂使用浮点近似，结果最多显示 8 位有效数字。可输入 `1.2e-5` 形式的科学记数法。</p>
+      </section>
+
+      <section class="keypad" id="keypad" aria-label="计算器按键">
+        <button class="key key-utility" type="button" data-key="clear">AC</button>
+        <button class="key key-utility" type="button" data-key="sign" aria-label="正负号">±</button>
+        <button class="key key-utility" type="button" data-key="%">%</button>
+        <button class="key key-operator" type="button" data-key="÷" aria-label="除">÷</button>
+
+        <button class="key" type="button" data-key="7">7</button>
+        <button class="key" type="button" data-key="8">8</button>
+        <button class="key" type="button" data-key="9">9</button>
+        <button class="key key-operator" type="button" data-key="×" aria-label="乘">×</button>
+
+        <button class="key" type="button" data-key="4">4</button>
+        <button class="key" type="button" data-key="5">5</button>
+        <button class="key" type="button" data-key="6">6</button>
+        <button class="key key-operator" type="button" data-key="−" aria-label="减">−</button>
+
+        <button class="key" type="button" data-key="1">1</button>
+        <button class="key" type="button" data-key="2">2</button>
+        <button class="key" type="button" data-key="3">3</button>
+        <button class="key key-operator" type="button" data-key="+" aria-label="加">+</button>
+
+        <button class="key key-utility" type="button" data-key="backspace" aria-label="退格">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-7-7 7-7Z"/><path d="m12 9 6 6m0-6-6 6"/></svg>
+        </button>
+        <button class="key" type="button" data-key="0">0</button>
+        <button class="key" type="button" data-key=".">.</button>
+        <button class="key key-equals" type="button" data-key="equals" aria-label="计算结果">=</button>
+      </section>
+    </div>
+
+    <dialog class="history-dialog" id="history-dialog" aria-labelledby="history-title">
+      <div class="history-header">
+        <h2 id="history-title">历史记录</h2>
+        <button class="icon-button" id="history-close" type="button" aria-label="关闭历史记录">×</button>
+      </div>
+      <div class="history-list" id="history-list"></div>
+      <button class="clear-history" id="history-clear" type="button">清空历史</button>
+    </dialog>
+  </main>
+  <script type="module" src="calculator.js"></script>
+</body>
+</html>

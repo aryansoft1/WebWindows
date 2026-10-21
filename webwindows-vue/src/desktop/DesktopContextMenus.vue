@@ -290,12 +290,14 @@ async function onIconPick(text) {
     return
   }
   if (text === '移除关联') {
-    const ok = window.confirm('确定移除该功能的桌面关联吗？程序文件和个人数据会保留。')
+    const message = '确定移除该功能的桌面关联吗？程序文件和个人数据会保留。'
+    const localizedMessage = window.WebWindowsI18n?.translate?.(message) || message
+    const ok = await window.WebWindows.dialog.confirm(localizedMessage)
     if (!ok) return
     try {
       await registryApi()?.uninstall?.(el.dataset.functionId, { retainData: true })
     } catch (error) {
-      window.alert(error?.message || '功能移除失败。')
+      await window.WebWindows.dialog.alert(error?.message || '功能移除失败。')
     }
   }
 }

@@ -612,6 +612,73 @@ Object.assign(languageCatalog.jp, {
   "移除失败。": "機能を削除できませんでした。", "添加失败。": "機能を追加できませんでした。", "功能启动失败。": "機能を起動できませんでした。",
   "功能注册服务不可用。请从 WebWindows 桌面打开功能中心。": "機能登録サービスを利用できません。WebWindows デスクトップから機能センターを開いてください。"
 });
+// 功能中心新增的游戏管理文案和应用卡片需要整句翻译，避免日语界面夹杂中文。
+Object.assign(languageCatalog.tw, {
+  "支持下方列出的文件格式。": "支援下方列出的檔案格式。",
+  "确定移除该功能的桌面关联吗？程序文件和个人数据会保留。": "確定移除此功能的桌面關聯嗎？程式檔案和個人資料會保留。",
+  "游戏": "遊戲",
+  "添加和管理游戏，开始新的旅程。": "新增及管理遊戲，開始新的旅程。",
+  "删除数据并移除": "刪除資料並移除",
+  "移除并保留数据": "移除並保留資料",
+  "默认保留本浏览器的游戏进度，重新添加后可以继续。勾选下方选项才会清理游戏数据。": "預設保留此瀏覽器的遊戲進度，重新新增後即可繼續。只有勾選下方選項才會清除遊戲資料。",
+  "同时删除此浏览器中的游戏存档、截图和设置": "同時刪除此瀏覽器中的遊戲存檔、螢幕截圖和設定",
+  "将清除本浏览器内所有“出埃及记”游戏数据，无法撤销。请先关闭游戏窗口。其他应用、Windows 版和其他设备的数据不受影响。": "將清除此瀏覽器內所有《出埃及記》遊戲資料，且無法復原。請先關閉遊戲視窗。其他應用程式、Windows 版和其他裝置的資料不受影響。",
+  "游戏数据清理服务未加载，请刷新后重试。": "遊戲資料清理服務尚未載入，請重新整理後再試。",
+  " 已移除，本浏览器中的游戏存档、截图和设置已清理。": " 已移除，此瀏覽器中的遊戲存檔、螢幕截圖和設定已清除。",
+  "本浏览器的游戏数据已清理，但移除关联失败：": "此瀏覽器的遊戲資料已清除，但解除關聯失敗：",
+  "功能仓库刷新失败。": "功能倉庫重新整理失敗。",
+  "功能中心初始化失败。": "功能中心初始化失敗。",
+  "高级计算器": "進階計算機",
+  "通用算式、括号编辑、科学函数与物理化学公式计算。": "通用算式、括號編輯、科學函數與物理化學公式計算。",
+  "出埃及记": "出埃及記",
+  "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。": "走進尼羅河、紅海與曠野的四十章旅程。支援鍵盤操作、瀏覽器本機存檔與行旅地圖。",
+  "WebWindows Graphics／图形设计": "WebWindows Graphics／圖形設計",
+  "离线绘图、图层、文字与常见图像导出。": "離線繪圖、圖層、文字與常見圖像匯出。"
+});
+Object.assign(languageCatalog.en, {
+  "支持下方列出的文件格式。": "Supports the file formats listed below.",
+  "确定移除该功能的桌面关联吗？程序文件和个人数据会保留。": "Remove this feature's desktop association? Program files and personal data will be kept.",
+  "游戏": "Games",
+  "添加和管理游戏，开始新的旅程。": "Add and manage games, and start a new journey.",
+  "删除数据并移除": "Delete data and remove",
+  "移除并保留数据": "Remove and keep data",
+  "默认保留本浏览器的游戏进度，重新添加后可以继续。勾选下方选项才会清理游戏数据。": "Game progress in this browser is kept by default, so you can continue after adding the game again. Select the option below to delete game data.",
+  "同时删除此浏览器中的游戏存档、截图和设置": "Also delete game saves, screenshots, and settings in this browser",
+  "将清除本浏览器内所有“出埃及记”游戏数据，无法撤销。请先关闭游戏窗口。其他应用、Windows 版和其他设备的数据不受影响。": "All Exodus game data in this browser will be permanently deleted. Close the game window first. Other apps, the Windows version, and other devices are unaffected.",
+  "游戏数据清理服务未加载，请刷新后重试。": "The game data cleanup service has not loaded. Refresh and try again.",
+  " 已移除，本浏览器中的游戏存档、截图和设置已清理。": " was removed. Game saves, screenshots, and settings in this browser were deleted.",
+  "本浏览器的游戏数据已清理，但移除关联失败：": "Game data in this browser was deleted, but removing the association failed: ",
+  "功能仓库刷新失败。": "Failed to refresh the feature repository.",
+  "功能中心初始化失败。": "Failed to initialize Feature Center.",
+  "高级计算器": "Advanced Calculator",
+  "通用算式、括号编辑、科学函数与物理化学公式计算。": "General expressions, bracket editing, scientific functions, and physics and chemistry formulas.",
+  "出埃及记": "Exodus",
+  "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。": "A forty-chapter journey through the Nile, the Red Sea, and the wilderness. Supports keyboard controls, local browser saves, and a journey map.",
+  "WebWindows Graphics／图形设计": "WebWindows Graphics / Graphic Design",
+  "离线绘图、图层、文字与常见图像导出。": "Offline drawing, layers, text, and export to common image formats."
+});
+Object.assign(languageCatalog.jp, {
+  "支持下方列出的文件格式。": "以下のファイル形式に対応しています。",
+  "确定移除该功能的桌面关联吗？程序文件和个人数据会保留。": "この機能のデスクトップ関連付けを削除しますか？プログラムと個人データは保持されます。",
+  "游戏": "ゲーム",
+  "添加和管理游戏，开始新的旅程。": "ゲームを追加・管理し、新しい旅を始めましょう。",
+  "删除数据并移除": "データを削除して利用登録を解除",
+  "移除并保留数据": "データを保持して利用登録を解除",
+  "默认保留本浏览器的游戏进度，重新添加后可以继续。勾选下方选项才会清理游戏数据。": "このブラウザーのゲーム進行状況は既定で保持され、再追加後に続きから遊べます。ゲームデータを削除する場合は、以下の項目を選択してください。",
+  "同时删除此浏览器中的游戏存档、截图和设置": "このブラウザーのセーブデータ、スクリーンショット、設定も削除する",
+  "将清除本浏览器内所有“出埃及记”游戏数据，无法撤销。请先关闭游戏窗口。其他应用、Windows 版和其他设备的数据不受影响。": "このブラウザー内の「出エジプト記」の全ゲームデータを削除します。元には戻せません。先にゲームウィンドウを閉じてください。他のアプリ、Windows 版、他のデバイスのデータには影響しません。",
+  "游戏数据清理服务未加载，请刷新后重试。": "ゲームデータの削除サービスが読み込まれていません。ページを更新して再試行してください。",
+  " 已移除，本浏览器中的游戏存档、截图和设置已清理。": " の利用登録を解除し、このブラウザーのセーブデータ、スクリーンショット、設定を削除しました。",
+  "本浏览器的游戏数据已清理，但移除关联失败：": "このブラウザーのゲームデータは削除されましたが、利用登録を解除できませんでした：",
+  "功能仓库刷新失败。": "機能リポジトリを更新できませんでした。",
+  "功能中心初始化失败。": "機能センターを初期化できませんでした。",
+  "高级计算器": "高機能電卓",
+  "通用算式、括号编辑、科学函数与物理化学公式计算。": "数式計算、括弧の編集、科学関数、物理・化学の公式計算に対応。",
+  "出埃及记": "出エジプト記",
+  "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。": "ナイル川、紅海、荒野を巡る全40章の旅。キーボード操作、ブラウザー内のセーブデータ、旅の地図に対応。",
+  "WebWindows Graphics／图形设计": "WebWindows Graphics／グラフィックデザイン",
+  "离线绘图、图层、文字与常见图像导出。": "オフライン描画、レイヤー、テキスト、各種画像形式への書き出しに対応。"
+});
 Object.assign(languageCatalog.en, {
   "照相机与扫描": "Camera & Scanner",
   "相机": "Camera",

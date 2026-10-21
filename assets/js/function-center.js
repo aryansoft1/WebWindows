@@ -75,8 +75,14 @@
     status.classList.toggle("error", Boolean(error));
   }
 
-  function isolatedText(value) {
-    const node = element("span", "", value);
+  function isolatedText(value, translateKnownName = false) {
+    const text = String(value ?? "");
+    const i18n = window.WebWindowsI18n;
+    const language = i18n?.getLanguage?.() || "zh";
+    const dictionary = i18n?.catalog?.[language] || {};
+    const label = translateKnownName && Object.prototype.hasOwnProperty.call(dictionary, text)
+      ? i18n.translate(text, language) : text;
+    const node = element("span", "", label);
     node.setAttribute("data-i18n-ignore", "");
     return node;
   }
@@ -110,8 +116,9 @@
     if (extensions.length) {
       const host = hostWindow();
       const language = (host.WebWindowsI18n || window.WebWindowsI18n)?.getLanguage?.() || "zh";
-      const separator = language === "en" ? ", " : "、";
-      return ["支持 ", extensions.join(separator), " 文件。"];
+      return language === "en"
+        ? "Supports the file formats listed below."
+        : "支持下方列出的文件格式。";
     }
     if (app.type === "system") return "WebWindows 内置系统功能。";
     return "可关联到当前使用者的 WebWindows 功能。";
@@ -178,7 +185,7 @@
   function requestRemoval(app) {
     if (removing) return;
     pendingRemoval = app;
-    setParts(document.getElementById("removeFunctionMessage"), ["确定从当前使用者移除“", isolatedText(app.name), "”吗？"]);
+    setParts(document.getElementById("removeFunctionMessage"), ["确定从当前使用者移除“", isolatedText(app.name, true), "”吗？"]);
     const cleanupAvailable = canClearUserData(app);
     const checkbox = document.getElementById("removeFunctionClearData");
     const option = document.getElementById("removeFunctionDataOption");
@@ -201,7 +208,7 @@
     let dataCleared = false;
     removing = true;
     try {
-      setStatus(["正在移除 ", isolatedText(app.name), " 的使用关联……"]);
+      setStatus(["正在移除 ", isolatedText(app.name, true), " 的使用关联……"]);
       if (clearData) {
         const cleaner = window.WebWindows?.exodusData;
         if (!cleaner?.supports(app)) throw new Error("游戏数据清理服务未加载，请刷新后重试。");
@@ -210,7 +217,7 @@
       }
       await registry().uninstall(app.id, { retainData: !clearData });
       await renderCatalog();
-      setStatus([isolatedText(app.name), clearData
+      setStatus([isolatedText(app.name, true), clearData
         ? " 已移除，本浏览器中的游戏存档、截图和设置已清理。"
         : " 已移除；服务器程序文件、云资料和个人数据均已保留。"]);
     } catch (error) {
@@ -264,10 +271,10 @@
     } else if (!system) {
       actions.appendChild(actionButton("添加", "primary", async () => {
         try {
-          setStatus(["正在添加 ", isolatedText(app.name), "……"]);
+          setStatus(["正在添加 ", isolatedText(app.name, true), "……"]);
           await registry().install(app.id, { source: "repository" });
           await renderCatalog();
-          setStatus([isolatedText(app.name), " 已关联到当前使用者。"]);
+          setStatus([isolatedText(app.name, true), " 已关联到当前使用者。"]);
         } catch (error) {
           setStatus(error.message || "添加失败。", true);
         }

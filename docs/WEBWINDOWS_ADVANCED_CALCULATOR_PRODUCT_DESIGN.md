@@ -112,7 +112,7 @@
 
 ### 6.2 安装、数据与离线
 
-应用 ID `com.aryansoft.webwindows.calculator`；当前目录属性为 `type: application`、`category: office`、`install.defaultState: available`、`uninstallable: true`、`window.mode: iframe`，初始窗口为 440 × 760。移除使用关联后隐藏入口，默认保留历史/模板；后续提供独立且需明确确认的本机数据删除操作，并说明作用范围。用户账户同步如无已验证的数据契约则不启用。基础、科学、程序员、已打包单位和公式的离线目标仍按阶段路线图实施；目录可依赖现有回退/缓存，但首次离线安装可用性必须单独验收。
+应用 ID `com.aryansoft.webwindows.calculator`；当前目录属性为 `type: application`、`category: office`、`install.defaultState: available`、`uninstallable: true`、`window.mode: iframe`，初始窗口为 380 × 600，内容顶部对齐。移除使用关联后隐藏入口，默认保留历史/模板；后续提供独立且需明确确认的本机数据删除操作，并说明作用范围。用户账户同步如无已验证的数据契约则不启用。基础、科学、程序员、已打包单位和公式的离线目标仍按阶段路线图实施；目录可依赖现有回退/缓存，但首次离线安装可用性必须单独验收。
 
 建议 `.wwcalc` JSON 作为可移植的计算记录/模板格式候选，包含 schema 版本、公式/常数/规则引用及历史快照。仅在用户明确导入或导出时访问文件；拒绝执行导入内容，校验格式、大小和公式复杂度，并提供迁移预览。CSV 仅作数值表导出候选，不能承载全部元数据；打印或 PDF 留到后续阶段。
 

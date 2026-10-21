@@ -199,7 +199,7 @@ assert.equal(await apps.isDesktopVisible(calculatorId), true);
 await apps.launch(calculatorId);
 assert.deepEqual(openedWindows.at(-1), [
   "calculator", "高级计算器", "apps/calculator/index.html?v=1.0.0", "apps/calculator/icon.svg",
-  true, "", "440px", "760px"
+  true, "", "380px", "600px"
 ]);
 await apps.uninstall(calculatorId, { retainData: true });
 assert.equal(await apps.isInstalled(calculatorId), false);

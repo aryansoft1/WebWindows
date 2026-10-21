@@ -4,8 +4,8 @@
     "id": "aryansoft-main",
     "name": "WebWindows 功能仓库",
     "baseUrl": "/",
-    "catalogVersion": "2026.10.22.1",
-    "updatedAt": "2026-10-22T00:15:00+09:00"
+    "catalogVersion": "2026.10.22.2",
+    "updatedAt": "2026-10-22T00:30:00+09:00"
   },
   "apps": [
     {
@@ -598,8 +598,8 @@
       "window": {
         "mode": "iframe",
         "singleton": true,
-        "width": "440px",
-        "height": "760px"
+        "width": "380px",
+        "height": "600px"
       }
     },
     {

@@ -188,6 +188,22 @@ assert.deepEqual(openedWindows.at(-1), [
 await apps.uninstall(exodusId, { retainData: true });
 assert.equal(await apps.isInstalled(exodusId), false);
 assert.equal((await apps.getInstallation(exodusId)).retainData, true);
+const calculatorId = "com.aryansoft.webwindows.calculator";
+const calculator = await apps.get(calculatorId);
+assert.equal(calculator?.category, "office");
+assert.equal(await apps.isInstalled(calculatorId), false);
+await fs.access(new URL(`../${calculator.entry.split("?")[0]}`, import.meta.url));
+await fs.access(new URL(`../${calculator.icon.split("?")[0]}`, import.meta.url));
+await apps.install(calculatorId, { source: "repository" });
+assert.equal(await apps.isDesktopVisible(calculatorId), true);
+await apps.launch(calculatorId);
+assert.deepEqual(openedWindows.at(-1), [
+  "calculator", "高级计算器", "apps/calculator/index.html?v=1.0.0", "apps/calculator/icon.svg",
+  true, "", "440px", "760px"
+]);
+await apps.uninstall(calculatorId, { retainData: true });
+assert.equal(await apps.isInstalled(calculatorId), false);
+assert.equal((await apps.getInstallation(calculatorId)).retainData, true);
 assert.equal(await apps.isDesktopVisible("com.aryansoft.webwindows.sheet"), true);
 await apps.setDesktopVisible("com.aryansoft.webwindows.sheet", false);
 assert.equal(await apps.isDesktopVisible("com.aryansoft.webwindows.sheet"), false);

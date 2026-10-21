@@ -4,8 +4,8 @@
     "id": "aryansoft-main",
     "name": "WebWindows 功能仓库",
     "baseUrl": "/",
-    "catalogVersion": "2026.10.20.1",
-    "updatedAt": "2026-10-20T09:20:00+09:00"
+    "catalogVersion": "2026.10.22.1",
+    "updatedAt": "2026-10-22T00:15:00+09:00"
   },
   "apps": [
     {
@@ -573,6 +573,36 @@
       ]
     },
     {
+      "id": "com.aryansoft.webwindows.calculator",
+      "legacyIds": ["calculator"],
+      "type": "application",
+      "name": "高级计算器",
+      "description": "通用算式、括号编辑、科学函数与物理化学公式计算。",
+      "category": "office",
+      "version": "1.0.0",
+      "icon": "apps/calculator/icon.svg",
+      "entry": "apps/calculator/index.html?v=1.0.0",
+      "install": {
+        "defaultState": "available",
+        "source": "repository",
+        "uninstallable": true
+      },
+      "placement": {
+        "desktop": true,
+        "startMenu": true,
+        "startMenuGroup": "user",
+        "startMenuOrder": 70,
+        "allFunctions": true,
+        "taskbar": false
+      },
+      "window": {
+        "mode": "iframe",
+        "singleton": true,
+        "width": "440px",
+        "height": "760px"
+      }
+    },
+    {
       "id": "com.aryansoft.webwindows.exodus",
       "legacyIds": ["exodus"],
       "type": "application",
@@ -580,7 +610,7 @@
       "description": "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。",
       "category": "games",
       "dataManagement": {"adapter": "exodus-local-v1", "scope": "browser"},
-      "version": "0.1.0",
+      "version": "0.1.1",
       "icon": "apps/exodus/index.icon.png?v=20261020-icon-1",
       "entry": "apps/exodus/index.html?v=0.1.0",
       "install": {

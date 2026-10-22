@@ -19,6 +19,28 @@
     "com.aryansoft.webwindows.calculator"
   ];
 
+  const FEATURED_VIEW_PREFERENCE = {
+    installed: [
+      "com.aryansoft.webwindows.aplay",
+      "com.aryansoft.webwindows.dreama",
+      "com.aryansoft.webwindows.sheet"
+    ],
+    available: [
+      "com.aryansoft.webwindows.graphics",
+      "com.aryansoft.webwindows.calculator",
+      "com.aryansoft.webwindows.exodus"
+    ],
+    system: ["webwindows.system.navigation", "webwindows.system.camera"],
+    office: [
+      "com.aryansoft.webwindows.sheet",
+      "com.aryansoft.webwindows.write",
+      "com.aryansoft.webwindows.slide",
+      "com.aryansoft.webwindows.graphics",
+      "com.aryansoft.webwindows.calculator"
+    ],
+    games: ["com.aryansoft.webwindows.exodus"]
+  };
+
   const CATEGORY_LABEL = { games: "游戏", office: "办公与文件", system: "系统功能" };
   const PERMISSION_LABEL = { geolocation: "位置信息" };
 
@@ -368,9 +390,14 @@
   }
 
   function chooseFeaturedApp(records) {
-    const byId = new Map(records.map(({ app }) => [app.id, app]));
-    return FEATURED_PREFERENCE.map((id) => byId.get(id))
-      .find((app) => app) || records[0]?.app || null;
+    const matching = records.filter(({ app, association }) => matchesView(app, association));
+    const candidates = matching.length ? matching : records;
+    const preference = matching.length
+      ? FEATURED_VIEW_PREFERENCE[activeView] || FEATURED_PREFERENCE
+      : FEATURED_PREFERENCE;
+    const byId = new Map(candidates.map(({ app }) => [app.id, app]));
+    return preference.map((id) => byId.get(id))
+      .find((app) => app) || candidates[0]?.app || null;
   }
 
   function renderHero(records) {
@@ -462,8 +489,10 @@
       button.classList.toggle("active", button.dataset.view === view);
     });
     const text = viewText[view] || viewText.all;
-    document.getElementById("viewTitle").textContent = text[0];
-    document.getElementById("viewDescription").textContent = text[1];
+    const title = document.getElementById("viewTitle");
+    const description = document.getElementById("viewDescription");
+    if (title) title.textContent = text[0];
+    if (description) description.textContent = text[1];
     renderCatalog().catch((error) => setStatus(error.message, true));
   }
 
@@ -488,8 +517,10 @@
         button.classList.toggle("active", button.dataset.view === activeView);
       });
       const text = viewText.installed;
-      document.getElementById("viewTitle").textContent = text[0];
-      document.getElementById("viewDescription").textContent = text[1];
+      const title = document.getElementById("viewTitle");
+      const description = document.getElementById("viewDescription");
+      if (title) title.textContent = text[0];
+      if (description) description.textContent = text[1];
       await renderCatalog();
       setStatus([isolatedText(app.name, true), clearData
         ? " 已卸载，本浏览器中的游戏存档、截图和设置已清理。"

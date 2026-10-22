@@ -6,11 +6,11 @@
   <title>功能中心</title>
   <script src="/assets/js/webwindows-message.js?v=20261020-system-dialogs-1"></script>
 <script src="assets/js/locale-region.js?v=20260802-1"></script>
-  <script defer src="assets/js/tw.js?v=20261022-function-center-language-1"></script>
-<link rel="stylesheet" href="assets/css/function-center.css?v=20261021-card-wrap-1">
+  <script defer src="assets/js/tw.js?v=20261022-graphics-cloud-1"></script>
+<link rel="stylesheet" href="assets/css/function-center.css?v=20261022-store-1">
   <script defer src="assets/js/app-registry.js?v=20260729-5"></script>
   <script defer src="apps/exodus/data-cleanup.js?v=20261019-1"></script>
-  <script defer src="assets/js/function-center.js?v=20261022-function-center-language-1"></script>
+  <script defer src="assets/js/function-center.js?v=20261022-uninstall-flow-1"></script>
 </head>
 <body>
   <div class="function-center-shell">
@@ -23,12 +23,30 @@
         </div>
       </div>
       <nav aria-label="功能分类">
-        <button class="active" data-view="all">全部功能</button>
-        <button data-view="installed">我的功能</button>
-        <button data-view="available">可添加</button>
-        <button data-view="system">系统功能</button>
-        <button data-view="office">办公与文件</button>
-        <button data-view="games">游戏</button>
+        <button class="active" data-view="all">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span>全部功能</span>
+        </button>
+        <button data-view="installed">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.8l1.4 1.8h4.8A1.5 1.5 0 0 1 14 6.3v5.2a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m5.8 8.6 1.5 1.5 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>我的功能</span>
+        </button>
+        <button data-view="available">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 5.2v5.6M5.2 8h5.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span>可添加</span>
+        </button>
+        <button data-view="system">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 3.4v3.7c0 3.2-2 5.6-5 7.1-3-1.5-5-3.9-5-7.1V3.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m5.9 7.8 1.4 1.4 3-3.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>系统功能</span>
+        </button>
+        <button data-view="office">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.8" y="4.8" width="12.4" height="8.4" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.6 4.8V3.6A1.6 1.6 0 0 1 7.2 2h1.6a1.6 1.6 0 0 1 1.6 1.6v1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.8 8h12.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          <span>办公与文件</span>
+        </button>
+        <button data-view="games">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 4h7.2a3.4 3.4 0 0 1 3.4 3.7l-.4 3.4A2.4 2.4 0 0 1 12 13.2c-.8 0-1.3-.4-1.9-1l-.4-.4H6.3l-.4.4c-.6.6-1.1 1-1.9 1a2.4 2.4 0 0 1-2.6-2.1l-.4-3.4A3.4 3.4 0 0 1 4.4 4Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.4 7v2.4M4.2 8.2h2.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M11 7.2h.01M12.6 8.6h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>游戏</span>
+        </button>
       </nav>
       <div class="repository-state">
         <span id="repositoryIndicator"></span>
@@ -41,41 +59,104 @@
 
     <main class="function-center-main">
       <header class="function-center-header">
-        <div>
-          <h2 id="viewTitle">全部功能</h2>
-          <p id="viewDescription">浏览 WebWindows 当前提供的全部功能。</p>
+        <div class="function-center-search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m10.6 10.6 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <input id="functionCenterSearch" type="search" placeholder="搜索名称、功能 ID 或文件格式" aria-label="搜索功能">
         </div>
         <div class="function-center-header-actions">
+          <button id="refreshCatalog" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M13.4 1.8v2.8h-2.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            刷新
+          </button>
           <button id="developerCenterEntry" type="button">开发者中心</button>
           <span id="accountScope" class="account-scope">本机使用者</span>
         </div>
       </header>
 
-      <div class="function-center-toolbar">
-        <input id="functionCenterSearch" type="search" placeholder="搜索名称、功能 ID 或文件格式" aria-label="搜索功能">
-        <button id="refreshCatalog" type="button">刷新</button>
-      </div>
+      <section id="heroFeatured" class="feature-hero" hidden>
+        <div class="feature-hero-copy">
+          <span class="feature-eyebrow">精选推荐</span>
+          <h2 id="heroTitle"></h2>
+          <p id="heroDescription"></p>
+          <div id="heroMeta" class="feature-hero-meta"></div>
+          <div id="heroActions" class="feature-hero-actions"></div>
+        </div>
+        <div class="feature-hero-art"><img id="heroIcon" alt=""></div>
+      </section>
 
       <div id="catalogSummary" class="catalog-summary"></div>
       <div id="catalogStatus" class="catalog-status" role="status">正在读取功能仓库……</div>
+
+      <div id="homeSections" hidden>
+        <section class="catalog-section" data-section="apps">
+          <header class="catalog-section-header">
+            <h3>应用</h3>
+            <p>面向日常使用的用户功能。</p>
+          </header>
+          <div class="catalog-grid" data-section-grid="apps"></div>
+        </section>
+        <section class="catalog-section" data-section="office">
+          <header class="catalog-section-header">
+            <h3>办公与文件</h3>
+            <p>处理云资料中的文档、表格与演示文稿。</p>
+          </header>
+          <div class="catalog-grid" data-section-grid="office"></div>
+        </section>
+        <section class="catalog-section" data-section="games">
+          <header class="catalog-section-header">
+            <h3>游戏</h3>
+            <p>添加与管理游戏，开始新的旅程。</p>
+          </header>
+          <div class="catalog-grid" data-section-grid="games"></div>
+        </section>
+        <section class="catalog-section" data-section="system">
+          <header class="catalog-section-header">
+            <h3>系统功能</h3>
+            <p>随 WebWindows 提供的内置功能。</p>
+          </header>
+          <div class="catalog-grid" data-section-grid="system"></div>
+        </section>
+      </div>
+
       <section id="catalogGrid" class="catalog-grid" aria-live="polite"></section>
     </main>
   </div>
 
   <dialog id="removeFunctionDialog">
     <form method="dialog">
-      <h3>移除功能</h3>
+      <h3>卸载功能</h3>
       <p id="removeFunctionMessage"></p>
-      <div id="removeFunctionNote" class="remove-function-note">这只会解除当前使用者的功能关联。服务器程序文件、云资料和个人数据都会保留。</div>
+      <div id="removeFunctionNote" class="remove-function-note">卸载后会从“我的功能”、开始菜单和桌面移除；云资料和个人数据保留。</div>
       <div id="removeFunctionDataOption" class="remove-function-data" hidden>
         <label for="removeFunctionClearData"><input id="removeFunctionClearData" type="checkbox">同时删除此浏览器中的游戏存档、截图和设置</label>
         <p>将清除本浏览器内所有“出埃及记”游戏数据，无法撤销。请先关闭游戏窗口。其他应用、Windows 版和其他设备的数据不受影响。</p>
       </div>
       <div class="dialog-actions">
         <button value="cancel">取消</button>
-        <button id="removeFunctionConfirm" value="confirm" class="danger">确认移除</button>
+        <button id="removeFunctionConfirm" value="confirm" class="danger">确认卸载</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="functionDetailDialog">
+    <div class="detail-shell">
+      <button id="functionDetailClose" class="detail-close" type="button" aria-label="关闭">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <header class="detail-header">
+        <img id="functionDetailIcon" alt="">
+        <div>
+          <h3 id="functionDetailName"></h3>
+          <div id="functionDetailTags" class="detail-tags"></div>
+        </div>
+      </header>
+      <div class="detail-body">
+        <p id="functionDetailDescription" class="detail-description"></p>
+        <dl id="functionDetailFacts" class="detail-facts"></dl>
+        <div id="functionDetailFormats" class="detail-formats"></div>
+      </div>
+      <div id="functionDetailActions" class="detail-actions"></div>
+    </div>
   </dialog>
 </body>
 </html>

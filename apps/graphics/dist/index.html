@@ -5,52 +5,71 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#f4f6fa">
-    <title>WebWindows Graphics</title>
+    <title>Graphics</title>
     <script>
       window.WebWindows = window.WebWindows || Object.create(null);
     </script>
-    <script type="module" crossorigin src="./assets/index-CF3Tioa7.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Ckwi5eyn.css">
+    <script type="module" crossorigin src="./assets/index-DzfCqqoM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dz0MshvT.css">
   </head>
   <body>
     <div class="graphics-app" id="graphicsApp">
       <header class="topbar">
         <div class="brand"><img src="./assets/icon-ROzbPXLX.svg" alt=""><span>Graphics</span></div>
-        <div class="file-actions" role="toolbar" aria-label="File actions" data-i18n-aria="fileActions">
-          <button data-action="new" data-i18n="new">New</button>
-          <button data-action="open-local" data-i18n="openLocal">Open</button>
-          <button data-action="open-cloud" data-i18n="openCloud">Open cloud</button>
-          <button data-action="save-local" class="primary" data-i18n="saveLocal">Save project</button>
-          <button data-action="save-cloud" data-i18n="saveCloud">Save to cloud</button>
-          <span class="action-divider"></span>
+        <div class="document-actions topbar-group" role="toolbar" aria-label="File actions" data-i18n-aria="fileActions">
+          <button class="action-button" data-action="new" data-i18n-title="new" title="New" aria-label="New">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l3 3V20.25H7zM14 3.75v3h3M12 10v6M9 13h6"/></svg>
+            <span class="action-label" data-i18n="new">New</span>
+          </button>
+          <button class="action-button" data-action="open-cloud" data-i18n-title="openCloud" title="Open from cloud" aria-label="Open from cloud">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.25H17a3.75 3.75 0 0 0 .5-7.47A5.8 5.8 0 0 0 6.55 9.2a4.55 4.55 0 0 0 .65 9.05ZM12 10.5v5M9.9 13.4 12 15.5l2.1-2.1"/></svg>
+            <span class="action-label" data-i18n="openCloud">Open cloud</span>
+          </button>
+          <button class="action-button primary" data-action="save-cloud" data-i18n-title="saveCloud" title="Save to cloud" aria-label="Save to cloud">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 18.25H17a3.75 3.75 0 0 0 .5-7.47A5.8 5.8 0 0 0 6.55 9.2a4.55 4.55 0 0 0 .65 9.05ZM12 15.5v-5M9.9 12.6 12 10.5l2.1 2.1"/></svg>
+            <span class="action-label" data-i18n="saveCloud">Save to cloud</span>
+          </button>
+        </div>
+        <span class="action-divider" aria-hidden="true"></span>
+        <div class="edit-actions topbar-group" role="toolbar" aria-label="Edit actions">
+          <button class="icon-button" data-action="undo" data-i18n-title="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 8-4 4 4 4M5 12h8a6 6 0 0 1 6 6"/></svg></button>
+          <button class="icon-button" data-action="redo" data-i18n-title="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 8 4 4-4 4M19 12h-8a6 6 0 0 0-6 6"/></svg></button>
+        </div>
+        <div class="document-status">
+          <strong id="documentName">Untitled design</strong>
+          <span id="saveStatus" role="status" data-i18n="saved">Saved</span>
+        </div>
+        <div class="export-actions topbar-group">
           <select id="exportFormat" aria-label="Export format" data-i18n-aria="export">
             <option value="image/png">PNG</option>
             <option value="image/jpeg">JPEG</option>
             <option value="image/webp">WebP</option>
           </select>
-          <button data-action="export" data-i18n="export">Export image</button>
+          <button class="action-button" data-action="export" data-i18n-title="export" title="Export image" aria-label="Export image">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.75h9l5 5v7.5H5zM14 5.75v5h5M12 17v-5M9.9 14.1 12 12l2.1 2.1"/></svg>
+            <span class="action-label" data-i18n="export">Export image</span>
+          </button>
         </div>
         <div class="system-actions">
-          <span id="saveStatus" role="status" data-i18n="saved">Saved</span>
           <select id="languageSelect" aria-label="Language" data-i18n-aria="language">
             <option value="zh">简体中文</option>
             <option value="tw">繁體中文</option>
             <option value="en">English</option>
             <option value="jp">日本語</option>
           </select>
-          <button data-action="theme" aria-label="Toggle theme" data-i18n-aria="systemTheme" title="Toggle theme">◐</button>
+          <button class="icon-button" data-action="theme" aria-label="Toggle theme" data-i18n-aria="systemTheme" title="Toggle theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17zM12 3.5a8.5 8.5 0 0 1 0 17"/></svg></button>
         </div>
       </header>
 
       <main class="workspace">
         <nav class="toolbox" aria-label="Drawing tools" data-i18n-aria="drawingTools">
-          <button data-tool="select" class="active" data-i18n-title="select" title="Select">↖</button>
-          <button data-tool="rect" data-i18n-title="rectangle" title="Rectangle">▭</button>
-          <button data-tool="ellipse" data-i18n-title="ellipse" title="Ellipse">◯</button>
-          <button data-tool="line" data-i18n-title="line" title="Line">／</button>
-          <button data-tool="brush" data-i18n-title="brush" title="Brush">✎</button>
-          <button data-tool="text" data-i18n-title="text" title="Text">T</button>
-          <button data-action="add-image" data-i18n-title="addImage" title="Add image">▧</button>
+          <button data-tool="select" class="active" data-i18n-title="select" title="Select" aria-label="Select"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled-icon" d="M5 3.5 18.2 12l-6.15 1.25 3.4 5.9-3.2 1.85-3.4-5.9L5 20.1z"/></svg></button>
+          <button data-tool="rect" data-i18n-title="rectangle" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5.5" width="15" height="13" rx="1.25"/></svg></button>
+          <button data-tool="ellipse" data-i18n-title="ellipse" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6.5"/></svg></button>
+          <button data-tool="line" data-i18n-title="line" title="Line" aria-label="Line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 14-14"/><circle cx="5" cy="19" r="1.25"/><circle cx="19" cy="5" r="1.25"/></svg></button>
+          <button data-tool="brush" data-i18n-title="brush" title="Brush" aria-label="Brush"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.2 4.3 4.3 -7.9 7.9 -4.9 .7 .7 -4.9ZM13 6.7l4.3 4.3M6 18.1c-1.35.15-2.1.9-2.25 2.15 1.25-.15 2-.9 2.25-2.15Z"/></svg></button>
+          <button data-tool="text" data-i18n-title="text" title="Text" aria-label="Text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14M12 5.5v13M8.5 18.5h7"/></svg></button>
+          <button data-action="add-image" data-i18n-title="addImage" title="Add image" aria-label="Add image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><circle cx="9" cy="9.5" r="1.5"/><path d="m5.5 17 4.3-4.2 2.8 2.6 2.1-2 3.8 3.6"/></svg></button>
           <span class="tool-separator"></span>
           <label class="color-control" data-i18n-title="fillColor" title="Fill color">
             <span>●</span><input id="fillColor" type="color" value="#4f75ff" aria-label="Fill color">
@@ -58,13 +77,10 @@
           <label class="color-control" data-i18n-title="strokeColor" title="Stroke color">
             <span>◉</span><input id="strokeColor" type="color" value="#26344d" aria-label="Stroke color">
           </label>
-          <button data-action="undo" data-i18n-title="undo" title="Undo">↶</button>
-          <button data-action="redo" data-i18n-title="redo" title="Redo">↷</button>
         </nav>
 
         <section class="canvas-area" aria-label="Canvas workspace" data-i18n-aria="canvasWorkspace">
           <div class="canvas-toolbar">
-            <strong id="documentName">Untitled design</strong>
             <div class="zoom-controls">
               <button data-action="zoom-out" aria-label="Zoom out" data-i18n-aria="zoomOut">−</button>
               <span id="zoomLabel">100%</span>
@@ -75,7 +91,7 @@
           <div class="stage-container" id="stageContainer" aria-label="Drawing canvas" data-i18n-aria="drawingCanvas"></div>
           <div class="canvas-footer">
             <span id="documentSize">1600 × 1000 px</span>
-            <span data-i18n="offlineReady">Editing works offline</span>
+            <span data-i18n="cloudReady">Cloud resource workflow</span>
           </div>
         </section>
 
@@ -116,18 +132,8 @@
             </div>
             <button data-action="apply-image-adjustments" class="apply-properties" data-i18n="apply">Apply</button>
           </section>
-          <section class="panel-section help-panel">
-            <h2 data-i18n="shortcuts">Shortcuts</h2>
-            <p><kbd>Ctrl</kbd> + <kbd>Z</kbd> <span data-i18n="undo">Undo</span></p>
-            <p><kbd>Ctrl</kbd> + <kbd>Y</kbd> <span data-i18n="redo">Redo</span></p>
-            <p><kbd>Ctrl</kbd> + <kbd>S</kbd> <span data-i18n="saveLocal">Save project</span></p>
-            <p><kbd>Del</kbd> <span data-i18n="deleteSelection">Delete selection</span></p>
-          </section>
         </aside>
       </main>
-
-      <input id="localOpenInput" type="file" accept=".wwgfx,application/vnd.webwindows.graphics" hidden>
-      <input id="imageOpenInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
 
       <dialog id="newDocumentDialog" class="app-dialog">
         <form method="dialog" id="newDocumentForm">

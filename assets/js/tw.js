@@ -633,7 +633,15 @@ Object.assign(languageCatalog.tw, {
   "出埃及记": "出埃及記",
   "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。": "走進尼羅河、紅海與曠野的四十章旅程。支援鍵盤操作、瀏覽器本機存檔與行旅地圖。",
   "WebWindows Graphics／图形设计": "WebWindows Graphics／圖形設計",
-  "离线绘图、图层、文字与常见图像导出。": "離線繪圖、圖層、文字與常見圖像匯出。"
+  "离线绘图、图层、文字与常见图像导出。": "離線繪圖、圖層、文字與常見圖像匯出。",
+  "云资料图形编辑、图层、文字与常见图像导出。": "雲端資料圖形編輯、圖層、文字與常見圖像匯出。",
+  "精选推荐": "精選推薦", "官方": "官方", "应用": "應用",
+  "面向日常使用的用户功能。": "面向日常使用的使用者功能。",
+  "处理云资料中的文档、表格与演示文稿。": "處理雲端資料中的文件、表格與簡報。",
+  "添加与管理游戏，开始新的旅程。": "新增與管理遊戲，開始新的旅程。",
+  "随 WebWindows 提供的内置功能。": "隨 WebWindows 提供的內建功能。",
+  "查看详情": "查看詳情", "分类": "分類", "状态": "狀態",
+  "权限": "權限", "位置信息": "位置資訊", "关闭": "關閉"
 });
 Object.assign(languageCatalog.en, {
   "支持下方列出的文件格式。": "Supports the file formats listed below.",
@@ -655,7 +663,15 @@ Object.assign(languageCatalog.en, {
   "出埃及记": "Exodus",
   "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。": "A forty-chapter journey through the Nile, the Red Sea, and the wilderness. Supports keyboard controls, local browser saves, and a journey map.",
   "WebWindows Graphics／图形设计": "WebWindows Graphics / Graphic Design",
-  "离线绘图、图层、文字与常见图像导出。": "Offline drawing, layers, text, and export to common image formats."
+  "离线绘图、图层、文字与常见图像导出。": "Offline drawing, layers, text, and export to common image formats.",
+  "云资料图形编辑、图层、文字与常见图像导出。": "Cloud graphics editing, layers, text, and export to common image formats.",
+  "精选推荐": "Featured", "官方": "Official", "应用": "Apps",
+  "面向日常使用的用户功能。": "User features for everyday use.",
+  "处理云资料中的文档、表格与演示文稿。": "Work with documents, spreadsheets, and presentations in Cloud Files.",
+  "添加与管理游戏，开始新的旅程。": "Add and manage games, and start a new journey.",
+  "随 WebWindows 提供的内置功能。": "Built-in features included with WebWindows.",
+  "查看详情": "View details", "分类": "Category", "状态": "Status",
+  "权限": "Permissions", "位置信息": "Location", "关闭": "Close"
 });
 Object.assign(languageCatalog.jp, {
   "支持下方列出的文件格式。": "以下のファイル形式に対応しています。",
@@ -677,7 +693,15 @@ Object.assign(languageCatalog.jp, {
   "出埃及记": "出エジプト記",
   "走进尼罗河、红海与旷野的四十章旅程。支持键盘操作、浏览器本地存档与行旅地图。": "ナイル川、紅海、荒野を巡る全40章の旅。キーボード操作、ブラウザー内のセーブデータ、旅の地図に対応。",
   "WebWindows Graphics／图形设计": "WebWindows Graphics／グラフィックデザイン",
-  "离线绘图、图层、文字与常见图像导出。": "オフライン描画、レイヤー、テキスト、各種画像形式への書き出しに対応。"
+  "离线绘图、图层、文字与常见图像导出。": "オフライン描画、レイヤー、テキスト、各種画像形式への書き出しに対応。",
+  "云资料图形编辑、图层、文字与常见图像导出。": "クラウド資料でのグラフィック編集、レイヤー、テキスト、各種画像形式への書き出しに対応。",
+  "精选推荐": "おすすめ", "官方": "公式", "应用": "アプリ",
+  "面向日常使用的用户功能。": "日常の利用に役立つユーザー機能です。",
+  "处理云资料中的文档、表格与演示文稿。": "クラウド資料内の文書、表計算、プレゼンテーションを扱います。",
+  "添加与管理游戏，开始新的旅程。": "ゲームを追加・管理し、新しい旅を始めましょう。",
+  "随 WebWindows 提供的内置功能。": "WebWindows に含まれる組み込み機能です。",
+  "查看详情": "詳細を見る", "分类": "カテゴリ", "状态": "状態",
+  "权限": "権限", "位置信息": "位置情報", "关闭": "閉じる"
 });
 Object.assign(languageCatalog.en, {
   "照相机与扫描": "Camera & Scanner",

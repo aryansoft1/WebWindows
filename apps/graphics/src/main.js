@@ -11,16 +11,16 @@ import { startApplicationActionsBridge } from "./application-actions.js";
 
 const messages = {
   zh: {
-    new: "新建", newDocument: "新建画布", documentName: "名称", width: "宽度", height: "高度", openLocal: "打开项目", openCloud: "从云资料打开", saveLocal: "保存项目", saveCloud: "保存到云资料", export: "导出图像", saved: "已保存", unsaved: "正在保存…", saving: "保存中…", layers: "图层", properties: "属性", apply: "应用", shortcuts: "快捷键", undo: "撤销", redo: "重做", deleteSelection: "删除所选对象", fit: "适合窗口", offlineReady: "离线可编辑", select: "选择", rectangle: "矩形", ellipse: "椭圆", line: "直线", brush: "画笔", text: "文字", addImage: "插入图像", fillColor: "填充颜色", strokeColor: "描边颜色", addLayer: "新建图层", moveUp: "上移图层", moveDown: "下移图层", deleteLayer: "删除图层", cancel: "取消", create: "创建", fill: "填充", stroke: "描边", lock: "锁定", unlock: "解锁", show: "显示", hide: "隐藏", renameLayer: "重命名图层", noSelection: "选择一个对象以编辑属性。", noSelectionDelete: "请先选择一个对象。", askText: "输入要放置的文字：", confirmNew: "当前更改已自动保存。仍要新建画布吗？", confirmOpen: "当前更改已自动保存。仍要打开另一个项目吗？", projectOpened: "项目已打开", projectSaved: "项目已下载", cloudOpened: "已从云资料打开项目", cloudSaved: "项目已保存到云资料", imageAdded: "图像已插入", exported: "图像已导出", cloudUnavailable: "云资料对话框当前不可用。", cloudTooLarge: "项目超过云资料 15 MB 限制。请下载到本机。", noProject: "没有找到本机恢复项目。", invalidImage: "请选择 PNG、JPEG 或 WebP 图像（最大 15 MB）。", imageTooLarge: "图像像素或文件大小超出限制。", exportFailed: "无法导出该图像。", saveFailed: "自动保存失败。请检查浏览器空间并下载项目备份。", operationFailed: "操作失败：{reason}", onlyOneLayer: "文档至少需要保留一个图层。", layerLocked: "该图层已锁定。", welcome: "新建或打开一个项目开始编辑。", systemTheme: "切换浅色/深色主题", emptyLayer: "空图层", notSavedYet: "正在准备本机恢复…"
+    new: "新建", newDocument: "新建画布", documentName: "名称", width: "宽度", height: "高度", openLocal: "打开项目", openCloud: "从云资料打开", saveLocal: "保存项目", saveCloud: "保存到云资料", export: "导出图像", saved: "已保存", unsaved: "正在保存…", saving: "保存中…", layers: "图层", properties: "属性", apply: "应用", shortcuts: "快捷键", undo: "撤销", redo: "重做", deleteSelection: "删除所选对象", fit: "适合窗口", cloudReady: "云资料工作流", select: "选择", rectangle: "矩形", ellipse: "椭圆", line: "直线", brush: "画笔", text: "文字", addImage: "插入图像", fillColor: "填充颜色", strokeColor: "描边颜色", addLayer: "新建图层", moveUp: "上移图层", moveDown: "下移图层", deleteLayer: "删除图层", cancel: "取消", create: "创建", fill: "填充", stroke: "描边", lock: "锁定", unlock: "解锁", show: "显示", hide: "隐藏", renameLayer: "重命名图层", noSelection: "选择一个对象以编辑属性。", noSelectionDelete: "请先选择一个对象。", askText: "输入要放置的文字：", confirmNew: "当前更改已自动保存。仍要新建画布吗？", confirmOpen: "当前更改已自动保存。仍要打开另一个项目吗？", projectOpened: "项目已打开", projectSaved: "项目已保存", cloudOpened: "已从云资料打开项目", cloudSaved: "项目已保存到云资料", imageAdded: "图像已插入", exported: "图像已导出", cloudUnavailable: "云资料对话框当前不可用。", cloudTooLarge: "项目超过云资料 15 MB 限制，请缩减内容后再保存。", noProject: "没有找到恢复项目。", invalidImage: "请选择 PNG、JPEG 或 WebP 图像（最大 15 MB）。", imageTooLarge: "图像像素或文件大小超出限制。", exportFailed: "无法导出该图像。", saveFailed: "自动恢复保存失败，请检查浏览器空间并尽快保存到云资料。", operationFailed: "操作失败：{reason}", onlyOneLayer: "文档至少需要保留一个图层。", layerLocked: "该图层已锁定。", welcome: "新建或打开一个项目开始编辑。", systemTheme: "切换浅色/深色主题", emptyLayer: "空图层", notSavedYet: "正在准备恢复…"
   },
   tw: {
-    new: "新增", newDocument: "新增畫布", documentName: "名稱", width: "寬度", height: "高度", openLocal: "開啟專案", openCloud: "從雲端資料開啟", saveLocal: "儲存專案", saveCloud: "儲存到雲端資料", export: "匯出影像", saved: "已儲存", unsaved: "正在儲存…", saving: "儲存中…", layers: "圖層", properties: "屬性", apply: "套用", shortcuts: "快速鍵", undo: "復原", redo: "重做", deleteSelection: "刪除所選物件", fit: "符合視窗", offlineReady: "可離線編輯", select: "選取", rectangle: "矩形", ellipse: "橢圓", line: "直線", brush: "筆刷", text: "文字", addImage: "插入影像", fillColor: "填滿色彩", strokeColor: "描邊色彩", addLayer: "新增圖層", moveUp: "上移圖層", moveDown: "下移圖層", deleteLayer: "刪除圖層", cancel: "取消", create: "建立", fill: "填滿", stroke: "描邊", lock: "鎖定", unlock: "解除鎖定", show: "顯示", hide: "隱藏", renameLayer: "重新命名圖層", noSelection: "選取物件以編輯屬性。", noSelectionDelete: "請先選取物件。", askText: "輸入要放置的文字：", confirmNew: "目前變更已自動儲存。仍要新增畫布嗎？", confirmOpen: "目前變更已自動儲存。仍要開啟其他專案嗎？", projectOpened: "專案已開啟", projectSaved: "專案已下載", cloudOpened: "已從雲端資料開啟專案", cloudSaved: "專案已儲存到雲端資料", imageAdded: "影像已插入", exported: "影像已匯出", cloudUnavailable: "雲端資料對話框目前無法使用。", cloudTooLarge: "專案超過雲端資料 15 MB 限制。請下載到本機。", noProject: "找不到本機復原專案。", invalidImage: "請選擇 PNG、JPEG 或 WebP 影像（最大 15 MB）。", imageTooLarge: "影像像素或檔案大小超出限制。", exportFailed: "無法匯出此影像。", saveFailed: "自動儲存失敗。請檢查瀏覽器空間並下載專案備份。", operationFailed: "操作失敗：{reason}", onlyOneLayer: "文件至少需要保留一個圖層。", layerLocked: "此圖層已鎖定。", welcome: "新增或開啟專案以開始編輯。", systemTheme: "切換淺色/深色主題", emptyLayer: "空圖層", notSavedYet: "正在準備本機復原…"
+    new: "新增", newDocument: "新增畫布", documentName: "名稱", width: "寬度", height: "高度", openLocal: "開啟專案", openCloud: "從雲端資料開啟", saveLocal: "儲存專案", saveCloud: "儲存到雲端資料", export: "匯出影像", saved: "已儲存", unsaved: "正在儲存…", saving: "儲存中…", layers: "圖層", properties: "屬性", apply: "套用", shortcuts: "快速鍵", undo: "復原", redo: "重做", deleteSelection: "刪除所選物件", fit: "符合視窗", cloudReady: "雲端資料工作流程", select: "選取", rectangle: "矩形", ellipse: "橢圓", line: "直線", brush: "筆刷", text: "文字", addImage: "插入影像", fillColor: "填滿色彩", strokeColor: "描邊色彩", addLayer: "新增圖層", moveUp: "上移圖層", moveDown: "下移圖層", deleteLayer: "刪除圖層", cancel: "取消", create: "建立", fill: "填滿", stroke: "描邊", lock: "鎖定", unlock: "解除鎖定", show: "顯示", hide: "隱藏", renameLayer: "重新命名圖層", noSelection: "選取物件以編輯屬性。", noSelectionDelete: "請先選取物件。", askText: "輸入要放置的文字：", confirmNew: "目前變更已自動儲存。仍要新增畫布嗎？", confirmOpen: "目前變更已自動儲存。仍要開啟其他專案嗎？", projectOpened: "專案已開啟", projectSaved: "專案已儲存", cloudOpened: "已從雲端資料開啟專案", cloudSaved: "專案已儲存到雲端資料", imageAdded: "影像已插入", exported: "影像已匯出", cloudUnavailable: "雲端資料對話框目前無法使用。", cloudTooLarge: "專案超過雲端資料 15 MB 限制，請縮減內容後再儲存。", noProject: "找不到復原專案。", invalidImage: "請選擇 PNG、JPEG 或 WebP 影像（最大 15 MB）。", imageTooLarge: "影像像素或檔案大小超出限制。", exportFailed: "無法匯出此影像。", saveFailed: "自動復原儲存失敗，請檢查瀏覽器空間並儘快儲存到雲端資料。", operationFailed: "操作失敗：{reason}", onlyOneLayer: "文件至少需要保留一個圖層。", layerLocked: "此圖層已鎖定。", welcome: "新增或開啟專案以開始編輯。", systemTheme: "切換淺色/深色主題", emptyLayer: "空圖層", notSavedYet: "正在準備復原…"
   },
   en: {
-    new: "New", newDocument: "New document", documentName: "Name", width: "Width", height: "Height", openLocal: "Open project", openCloud: "Open from cloud", saveLocal: "Save project", saveCloud: "Save to cloud", export: "Export image", saved: "Saved", unsaved: "Saving…", saving: "Saving…", layers: "Layers", properties: "Properties", apply: "Apply", shortcuts: "Shortcuts", undo: "Undo", redo: "Redo", deleteSelection: "Delete selection", fit: "Fit", offlineReady: "Editing works offline", select: "Select", rectangle: "Rectangle", ellipse: "Ellipse", line: "Line", brush: "Brush", text: "Text", addImage: "Add image", fillColor: "Fill color", strokeColor: "Stroke color", addLayer: "Add layer", moveUp: "Move layer up", moveDown: "Move layer down", deleteLayer: "Delete layer", cancel: "Cancel", create: "Create", fill: "Fill", stroke: "Stroke", lock: "Lock", unlock: "Unlock", show: "Show", hide: "Hide", renameLayer: "Rename layer", noSelection: "Select an object to edit its properties.", noSelectionDelete: "Select an object first.", askText: "Enter the text to place:", confirmNew: "Current changes are saved automatically. Create a new canvas anyway?", confirmOpen: "Current changes are saved automatically. Open another project anyway?", projectOpened: "Project opened", projectSaved: "Project downloaded", cloudOpened: "Project opened from cloud", cloudSaved: "Project saved to cloud", imageAdded: "Image added", exported: "Image exported", cloudUnavailable: "The cloud file dialog is unavailable.", cloudTooLarge: "The project exceeds the 15 MB cloud limit. Download it locally instead.", noProject: "No local recovery project was found.", invalidImage: "Choose a PNG, JPEG, or WebP image (up to 15 MB).", imageTooLarge: "The image exceeds the pixel or file size limit.", exportFailed: "This image could not be exported.", saveFailed: "Automatic saving failed. Check browser storage and download a project backup.", operationFailed: "Operation failed: {reason}", onlyOneLayer: "A document must keep at least one layer.", layerLocked: "This layer is locked.", welcome: "Create or open a project to start editing.", systemTheme: "Toggle light or dark theme", emptyLayer: "Empty layer", notSavedYet: "Preparing local recovery…"
+    new: "New", newDocument: "New document", documentName: "Name", width: "Width", height: "Height", openLocal: "Open project", openCloud: "Open from cloud", saveLocal: "Save project", saveCloud: "Save to cloud", export: "Export image", saved: "Saved", unsaved: "Saving…", saving: "Saving…", layers: "Layers", properties: "Properties", apply: "Apply", shortcuts: "Shortcuts", undo: "Undo", redo: "Redo", deleteSelection: "Delete selection", fit: "Fit", cloudReady: "Cloud resource workflow", select: "Select", rectangle: "Rectangle", ellipse: "Ellipse", line: "Line", brush: "Brush", text: "Text", addImage: "Add image", fillColor: "Fill color", strokeColor: "Stroke color", addLayer: "Add layer", moveUp: "Move layer up", moveDown: "Move layer down", deleteLayer: "Delete layer", cancel: "Cancel", create: "Create", fill: "Fill", stroke: "Stroke", lock: "Lock", unlock: "Unlock", show: "Show", hide: "Hide", renameLayer: "Rename layer", noSelection: "Select an object to edit its properties.", noSelectionDelete: "Select an object first.", askText: "Enter the text to place:", confirmNew: "Current changes are saved automatically. Create a new canvas anyway?", confirmOpen: "Current changes are saved automatically. Open another project anyway?", projectOpened: "Project opened", projectSaved: "Project saved", cloudOpened: "Project opened from cloud", cloudSaved: "Project saved to cloud", imageAdded: "Image added", exported: "Image exported", cloudUnavailable: "The cloud file dialog is unavailable.", cloudTooLarge: "The project exceeds the 15 MB cloud limit. Reduce its content before saving again.", noProject: "No recovery project was found.", invalidImage: "Choose a PNG, JPEG, or WebP image (up to 15 MB).", imageTooLarge: "The image exceeds the pixel or file size limit.", exportFailed: "This image could not be exported.", saveFailed: "Recovery saving failed. Check browser storage and save to cloud as soon as possible.", operationFailed: "Operation failed: {reason}", onlyOneLayer: "A document must keep at least one layer.", layerLocked: "This layer is locked.", welcome: "Create or open a project to start editing.", systemTheme: "Toggle light or dark theme", emptyLayer: "Empty layer", notSavedYet: "Preparing recovery…"
   },
   jp: {
-    new: "新規", newDocument: "新しいキャンバス", documentName: "名前", width: "幅", height: "高さ", openLocal: "プロジェクトを開く", openCloud: "クラウドから開く", saveLocal: "プロジェクトを保存", saveCloud: "クラウドに保存", export: "画像を書き出す", saved: "保存済み", unsaved: "保存中…", saving: "保存中…", layers: "レイヤー", properties: "プロパティ", apply: "適用", shortcuts: "ショートカット", undo: "元に戻す", redo: "やり直し", deleteSelection: "選択したオブジェクトを削除", fit: "全体表示", offlineReady: "オフラインで編集できます", select: "選択", rectangle: "四角形", ellipse: "楕円", line: "直線", brush: "ブラシ", text: "テキスト", addImage: "画像を追加", fillColor: "塗りの色", strokeColor: "線の色", addLayer: "レイヤーを追加", moveUp: "レイヤーを上へ", moveDown: "レイヤーを下へ", deleteLayer: "レイヤーを削除", cancel: "キャンセル", create: "作成", fill: "塗り", stroke: "線", lock: "ロック", unlock: "ロック解除", show: "表示", hide: "非表示", renameLayer: "レイヤー名を変更", noSelection: "オブジェクトを選択してプロパティを編集します。", noSelectionDelete: "先にオブジェクトを選択してください。", askText: "配置するテキストを入力してください：", confirmNew: "変更は自動保存されています。新しいキャンバスを作成しますか？", confirmOpen: "変更は自動保存されています。別のプロジェクトを開きますか？", projectOpened: "プロジェクトを開きました", projectSaved: "プロジェクトをダウンロードしました", cloudOpened: "クラウドからプロジェクトを開きました", cloudSaved: "クラウドに保存しました", imageAdded: "画像を追加しました", exported: "画像を書き出しました", cloudUnavailable: "クラウドファイルダイアログを利用できません。", cloudTooLarge: "プロジェクトがクラウドの15 MB制限を超えています。ローカルにダウンロードしてください。", noProject: "復元できるローカルプロジェクトがありません。", invalidImage: "PNG、JPEG、WebP画像を選択してください（最大15 MB）。", imageTooLarge: "画像のピクセル数またはファイルサイズが上限を超えています。", exportFailed: "画像を書き出せませんでした。", saveFailed: "自動保存に失敗しました。ブラウザーの保存領域を確認し、バックアップをダウンロードしてください。", operationFailed: "操作に失敗しました：{reason}", onlyOneLayer: "レイヤーを1つ以上残してください。", layerLocked: "このレイヤーはロックされています。", welcome: "プロジェクトを作成または開いて編集を始めてください。", systemTheme: "ライト/ダークテーマを切り替える", emptyLayer: "空のレイヤー", notSavedYet: "ローカル復元を準備中…"
+    new: "新規", newDocument: "新しいキャンバス", documentName: "名前", width: "幅", height: "高さ", openLocal: "プロジェクトを開く", openCloud: "クラウドから開く", saveLocal: "プロジェクトを保存", saveCloud: "クラウドに保存", export: "画像を書き出す", saved: "保存済み", unsaved: "保存中…", saving: "保存中…", layers: "レイヤー", properties: "プロパティ", apply: "適用", shortcuts: "ショートカット", undo: "元に戻す", redo: "やり直し", deleteSelection: "選択したオブジェクトを削除", fit: "全体表示", cloudReady: "クラウドリソース", select: "選択", rectangle: "四角形", ellipse: "楕円", line: "直線", brush: "ブラシ", text: "テキスト", addImage: "画像を追加", fillColor: "塗りの色", strokeColor: "線の色", addLayer: "レイヤーを追加", moveUp: "レイヤーを上へ", moveDown: "レイヤーを下へ", deleteLayer: "レイヤーを削除", cancel: "キャンセル", create: "作成", fill: "塗り", stroke: "線", lock: "ロック", unlock: "ロック解除", show: "表示", hide: "非表示", renameLayer: "レイヤー名を変更", noSelection: "オブジェクトを選択してプロパティを編集します。", noSelectionDelete: "先にオブジェクトを選択してください。", askText: "配置するテキストを入力してください：", confirmNew: "変更は自動保存されています。新しいキャンバスを作成しますか？", confirmOpen: "変更は自動保存されています。別のプロジェクトを開きますか？", projectOpened: "プロジェクトを開きました", projectSaved: "プロジェクトを保存しました", cloudOpened: "クラウドからプロジェクトを開きました", cloudSaved: "クラウドに保存しました", imageAdded: "画像を追加しました", exported: "画像を書き出しました", cloudUnavailable: "クラウドファイルダイアログを利用できません。", cloudTooLarge: "プロジェクトがクラウドの15 MB制限を超えています。内容を減らしてから保存してください。", noProject: "復元できるプロジェクトがありません。", invalidImage: "PNG、JPEG、WebP画像を選択してください（最大15 MB）。", imageTooLarge: "画像のピクセル数またはファイルサイズが上限を超えています。", exportFailed: "画像を書き出せませんでした。", saveFailed: "復元用保存に失敗しました。ブラウザーの保存領域を確認し、早めにクラウドへ保存してください。", operationFailed: "操作に失敗しました：{reason}", onlyOneLayer: "レイヤーを1つ以上残してください。", layerLocked: "このレイヤーはロックされています。", welcome: "プロジェクトを作成または開いて編集を始めてください。", systemTheme: "ライト/ダークテーマを切り替える", emptyLayer: "空のレイヤー", notSavedYet: "復元を準備中…"
   }
 };
 
@@ -492,40 +492,6 @@ function safeFileName(name, extension) {
   return base.toLowerCase().endsWith(extension) ? base : `${base}${extension}`;
 }
 
-function downloadBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
-
-async function downloadProject() {
-  const blob = await encodeProject(currentDocument());
-  downloadBlob(blob, safeFileName(currentDocument().name, ".wwgfx"));
-  showToast(t("projectSaved"));
-}
-
-function openFile(file) {
-  if (!file) return;
-  return decodeProject(file).then((next) => {
-    activeCloudResource = null;
-    documentModel = next;
-    history.reset(next);
-    selectedId = null;
-    selectedLayerId = next.layers.at(-1)?.id || null;
-    dirty = true;
-    lastPersistedRevision = -1;
-    refreshEditor();
-    scheduleSave();
-    showToast(t("projectOpened"));
-  });
-}
-
 async function loadCloudProject(files, resource) {
   const loaded = typeof files?.readWithRevision === "function"
     ? await files.readWithRevision(resource)
@@ -582,10 +548,16 @@ async function saveCloud() {
 }
 
 async function exportCanvas() {
+  const files = await loadCloudFileAPI();
+  if (!files?.saveBlob) { showToast(t("cloudUnavailable")); return; }
   const format = $("#exportFormat").value;
   const blob = await renderImage(currentDocument(), format);
   const extension = blob.type === "image/jpeg" ? ".jpg" : blob.type === "image/webp" ? ".webp" : ".png";
-  downloadBlob(blob, safeFileName(currentDocument().name, extension));
+  const saved = await files.saveBlob({
+    extensions: [extension.slice(1)], location: "private", purpose: "webwindows-graphics-export",
+    suggestedName: safeFileName(currentDocument().name, extension), title: t("export")
+  }, blob);
+  if (!saved) return;
   showToast(t("exported"));
 }
 
@@ -633,6 +605,21 @@ async function addImageFile(file) {
   showToast(t("imageAdded"));
 }
 
+async function addCloudImage() {
+  const files = await loadCloudFileAPI();
+  if (!files?.open || !files?.read) { showToast(t("cloudUnavailable")); return; }
+  const resource = await files.open({
+    extensions: ["png", "jpg", "jpeg", "webp"], location: "private",
+    purpose: "webwindows-graphics-image", title: t("addImage")
+  });
+  if (!resource) return;
+  let blob = await files.read(resource);
+  const extension = String(resource.name || resource.path || "").split(".").pop().toLowerCase();
+  const mimeType = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" }[extension];
+  if (mimeType && blob.type !== mimeType) blob = blob.slice(0, blob.size, mimeType);
+  await addImageFile(blob);
+}
+
 function createNewDocument() {
   const form = $("#newDocumentForm");
   const fields = new FormData(form);
@@ -666,12 +653,10 @@ function handleAction(action) {
       if (dirty && !window.confirm(t("confirmNew"))) return;
       $("#newDocumentDialog").showModal();
     },
-    "open-local": () => { if (!dirty || window.confirm(t("confirmOpen"))) $("#localOpenInput").click(); },
     "open-cloud": () => { if (!dirty || window.confirm(t("confirmOpen"))) openCloud(); },
-    "save-local": downloadProject,
     "save-cloud": saveCloud,
     export: exportCanvas,
-    "add-image": () => $("#imageOpenInput").click(),
+    "add-image": addCloudImage,
     undo,
     redo,
     "zoom-in": () => stage.setZoom(stage.zoom * 1.2),
@@ -708,21 +693,13 @@ function installEvents() {
     if (tool) handleTool(tool);
   });
   $("#languageSelect").addEventListener("change", (event) => { language = event.target.value; translateInterface(); });
-  $("#localOpenInput").addEventListener("change", (event) => {
-    const [file] = event.target.files || [];
-    openFile(file).catch(reportError).finally(() => { event.target.value = ""; });
-  });
-  $("#imageOpenInput").addEventListener("change", (event) => {
-    const [file] = event.target.files || [];
-    addImageFile(file).catch(reportError).finally(() => { event.target.value = ""; });
-  });
   $("#newDocumentForm").addEventListener("submit", (event) => { event.preventDefault(); createNewDocument(); });
   window.addEventListener("keydown", (event) => {
     if (!currentDocument()) return;
     if (isTypingTarget(event.target)) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") { event.preventDefault(); event.shiftKey ? redo() : undo(); }
     else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "y") { event.preventDefault(); redo(); }
-    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); downloadProject().catch(reportError); }
+    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); saveCloud().catch(reportError); }
     else if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); runAction({ actionId: "graphics.selection.delete", params: {} }); }
     else if (event.code === "Space" && !event.repeat) { event.preventDefault(); stage.setSpacePressed(true); }
   });

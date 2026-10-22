@@ -204,8 +204,13 @@
     const knownIds = new Set(catalog.map((app) => app.id));
 
     for (const app of catalog) {
-      const visible = await api.isDesktopVisible(app);
+      const installed = await api.isInstalled(app);
       let element = findExisting(app.id);
+      if (!installed) {
+        element?.remove();
+        continue;
+      }
+      const visible = await api.isDesktopVisible(app);
       if (!element && visible) {
         element = createDesktopIcon(app);
         host.appendChild(element);

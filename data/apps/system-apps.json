@@ -4,8 +4,8 @@
     "id": "aryansoft-main",
     "name": "WebWindows 功能仓库",
     "baseUrl": "/",
-    "catalogVersion": "2026.10.22.2",
-    "updatedAt": "2026-10-22T00:30:00+09:00"
+    "catalogVersion": "2026.10.22.3",
+    "updatedAt": "2026-10-22T15:48:44+09:00"
   },
   "apps": [
     {
@@ -134,7 +134,7 @@
       "category": "system",
       "version": "1.0.0",
       "icon": "assets/icons/function-center.svg",
-      "entry": "function-center.html?v=20260729-mobile-3",
+      "entry": "function-center.html?v=20261022-uninstall-flow-1",
       "install": {
         "defaultState": "installed",
         "uninstallable": false
@@ -691,12 +691,12 @@
     {
       "id": "com.aryansoft.webwindows.graphics",
       "type": "application",
-      "name": "WebWindows Graphics／图形设计",
-      "description": "离线绘图、图层、文字与常见图像导出。",
+      "name": "Graphics",
+      "description": "云资料图形编辑、图层、文字与常见图像导出。",
       "category": "office",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "icon": "apps/graphics/icon.svg",
-      "entry": "apps/graphics/dist/index.html?v=2.0.0",
+      "entry": "apps/graphics/dist/index.html?v=2.1.0",
       "install": {
         "defaultState": "available",
         "source": "repository",

@@ -13,6 +13,7 @@ const desktopScript = await fs.readFile(
 );
 
 assert.match(indexSource, /desktop-functions\.js/);
+assert.match(indexSource, /function-center\.html\?v=20261022-uninstall-flow-1/);
 for (const appId of [
   "com.aryansoft.webwindows.news",
   "com.aryansoft.webwindows.sheet",
@@ -29,6 +30,8 @@ assert.match(settingsScript, /\.uninstall\(app\.id, \{ retainData: true \}\)/);
 assert.match(settingsScript, /\.setDesktopVisible\(app\.id, checkbox\.checked\)/);
 assert.match(settingsScript, /程序文件和个人数据均已保留/);
 assert.match(desktopScript, /webwindows:installation-changed/);
+assert.match(desktopScript, /isInstalled/);
 assert.match(desktopScript, /isDesktopVisible/);
+assert.match(desktopScript, /if \(!installed\)[\s\S]*?element\?\.remove\(\)/);
 
 console.log("function-management smoke test passed");

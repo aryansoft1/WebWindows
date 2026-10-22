@@ -57,7 +57,7 @@ try {
   ];
   await page.route("**/desktop-icon-fixture.html", (route) => route.fulfill({
     contentType: "text/html",
-    body: `<!doctype html><meta charset="utf-8"><div class="desktop" style="position:relative;width:1000px;height:700px;padding:20px"></div><div id="win-preserved" style="left:31px;top:47px"><span>open window state</span></div><script>window.WebWindows={apps:{ready:async()=>{},listCatalog:async()=>${JSON.stringify(apps)},isDesktopVisible:async()=>true,launch:async()=>{}}};</script><script src="/assets/js/desktop-functions.js"></script>`
+    body: `<!doctype html><meta charset="utf-8"><div class="desktop" style="position:relative;width:1000px;height:700px;padding:20px"></div><div id="win-preserved" style="left:31px;top:47px"><span>open window state</span></div><script>window.fixtureInstallState=Object.fromEntries(${JSON.stringify(apps)}.map((app)=>[app.id,true]));window.WebWindows={apps:{ready:async()=>{},listCatalog:async()=>${JSON.stringify(apps)},isInstalled:async(app)=>window.fixtureInstallState[app.id]!==false,isDesktopVisible:async()=>true,launch:async()=>{}}};</script><script src="/assets/js/desktop-functions.js"></script>`
   }));
 
   await page.goto(`${origin}/desktop-icon-fixture.html`);
@@ -109,7 +109,22 @@ try {
     }
   }));
   assert.deepEqual(afterRefresh, beforeRefresh, "icon recovery leaves desktop placement and open window state unchanged");
-  console.log("Desktop icon retry, fallback, installation refresh, and layout preservation passed.");
+
+  await page.evaluate(() => {
+    window.fixtureInstallState["test.icon-retry"] = false;
+    window.dispatchEvent(new Event("webwindows:installation-changed"));
+  });
+  await page.waitForFunction(() => !document.querySelector("#function-test-icon-retry"));
+  assert.equal(await page.locator("#function-test-icon-retry").count(), 0, "uninstall removes the desktop node");
+  assert.equal(await page.locator("#win-preserved").textContent(), "open window state", "uninstall preserves open window state");
+
+  await page.evaluate(() => {
+    window.fixtureInstallState["test.icon-retry"] = true;
+    window.dispatchEvent(new Event("webwindows:installation-changed"));
+  });
+  await page.waitForFunction(() => Boolean(document.querySelector("#function-test-icon-retry")));
+  assert.equal(await page.locator("#function-test-icon-retry label").textContent(), "Retry icon", "reinstall recreates the desktop node");
+  console.log("Desktop icon retry, fallback, uninstall removal, reinstall, and layout preservation passed.");
 } finally {
   await browser?.close();
   server.kill();

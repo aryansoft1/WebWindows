@@ -44,13 +44,13 @@
       },
       {
         "id": "cloud.files.open / cloud.files.read-selected",
-        "status": "not source-declarable; not requested; sandbox capability pending",
-        "note": "当前包运行沙箱不开放 fileDialog；顶层 permissions 不请求此项，打开工程使用浏览器 file input 降级。"
+        "status": "runtime API used; permission not source-declarable",
+        "note": "桌影通过 WebWindows.fileDialog.open/read 从云资料打开工程并导入素材；顶层 permissions 保持空数组。API 不可用时提示并停止，不使用浏览器 file input。"
       },
       {
         "id": "cloud.files.save / cloud.files.write-selected",
-        "status": "not source-declarable; not requested; sandbox capability pending",
-        "note": "当前包运行沙箱不开放 fileDialog；顶层 permissions 不请求此项，保存工程与导出使用浏览器下载降级。"
+        "status": "runtime API used; permission not source-declarable",
+        "note": "桌影通过 WebWindows.fileDialog.saveBlob 保存工程与 MP4 到云资料；顶层 permissions 保持空数组。API 不可用或文件超过 15 MiB 时提示，且不使用浏览器下载。"
       }
     ],
     "plannedFileHandlers": [

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./styles/app.css">
 </head>
 <body>
-  <!-- 顶栏：新建/打开/保存工程（fileDialog 探测 + 下载降级）· 导入素材（file input）· 诊断 · 桌讯 AI 助手（占位） -->
+  <!-- 顶栏：新建/打开/保存工程（WebWindows 云文件对话框）· 导入素材 · 诊断 · 桌讯 AI 助手（占位） -->
   <header class="zy-topbar">
     <div class="zy-brand">
       <img src="./icon.svg" alt="桌影" width="26" height="26">
@@ -30,8 +30,6 @@
         <option value="jp">日本語</option>
       </select>
     </div>
-    <input type="file" id="file-project" accept=".json,application/json" hidden>
-    <input type="file" id="file-media" accept="video/*,audio/*" multiple hidden>
   </header>
 
   <main class="zy-grid">

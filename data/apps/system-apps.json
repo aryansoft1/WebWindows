@@ -4,7 +4,7 @@
     "id": "aryansoft-main",
     "name": "WebWindows 功能仓库",
     "baseUrl": "/",
-    "catalogVersion": "2026.10.24.1",
+    "catalogVersion": "2026.10.24.2",
     "updatedAt": "2026-10-24T00:00:00+09:00"
   },
   "apps": [
@@ -739,7 +739,7 @@
       "legacyIds": [],
       "type": "application",
       "name": "桌影",
-      "description": "三轨视频剪辑初版，支持本地音视频导入、预览、字幕、滤镜、转场与 MP4 导出；云资料和桌讯 AI 接口尚未接入。",
+      "description": "三轨视频剪辑初版，支持从 WebWindows 云资料导入音视频、保存工程、预览、字幕、滤镜、转场与 MP4 导出；桌讯 AI 接口尚未接入。",
       "category": "media",
       "version": "0.1.0",
       "icon": "developer-samples/zhuoying-deskshadow/icon.svg",

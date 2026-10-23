@@ -14,8 +14,8 @@
  *   事实，诊断面板如实呈现。
  * 诚实降级：无 AudioEncoder/OfflineAudioContext → MP4 导出无音轨版本并如实提示；
  *           无 VideoEncoder → 按钮置灰 + 提示（不做坏产物）。
- * 写盘分流：检测到 Production fileDialog.saveBlob 先走宿主写盘（检测到≠放行，
- *   失败回退）；浏览器降级走 downloadBlob。 */
+ * 保存：MP4 通过 WebWindows.fileDialog.saveBlob 写入私人云资料，超出 API 限额或
+ *   API 不可用时明确报错，不打开浏览器下载或系统文件对话框。 */
 (function () {
   "use strict";
   var ZY = window.ZY;
@@ -624,32 +624,30 @@
     }
   }
 
-  /* 写盘分流（诚实探测）：检测到 Production fileDialog.saveBlob 则先走宿主写盘
-   * （检测到≠放行：失败自动回退浏览器 downloadBlob）；浏览器降级模式直接下载。 */
-  function saveOrDownload(blob, filename) {
-    var envInfo = ZY.env.info;
-    var canSave = !!(envInfo && envInfo.fileDialogSaveBlob &&
-      window.WebWindows && window.WebWindows.fileDialog &&
-      typeof window.WebWindows.fileDialog.saveBlob === "function");
-    if (canSave) {
-      try {
-        var pr = window.WebWindows.fileDialog.saveBlob(blob, filename);
-        if (pr && typeof pr.then === "function") {
-          pr.then(function () {
-            status("导出完成：已写入宿主（fileDialog.saveBlob）——" + filename + "（" + fmtBytes(blob.size) + "）");
-          }, function () {
-            ZY.util.downloadBlob(blob, filename);
-            status("宿主写盘未放行（探测可用≠契约放行），已回退浏览器下载：" + filename + "（" + fmtBytes(blob.size) + "）", true);
-          });
-          return;
-        }
-      } catch (e) { /* 探测可用但同步拒绝 → 回退 */ }
-      status("宿主写盘不可用（探测可用≠放行），已回退浏览器下载：" + filename, true);
-      ZY.util.downloadBlob(blob, filename);
+  /* MP4 导出保存到 WebWindows 私人云资料；API 的单文件上限为 15 MiB。 */
+  function saveToCloud(blob, filename) {
+    var api = ZY.fileDialog.get();
+    var maxBytes = 15 * 1024 * 1024;
+    if (!api || typeof api.saveBlob !== "function") {
+      status("WebWindows 云文件保存对话框未就绪，MP4 尚未保存。请在 WebWindows 中打开桌影。", true);
       return;
     }
-    ZY.util.downloadBlob(blob, filename);
-    status("导出完成：" + filename + "（浏览器降级写盘，" + fmtBytes(blob.size) + "）");
+    if (blob.size > maxBytes) {
+      status("MP4 为 " + fmtBytes(blob.size) + "，超过云资料单文件 15 MiB 限制；未打开文件对话框。", true);
+      return;
+    }
+    api.saveBlob({
+      title: ZY.i18n.t("保存 MP4 视频"),
+      suggestedName: filename,
+      fileTypes: [{ name: ZY.i18n.t("MP4 视频"), extensions: ["mp4"] }],
+      purpose: "deskshadow-mp4-export",
+      location: "private"
+    }, blob).then(function (resource) {
+      if (resource) status("MP4 已保存到云资料：" + (resource.path || resource.name || filename) + "（" + fmtBytes(blob.size) + "）");
+      else status("已取消保存 MP4");
+    }).catch(function (error) {
+      status("保存 MP4 失败：" + (error && error.message || error), true);
+    });
   }
 
   /* ---------------- 面板 ---------------- */
@@ -693,7 +691,7 @@
     html += "<p class='zy-warn-hint'>导出按开始时刻的工程快照逐帧渲染（导出期间请勿改动时间线）；" +
       "变速音频按一期拍板不保音调。MP4 主档：宿主缺 AudioEncoder 时自动导出无音轨版本并如实提示，" +
       "缺 VideoEncoder 时导出按钮置灰（不做坏产物；WebM 原型档已按 2026-10-22 拍板移除）。" +
-      "写盘：检测到 Production fileDialog.saveBlob 先走宿主写盘（检测到≠放行，失败回退），浏览器降级走 downloadBlob。</p>";
+      "保存：使用 WebWindows 云资料对话框，单文件上限 15 MiB；文件过大或 API 不可用时明确提示。</p>";
 
     body.innerHTML = html;
 
@@ -726,7 +724,7 @@
           if (!res || !res.blob) return; /* 失败/取消已在内部如实上报 */
           var safeName = (ZY.project.data.name || "deskshadow").replace(/[\\/:*?"<>|]/g, "_");
           var filename = safeName + "-" + stamp() + ".mp4";
-          saveOrDownload(res.blob, filename);
+          saveToCloud(res.blob, filename);
         }, function (e) {
           status("导出失败：" + (e && e.message || e), true);
         });

@@ -206,17 +206,73 @@
   /* ---------------- 能力探测（诊断面板数据源） ---------------- */
   /* 探测结果如实记录，不做任何“乐观假设”；以下 boolean 均为真实检测结果。 */
 
+  function webWindowsObject() {
+    try {
+      if (window.WebWindows && typeof window.WebWindows === "object") return window.WebWindows;
+    } catch (e) {}
+    try {
+      if (window.parent !== window && window.parent.WebWindows && typeof window.parent.WebWindows === "object") {
+        return window.parent.WebWindows;
+      }
+    } catch (e) {}
+    try {
+      if (window.top !== window && window.top.WebWindows && typeof window.top.WebWindows === "object") {
+        return window.top.WebWindows;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function fileDialogApi() {
+    var candidates = [];
+    try { candidates.push(window.WebWindows); } catch (e) {}
+    try {
+      if (window.parent !== window) candidates.push(window.parent.WebWindows);
+    } catch (e) {}
+    try {
+      if (window.top !== window && window.top !== window.parent) candidates.push(window.top.WebWindows);
+    } catch (e) {}
+    for (var i = 0; i < candidates.length; i++) {
+      var api = candidates[i] && candidates[i].fileDialog;
+      if (api && typeof api.open === "function" && typeof api.read === "function") return api;
+    }
+    return null;
+  }
+
+  var fileDialogLoadPromise = null;
+
+  function ensureFileDialogApi() {
+    var api = fileDialogApi();
+    if (api) return Promise.resolve(api);
+    try {
+      if (window.self !== window.top) return Promise.resolve(null);
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+    if (!fileDialogLoadPromise) {
+      fileDialogLoadPromise = new Promise(function (resolve) {
+        var script = document.createElement("script");
+        script.src = "/assets/js/cloud-file-dialog.js?v=20261024-deskshadow-1";
+        script.onload = function () { resolve(fileDialogApi()); };
+        script.onerror = function () { resolve(null); };
+        document.head.appendChild(script);
+      });
+    }
+    return fileDialogLoadPromise;
+  }
+
   function detectEnvironment() {
-    var ww = window.WebWindows;
+    var ww = webWindowsObject();
+    var fileDialog = fileDialogApi();
     var info = {
       /* WebWindows Host 是否存在（真值仅指检测到宿主对象，不代表功能可用） */
       hostDetected: !!(ww && typeof ww === "object"),
       isIframed: false,
       origin: "",
       deviceNamespace: !!(ww && ww.device && typeof ww.device === "object"),
-      fileDialogNamespace: !!(ww && ww.fileDialog && typeof ww.fileDialog === "object"),
-      fileDialogOpen: !!(ww && ww.fileDialog && typeof ww.fileDialog.open === "function"),
-      fileDialogSaveBlob: !!(ww && ww.fileDialog && typeof ww.fileDialog.saveBlob === "function"),
+      fileDialogNamespace: !!fileDialog,
+      fileDialogOpen: !!(fileDialog && typeof fileDialog.open === "function" && typeof fileDialog.read === "function"),
+      fileDialogSaveBlob: !!(fileDialog && typeof fileDialog.saveBlob === "function"),
       dialogNamespace: !!(ww && ww.dialog && typeof ww.dialog === "object"),
       aiNamespace: !!(ww && ww.ai && typeof ww.ai === "object"),
       aiRequestAssist: !!(ww && ww.ai && typeof ww.ai.requestAssist === "function"),
@@ -250,25 +306,12 @@
     return envInfo;
   }
 
-  /* ---------------- 顶栏动作（fileDialog 探测 + 降级） ---------------- */
+  /* ---------------- 顶栏动作（WebWindows 云文件对话框） ---------------- */
 
   function statusMessage(msg, isWarn) {
     var el = document.getElementById("status-host");
     if (el) el.textContent = msg || "";
     if (el) el.dataset.warn = isWarn ? "1" : "0";
-  }
-
-  function downloadBlob(blob, filename) {
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    /* 下载用临时 URL 稍后回收，避免与素材 URL 混淆 */
-    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
   function newProject() {
@@ -283,37 +326,28 @@
     statusMessage("已新建工程");
   }
 
-  /* 打开工程：WebWindows.fileDialog.open 探测到则优先走宿主；否则降级 file input（.json）。 */
+  /* 打开工程：通过 WebWindows 云文件对话框选择并读取工程文件。 */
   function openProject() {
-    var caps = env();
-    if (caps.fileDialogOpen) {
-      ZY.fileDialogOpenProject(function (ok, msg) {
-        if (ok) statusMessage(msg || "工程已载入");
-        else statusMessage(msg || "宿主文件对话框未能打开工程", true);
-      });
+    var api = fileDialogApi();
+    if (!api || typeof api.open !== "function" || typeof api.read !== "function") {
+      statusMessage("WebWindows 云文件对话框未就绪，无法打开工程。请在 WebWindows 中打开桌影。", true);
       return;
     }
-    statusMessage("环境诊断：WebWindows.fileDialog.open 未检测到，使用浏览器文件选择（降级）");
-    var input = document.getElementById("file-project");
-    input.onchange = function () {
-      var f = input.files && input.files[0];
-      if (!f) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        try {
-          loaded(JSON.parse(String(reader.result)));
-          statusMessage("工程已载入：" + project.name);
-        } catch (e) {
-          statusMessage("工程文件解析失败：" + e.message, true);
-        }
-        input.value = "";
-      };
-      reader.onerror = function () {
-        statusMessage("读取工程文件失败", true);
-      };
-      reader.readAsText(f);
-    };
-    input.click();
+    var owner = project;
+    api.open({
+      title: ZY.i18n.t("打开桌影工程"),
+      fileTypes: [{ name: ZY.i18n.t("桌影工程"), extensions: ["json"] }],
+      multiple: false,
+      purpose: "deskshadow-project-open",
+      location: "private"
+    }).then(async function (resource) {
+      if (!resource || project !== owner) return;
+      var blob = await api.read(resource);
+      loaded(JSON.parse(await blob.text()));
+      statusMessage("工程已载入：" + project.name + (resource.name ? "（" + resource.name + "）" : ""));
+    }).catch(function (error) {
+      statusMessage("打开工程失败：" + (error && error.message || error), true);
+    });
   }
 
   function loaded(data) {
@@ -336,69 +370,115 @@
     ZY.timeline.render();
   }
 
-  /* 保存工程：探测 fileDialog.saveBlob；未探测到则走 a[download] 下载。 */
+  /* 保存工程：使用 WebWindows 云文件对话框选择私人云资料保存位置。 */
   function saveProject() {
-    var caps = env();
-    var text = JSON.stringify(protect(project), null, 2);
-    var filename = (project.name || "project").replace(/[\\/:*?"<>|]/g, "_") + ".zhuoying.json";
-    if (caps.fileDialogSaveBlob) {
-      ZY.fileDialogSaveProject(text, filename, function (ok, msg) {
-        statusMessage(ok ? (msg || "工程已保存") : (msg || "宿主保存失败，已回退浏览器下载"), !ok);
-        if (!ok) downloadBlob(new Blob([text], { type: "application/json" }), filename);
-      });
+    var api = fileDialogApi();
+    if (!api || typeof api.saveBlob !== "function") {
+      statusMessage("WebWindows 云文件保存对话框未就绪，无法保存工程。请在 WebWindows 中打开桌影。", true);
       return;
     }
-    statusMessage("环境诊断：WebWindows.fileDialog.saveBlob 未检测到，使用浏览器下载（降级）");
-    downloadBlob(new Blob([text], { type: "application/json" }), filename);
+    var text = JSON.stringify(protect(project), null, 2);
+    var filename = (project.name || "project").replace(/[\\/:*?"<>|]/g, "_") + ".zhuoying.json";
+    api.saveBlob({
+      title: ZY.i18n.t("保存桌影工程"),
+      suggestedName: filename,
+      fileTypes: [{ name: ZY.i18n.t("桌影工程"), extensions: ["json"] }],
+      purpose: "deskshadow-project-save",
+      location: "private"
+    }, new Blob([text], { type: "application/json;charset=utf-8" })).then(function (resource) {
+      if (resource) statusMessage("工程已保存到云资料：" + (resource.path || resource.name || filename));
+      else statusMessage("已取消保存工程");
+    }).catch(function (error) {
+      statusMessage("保存工程失败：" + (error && error.message || error), true);
+    });
   }
 
-  /* 导入素材：file input multiple（V1 统一走浏览器 input；宿主 fileDialog 权限契约未接入，见 README）。 */
-  function importMedia() {
-    var input = document.getElementById("file-media");
+  function mediaMimeType(resource, blob) {
+    var name = String(resource && (resource.name || resource.path) || "");
+    var extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+    var known = {
+      mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime", webm: "video/webm",
+      ogv: "video/ogg", mkv: "video/x-matroska", mp3: "audio/mpeg", wav: "audio/wav",
+      m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg",
+      opus: "audio/opus", flac: "audio/flac", aiff: "audio/aiff", wma: "audio/x-ms-wma"
+    };
+    var type = String(resource && resource.mimeType || blob && blob.type || "").split(";")[0].toLowerCase();
+    if ((!type || type === "application/octet-stream" || (type.indexOf("video/") !== 0 && type.indexOf("audio/") !== 0)) && known[extension]) {
+      type = known[extension];
+    }
+    return type;
+  }
+
+  /* 导入素材：从 WebWindows 云资料选择音视频，再通过 fileDialog.read 读取 Blob。 */
+  async function importMedia() {
+    var api = fileDialogApi();
+    if (!api || typeof api.open !== "function" || typeof api.read !== "function") {
+      statusMessage("WebWindows 云文件对话框未就绪，无法导入素材。请在 WebWindows 中打开桌影。", true);
+      return;
+    }
     var owner = project;
-    input.onchange = function () {
-      var files = input.files || [];
-      if (project !== owner) { input.value = ""; return; }
-      if (mediaImportProject !== owner) {
-        mediaImportProject = owner;
-        mediaImportQueue = Promise.resolve();
-      }
-      var minimumStart = Math.max(0, ui.playhead || 0);
-      var i;
-      var added = 0;
-      for (i = 0; i < files.length; i++) {
-        var f = files[i];
-        var isVideo = f.type.indexOf("video/") === 0;
-        var isAudio = f.type.indexOf("audio/") === 0 || /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name);
+    var resources;
+    try {
+      resources = await api.open({
+        title: ZY.i18n.t("导入音视频素材"),
+        fileTypes: [{
+          name: ZY.i18n.t("音视频文件"),
+          extensions: ["mp4", "m4v", "mov", "webm", "ogv", "mkv", "mp3", "wav", "m4a", "aac", "ogg", "oga", "opus", "flac", "aiff", "wma"]
+        }],
+        multiple: true,
+        purpose: "deskshadow-media-import",
+        location: "private"
+      });
+    } catch (error) {
+      statusMessage("打开云资料失败：" + (error && error.message || error), true);
+      return;
+    }
+    if (!resources || project !== owner) return;
+    if (!Array.isArray(resources)) resources = [resources];
+    if (mediaImportProject !== owner) {
+      mediaImportProject = owner;
+      mediaImportQueue = Promise.resolve();
+    }
+    var minimumStart = Math.max(0, ui.playhead || 0);
+    var added = 0;
+    for (var i = 0; i < resources.length; i++) {
+      var resource = resources[i];
+      var name = String(resource && (resource.name || resource.path) || "音视频素材").split(/[\\/]/).pop();
+      try {
+        var blob = await api.read(resource);
+        if (project !== owner) return;
+        var type = mediaMimeType(resource, blob);
+        var isVideo = type.indexOf("video/") === 0;
+        var isAudio = type.indexOf("audio/") === 0;
         if (!isVideo && !isAudio) continue;
-        var m = {
+        if (!blob.size) continue;
+        if (type && blob.type !== type) blob = blob.slice(0, blob.size, type);
+        var media = {
           id: uid("m"),
-          name: f.name,
+          name: name,
           type: isVideo ? "video" : "audio",
-          duration: null, /* 元数据加载后异步回填；探测失败保持 null 并如实显示“未知” */
-          sizeBytes: f.size
+          duration: null,
+          sizeBytes: blob.size
         };
-        project.media.push(m);
-        session.mediaUrls[m.id] = URL.createObjectURL(f);
-        /* V2 管线挂钩：WebCodecs 可用时登记素材的 readProvider（浏览器降级模式 = File.slice），
-           Production 将切 G1 readChunk。管线初始化失败不影响 V1 登记路径（fail-closed 降级）。 */
-        var pl = window.ZY && ZY.pipeline && ZY.pipeline.detect();
-        if (pl && pl.ready) {
+        project.media.push(media);
+        session.mediaUrls[media.id] = URL.createObjectURL(blob);
+        var pipeline = window.ZY && ZY.pipeline && ZY.pipeline.detect();
+        if (pipeline && pipeline.ready) {
           session.mediaProviders = session.mediaProviders || {};
-          session.mediaProviders[m.id] = ZY.pipeline.makeSliceProvider(f);
+          session.mediaProviders[media.id] = ZY.pipeline.makeSliceProvider(blob);
         }
         added++;
-        queueImportedClip(owner, m, minimumStart);
+        queueImportedClip(owner, media, minimumStart);
+      } catch (error) {
+        statusMessage("读取素材失败：" + name + "（" + (error && error.message || error) + "）", true);
       }
-      if (added > 0) {
-        persist();
-        statusMessage("素材登记 " + added + " 项，读取时长后依次加入对应轨道（媒体仅会话内暂存）");
-      } else {
-        statusMessage("没有可导入的音视频文件", true);
-      }
-      input.value = "";
-    };
-    input.click();
+    }
+    if (added > 0) {
+      persist();
+      statusMessage("从云资料登记 " + added + " 项，读取时长后依次加入对应轨道（媒体仅会话内暂存）");
+    } else {
+      statusMessage("没有可导入的音视频文件", true);
+    }
   }
 
   /* 按选择顺序等待真实时长，再创建片段；不异步改写用户已编辑的片段。 */
@@ -520,7 +600,7 @@
   Object.defineProperties(ZY.project, {
     data: { get: function () { return project; } }
   });
-  ZY.util = { uid: uid, clamp: clamp, fmtTime: fmtTime, downloadBlob: downloadBlob, statusMessage: statusMessage };
+  ZY.util = { uid: uid, clamp: clamp, fmtTime: fmtTime, statusMessage: statusMessage };
   ZY.ui = ui;
   Object.defineProperty(ZY, "FPS", { value: FPS });
   ZY.state = {
@@ -535,19 +615,12 @@
     addCaptionAt: addCaptionAt,
     updateStatusfields: updateStatusfields
   };
-  /* 桌讯 fileDialog 桥接占位：V1 中宿主命名空间未接入这组 API（契约未定），
-   * 这里保留回调型接口供未来对齐 fileDialog.open / saveBlob 的真实形状。 */
-  ZY.fileDialogOpenProject = function (cb) {
-    /* 契约未接入：如实返回“未接入”，不伪造成功 */
-    cb(false, "WebWindows.fileDialog.open 契约未接入（设计待评审），本次未打开任何文件");
-  };
-  ZY.fileDialogSaveProject = function (_text, _filename, cb) {
-    cb(false, "WebWindows.fileDialog.saveBlob 契约未接入（设计待评审），已回退浏览器下载");
-  };
+  ZY.fileDialog = { get: fileDialogApi };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
+  function start() {
+    ensureFileDialogApi().then(boot);
   }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();

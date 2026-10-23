@@ -1,7 +1,7 @@
-import { c as h } from "./workers-Dure_1W5.js";
-import { C as c, H as u, D as p, a as m, R as f, b as _, c as w, d as k, F as v, e as D, S as P, f as R, g as I } from "./lspLanguageFeatures-BaOBOmE6.js";
-import { h as b, i as H, j as y, t as T, k as x } from "./lspLanguageFeatures-BaOBOmE6.js";
-import { l as s } from "./monaco-runtime-D4730T7L.js";
+import { c as h } from "./workers-fYn9hFl5.js";
+import { C as c, H as u, D as p, a as m, R as f, b as _, c as w, d as k, F as v, e as D, S as P, f as R, g as I } from "./lspLanguageFeatures-BrHibrba.js";
+import { h as b, i as H, j as y, t as T, k as x } from "./lspLanguageFeatures-BrHibrba.js";
+import { l as s } from "./monaco-runtime-CRrnPi26.js";
 const C = 120 * 1e3;
 class A {
   constructor(n) {

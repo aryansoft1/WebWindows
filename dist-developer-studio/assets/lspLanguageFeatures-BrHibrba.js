@@ -1,4 +1,4 @@
-import { R as Ge, l as x, e as w, U as Je, M as R } from "./monaco-runtime-D4730T7L.js";
+import { R as Ge, l as x, e as w, U as Je, M as R } from "./monaco-runtime-CRrnPi26.js";
 var T;
 (function(e) {
   function n(i) {

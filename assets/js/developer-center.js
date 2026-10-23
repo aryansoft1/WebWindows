@@ -217,7 +217,11 @@
   }
 
   async function rotateKey() {
-    if (!window.confirm("生成新 Key 会立即撤销旧 Key，确定继续吗？")) return;
+    const message = "生成新 Key 会立即撤销旧 Key，确定继续吗？";
+    const confirmed = window.WebWindows?.dialog?.confirm
+      ? await window.WebWindows.dialog.confirm(message)
+      : window.confirm(message);
+    if (!confirmed) return;
     try {
       const payload = await request("rotate-key", { method: "POST" });
       document.getElementById("apiKeyValue").textContent = payload.apiKey;
@@ -292,22 +296,25 @@
   async function saveSampleToCloud(button) {
     const status = document.getElementById("sampleCloudStatus");
     const buttons = Array.from(document.querySelectorAll("[data-save-sample]"));
+    const sampleName = button?.dataset.sampleName || "Hello WebWindows";
+    const sampleUrl = button?.dataset.sampleUrl || "developer-samples/hello-webwindows.zip";
+    const sampleFilename = button?.dataset.sampleFilename || "hello-webwindows.zip";
     try {
       buttons.forEach((item) => { item.disabled = true; });
       status.textContent = "请选择私人云资料中的保存位置……";
       status.className = "status sample-save-status";
       const target = await WebWindows.fileDialog.save({
-        title: "保存 Hello WebWindows 样例",
+        title: `保存 ${sampleName} 样例`,
         fileTypes: [{ name: "WebWindows 功能包", extensions: ["zip"] }],
-        suggestedName: "hello-webwindows.zip",
+        suggestedName: sampleFilename,
         purpose: "developer-sample-save"
       });
       if (!target) {
         status.textContent = "";
         return;
       }
-      status.textContent = "正在读取并保存官方样例……";
-      const response = await fetch("developer-samples/hello-webwindows.zip", {
+      status.textContent = `正在读取并保存 ${sampleName} 样例……`;
+      const response = await fetch(sampleUrl, {
         credentials: "same-origin",
         cache: "no-store"
       });

@@ -10,6 +10,7 @@ import PermissionInspector from "./permissions/PermissionInspector.vue";
 import { validateManifestText } from "./manifest/manifest-validator.js";
 import { selectManifestVersion } from "./manifest/manifest-version.js";
 import { createDeveloperTemplate, listDeveloperTemplates } from "./project/api-templates.js";
+import { createDeskShadowStudioTemplate, deskshadowTemplateDefinition, DESKSHADOW_TEMPLATE_ID } from "./project/deskshadow-template.js";
 import { childPath, isStudioStorageError, ProjectRepository } from "./project/project-repository.js";
 import { normalizeProjectPath, parentProjectPath, projectPathName } from "./project/path-policy.js";
 import { buildProjectTree, languageForPath } from "./project/tree-model.js";
@@ -20,7 +21,7 @@ import { PreviewHostClient } from "./preview/preview-host-client.js";
 import { PreviewSessionController } from "./preview/preview-session-controller.js";
 
 const repository = new ProjectRepository();
-const projectTemplates = listDeveloperTemplates();
+const projectTemplates = [...listDeveloperTemplates(), deskshadowTemplateDefinition];
 const projects = ref([]);
 const activeProject = ref(null);
 const entries = ref([]);
@@ -239,9 +240,13 @@ async function createProject() {
       value: "hello"
     });
     if (templateId == null) return;
-    const template = createDeveloperTemplate(templateId);
-    const name = await askText("新建 WebWindows 功能", "项目名称", template.displayName);
+    const templateDefinition = projectTemplates.find((item) => item.id === templateId);
+    const name = await askText("新建 WebWindows 功能", "项目名称", templateDefinition?.name || "新项目");
     if (name == null) return;
+    if (templateId === DESKSHADOW_TEMPLATE_ID) showStatus("正在读取桌影官方样例源码…");
+    const template = templateId === DESKSHADOW_TEMPLATE_ID
+      ? await createDeskShadowStudioTemplate()
+      : createDeveloperTemplate(templateId);
     const project = await repository.createProject({ ...template, displayName: name });
     await refreshProjects();
     await openProject(project.uuid);

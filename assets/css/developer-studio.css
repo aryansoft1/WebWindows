@@ -625,6 +625,86 @@ button:disabled { --ww-cursor-state: var(--ww-cursor-not-allowed, not-allowed);c
 .studio-dialog-actions button { min-height: 32px; padding: 5px 12px; border: 1px solid #c8d2e1; border-radius: 7px; background: #fff; }
 .studio-dialog-actions button.primary { border-color: #1769e0; background: #1769e0; color: #fff; }
 
+/* Keep the template wizard readable even if a cached Studio bundle has a
+   different Vue scoped-style id from the loaded component chunk. */
+.studio-dialog.studio-template-dialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+.studio-dialog.studio-template-dialog .studio-template-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+}
+.studio-dialog.studio-template-dialog .studio-template-list > legend {
+  grid-column: 1 / -1;
+  float: none;
+  width: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 10px;
+  padding: 0 4px;
+  font-weight: 600;
+}
+.studio-dialog.studio-template-dialog .studio-template-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.studio-dialog.studio-template-dialog .studio-template-card.selected {
+  border-color: #1769e0;
+  background: #1769e00d;
+  box-shadow: inset 0 0 0 1px #1769e0;
+}
+.studio-dialog.studio-template-dialog .studio-template-card input {
+  flex: 0 0 auto;
+  width: auto;
+  margin-top: 3px;
+}
+.studio-dialog.studio-template-dialog .studio-template-content {
+  display: grid;
+  flex: 1 1 0;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.studio-dialog.studio-template-dialog .studio-template-content strong { font-size: 14px; }
+.studio-dialog.studio-template-dialog .studio-template-content small { opacity: .75; }
+.studio-dialog.studio-template-dialog .studio-template-apis { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.studio-dialog.studio-template-dialog .studio-template-apis code {
+  max-width: 100%;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #64748b18;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.theme-dark .studio-dialog.studio-template-dialog .studio-template-card { border-color: #475569; }
+.theme-dark .studio-dialog.studio-template-dialog .studio-template-card.selected { border-color: #7cb7ff; background: #7cb7ff12; }
+
+@media (max-width: 620px) {
+  .studio-dialog.studio-template-dialog { width: calc(100vw - 24px); max-height: calc(100vh - 24px); }
+  .studio-dialog.studio-template-dialog .studio-template-list { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 900px) {
   .studio-main:not(.explorer-hidden) { grid-template-columns: 190px minmax(300px, 1fr); }
   .studio-main.inspector-hidden:not(.explorer-hidden) { grid-template-columns: 190px minmax(300px, 1fr); }

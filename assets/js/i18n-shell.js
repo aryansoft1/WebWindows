@@ -18,6 +18,9 @@
     Object.assign(catalog.tw, SHELL_TW);
     Object.assign(catalog.en, SHELL_EN);
     Object.assign(catalog.jp, SHELL_JP);
+    Object.assign(catalog.tw, WORKSPACE_TW);
+    Object.assign(catalog.en, WORKSPACE_EN);
+    Object.assign(catalog.jp, WORKSPACE_JP);
     return true;
   }
 
@@ -583,6 +586,111 @@
     "移除关联": "関連付けを削除",
     "显示隐藏的图标": "非表示のアイコンを表示",
     "确定移除该功能的桌面关联吗？程序文件和个人数据会保留。": "この機能のデスクトップ関連付けを削除しますか？プログラムと個人データは保持されます。"
+  };
+
+  var WORKSPACE_TW = {
+    "工作空间": "工作空間",
+    "管理": "管理",
+    "新建工作空间": "新增工作空間",
+    "工作空间切换与管理": "工作空間切換與管理",
+    "打开工作空间切换面板": "開啟工作空間切換面板",
+    "工作空间总览": "工作空間總覽",
+    "按场景整理窗口，切换时保留应用当前状态": "依情境整理視窗，切換時保留應用程式目前狀態",
+    "关闭总览": "關閉總覽",
+    "拖动以调整顺序": "拖曳以調整順序",
+    "调整工作空间顺序": "調整工作空間順序",
+    "个窗口": "個視窗",
+    "重命名": "重新命名",
+    "删除工作空间": "刪除工作空間",
+    "拖动窗口“{name}”到另一个工作空间": "將視窗「{name}」拖曳到另一個工作空間",
+    "空工作空间": "空工作空間",
+    "当前工作空间": "目前工作空間",
+    "拖动窗口卡片到此处即可移动": "將視窗卡片拖曳到此處即可移動",
+    "切换": "切換",
+    "新建桌面": "新增桌面",
+    "任务栏显示": "工作列顯示",
+    "全部工作空间": "所有工作空間",
+    "快捷键：Web 键 + Tab": "快速鍵：Web 鍵 + Tab",
+    "日常": "日常",
+    "桌面": "桌面",
+    "工作空间名称": "工作空間名稱",
+    "“{name}”中有 {count} 个窗口。删除后窗口会移至“{destination}”，继续吗？": "「{name}」有 {count} 個視窗。刪除後視窗會移至「{destination}」，要繼續嗎？",
+    "删除工作空间“{name}”？": "要刪除工作空間「{name}」嗎？",
+    "默认工作空间": "預設工作空間",
+    "工作空间总览 · Web 键 + Tab": "工作空間總覽 · Web 鍵 + Tab",
+    "打开工作空间总览": "開啟工作空間總覽",
+    "移动到工作空间": "移至工作空間",
+    "新建工作空间…": "新增工作空間…"
+  };
+
+  var WORKSPACE_EN = {
+    "工作空间": "Workspaces",
+    "管理": "Manage",
+    "新建工作空间": "New workspace",
+    "工作空间切换与管理": "Switch and manage workspaces",
+    "打开工作空间切换面板": "Open workspace switcher",
+    "工作空间总览": "Workspace overview",
+    "按场景整理窗口，切换时保留应用当前状态": "Organize windows by activity and keep apps running when you switch",
+    "关闭总览": "Close overview",
+    "拖动以调整顺序": "Drag to reorder",
+    "调整工作空间顺序": "Reorder workspaces",
+    "个窗口": "windows",
+    "重命名": "Rename",
+    "删除工作空间": "Delete workspace",
+    "拖动窗口“{name}”到另一个工作空间": "Drag window “{name}” to another workspace",
+    "空工作空间": "Empty workspace",
+    "当前工作空间": "Current workspace",
+    "拖动窗口卡片到此处即可移动": "Drop a window card here to move it",
+    "切换": "Switch",
+    "新建桌面": "New desktop",
+    "任务栏显示": "Taskbar shows",
+    "全部工作空间": "All workspaces",
+    "快捷键：Web 键 + Tab": "Shortcut: Web key + Tab",
+    "日常": "Everyday",
+    "桌面": "Desktop",
+    "工作空间名称": "Workspace name",
+    "“{name}”中有 {count} 个窗口。删除后窗口会移至“{destination}”，继续吗？": "“{name}” contains {count} windows. They will move to “{destination}” if you delete it. Continue?",
+    "删除工作空间“{name}”？": "Delete workspace “{name}”?",
+    "默认工作空间": "Default workspace",
+    "工作空间总览 · Web 键 + Tab": "Workspace overview · Web key + Tab",
+    "打开工作空间总览": "Open workspace overview",
+    "移动到工作空间": "Move to workspace",
+    "新建工作空间…": "New workspace…"
+  };
+
+  var WORKSPACE_JP = {
+    "工作空间": "ワークスペース",
+    "管理": "管理",
+    "新建工作空间": "ワークスペースを新規作成",
+    "工作空间切换与管理": "ワークスペースの切り替えと管理",
+    "打开工作空间切换面板": "ワークスペース切り替えパネルを開く",
+    "工作空间总览": "ワークスペース一覧",
+    "按场景整理窗口，切换时保留应用当前状态": "用途ごとにウィンドウを整理し、切り替えてもアプリの状態を保持します",
+    "关闭总览": "一覧を閉じる",
+    "拖动以调整顺序": "ドラッグして並べ替え",
+    "调整工作空间顺序": "ワークスペースの順序を変更",
+    "个窗口": "個のウィンドウ",
+    "重命名": "名前を変更",
+    "删除工作空间": "ワークスペースを削除",
+    "拖动窗口“{name}”到另一个工作空间": "ウィンドウ「{name}」を別のワークスペースにドラッグ",
+    "空工作空间": "空のワークスペース",
+    "当前工作空间": "現在のワークスペース",
+    "拖动窗口卡片到此处即可移动": "ウィンドウカードをここにドラッグして移動",
+    "切换": "切り替え",
+    "新建桌面": "デスクトップを新規作成",
+    "任务栏显示": "タスクバーの表示",
+    "全部工作空间": "すべてのワークスペース",
+    "快捷键：Web 键 + Tab": "ショートカット：Web キー + Tab",
+    "日常": "日常",
+    "桌面": "デスクトップ",
+    "工作空间名称": "ワークスペース名",
+    "“{name}”中有 {count} 个窗口。删除后窗口会移至“{destination}”，继续吗？": "「{name}」にはウィンドウが {count} 個あります。削除すると「{destination}」に移動します。続行しますか？",
+    "删除工作空间“{name}”？": "ワークスペース「{name}」を削除しますか？",
+    "默认工作空间": "既定のワークスペース",
+    "工作空间总览 · Web 键 + Tab": "ワークスペース一覧 · Web キー + Tab",
+    "打开工作空间总览": "ワークスペース一覧を開く",
+    "移动到工作空间": "ワークスペースに移動",
+    "新建工作空间…": "ワークスペースを新規作成…"
   };
 
   if (!apply() && typeof document !== "undefined" && document.addEventListener) {

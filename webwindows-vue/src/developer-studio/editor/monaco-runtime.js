@@ -1,4 +1,16 @@
 import * as monaco from "monaco-editor/editor/editor.api.js";
+// Register services used by lazy editor contributions before Studio creates
+// its standalone service collection.
+import "monaco-editor/editor/common/services/treeViewsDndService.js";
+import "monaco-editor/editor/contrib/codelens/browser/codeLensCache.js";
+import "monaco-editor/editor/contrib/suggest/browser/suggestController.js";
+import "monaco-editor/editor/contrib/hover/browser/hoverContribution.js";
+import "monaco-editor/editor/contrib/parameterHints/browser/parameterHints.js";
+import "monaco-editor/editor/contrib/find/browser/findController.js";
+import "monaco-editor/editor/contrib/format/browser/formatActions.js";
+import "monaco-editor/editor/contrib/linesOperations/browser/linesOperations.js";
+import "monaco-editor/editor/contrib/comment/browser/comment.js";
+import "monaco-editor/editor/contrib/contextmenu/browser/contextmenu.js";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import CssWorker from "monaco-editor/language/css/css.worker.js?worker";
 import HtmlWorker from "monaco-editor/language/html/html.worker.js?worker";
@@ -7,15 +19,17 @@ import TypeScriptWorker from "monaco-editor/language/typescript/ts.worker.js?wor
 import "monaco-editor/language/css/monaco.contribution.js";
 import "monaco-editor/language/html/monaco.contribution.js";
 // Language-service contributions provide diagnostics/completion. Import the
-// three Monarch definitions directly so the Studio does not activate Monaco's
+// Monarch definitions directly so the Studio does not activate Monaco's
 // full basic-language extension registry (which expects services outside the
 // restricted editor.api build).
 import { conf as cssLanguageConfiguration, language as cssMonarchLanguage } from "monaco-editor/languages/definitions/css/css.js";
 import { conf as htmlLanguageConfiguration, language as htmlMonarchLanguage } from "monaco-editor/languages/definitions/html/html.js";
 import { conf as javascriptLanguageConfiguration, language as javascriptMonarchLanguage } from "monaco-editor/languages/definitions/javascript/javascript.js";
+import { conf as typescriptLanguageConfiguration, language as typescriptMonarchLanguage } from "monaco-editor/languages/definitions/typescript/typescript.js";
 import { jsonDefaults } from "monaco-editor/language/json/monaco.contribution.js";
 import {
   javascriptDefaults,
+  typescriptDefaults,
   ScriptTarget
 } from "monaco-editor/language/typescript/monaco.contribution.js";
 import { selectManifestVersion } from "../manifest/manifest-version.js";
@@ -131,15 +145,25 @@ async function configure() {
   });
 
   javascriptDefaults.setEagerModelSync(true);
+  javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false });
   javascriptDefaults.setCompilerOptions({
     allowNonTsExtensions: true,
     allowJs: true,
     checkJs: true,
     noEmit: true,
-    target: ScriptTarget.ES2022,
-    lib: ["es2022", "dom"]
+    target: ScriptTarget.ESNext,
+    lib: ["lib.es2022.d.ts", "lib.dom.d.ts"]
   });
   javascriptDefaults.addExtraLib(sdkText, SDK_URI);
+  typescriptDefaults.setEagerModelSync(true);
+  typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false });
+  typescriptDefaults.setCompilerOptions({
+    allowNonTsExtensions: true,
+    noEmit: true,
+    target: ScriptTarget.ESNext,
+    lib: ["lib.es2022.d.ts", "lib.dom.d.ts"]
+  });
+  typescriptDefaults.addExtraLib(sdkText, SDK_URI);
 
   configureManifestSchemaForText("{}");
   return { monaco, manifestSchemas: manifestContracts.schemas };
@@ -150,7 +174,8 @@ function registerStudioTokenizers() {
   for (const [id, extensions, mimetypes, configuration, language] of [
     ["html", [".html", ".htm"], ["text/html"], htmlLanguageConfiguration, htmlMonarchLanguage],
     ["css", [".css"], ["text/css"], cssLanguageConfiguration, cssMonarchLanguage],
-    ["javascript", [".js"], ["text/javascript"], javascriptLanguageConfiguration, javascriptMonarchLanguage]
+    ["javascript", [".js"], ["text/javascript"], javascriptLanguageConfiguration, javascriptMonarchLanguage],
+    ["typescript", [".ts"], ["text/typescript"], typescriptLanguageConfiguration, typescriptMonarchLanguage]
   ]) {
     if (!knownLanguages.has(id)) monaco.languages.register({ id, extensions, mimetypes });
     monaco.languages.setLanguageConfiguration(id, configuration);

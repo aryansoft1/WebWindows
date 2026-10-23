@@ -18,11 +18,14 @@ let monaco;
 let changeSubscription;
 let applyingExternalValue = false;
 let configureManifestSchemaForText;
+let disposed = false;
+const viewStates = new Map();
 
 onMounted(async () => {
   try {
     const runtime = await import("./monaco-runtime.js");
     ({ monaco } = await runtime.configureStudioMonaco());
+    if (disposed) return;
     configureManifestSchemaForText = runtime.configureManifestSchemaForText;
     model = getOrCreateModel();
     updateManifestSchema(model.getValue());
@@ -52,10 +55,23 @@ onMounted(async () => {
       cursorBlinking: "smooth",
       cursorSmoothCaretAnimation: "on",
       padding: { top: 8, bottom: 12 },
-      suggest: { showStatusBar: true, preview: true },
-      quickSuggestions: { other: true, comments: false, strings: false },
+      suggest: {
+        showStatusBar: true,
+        preview: true,
+        showMethods: true,
+        showFunctions: true,
+        showProperties: true,
+        showKeywords: true,
+        showSnippets: true
+      },
+      quickSuggestions: { other: true, comments: false, strings: true },
+      suggestOnTriggerCharacters: true,
+      hover: { enabled: true, delay: 250, sticky: true },
       parameterHints: { enabled: true },
       formatOnPaste: true,
+      formatOnType: true,
+      tabCompletion: "on",
+      snippetSuggestions: "top",
       accessibilityPageSize: 20
     });
     changeSubscription = editor.onDidChangeModelContent(() => {
@@ -74,13 +90,30 @@ onMounted(async () => {
   }
 });
 
-watch(() => props.value, (value) => {
-  if (!model || model.getValue() === value) return;
+watch(() => [props.projectId, props.path, props.language, props.value], () => {
+  if (!editor) return;
   applyingExternalValue = true;
-  model.setValue(value);
-  updateManifestSchema(value);
-  applyingExternalValue = false;
-});
+  try {
+    const uri = modelUri();
+    if (model.uri.toString() !== uri.toString()) {
+      viewStates.set(model.uri.toString(), editor.saveViewState());
+      model = getOrCreateModel();
+      editor.setModel(model);
+      editor.restoreViewState(viewStates.get(model.uri.toString()) || null);
+      for (const key of viewStates.keys()) {
+        if (!key.startsWith(`inmemory://webwindows-studio/${encodeURIComponent(props.projectId)}/`)) viewStates.delete(key);
+      }
+      editor.focus();
+    } else {
+      if (model.getLanguageId() !== props.language) monaco.editor.setModelLanguage(model, props.language);
+      if (model.getValue() !== props.value) model.setValue(props.value);
+    }
+    updateManifestSchema(props.value);
+    updateMarkers();
+  } finally {
+    applyingExternalValue = false;
+  }
+}, { flush: "post" });
 
 watch(() => props.markers, updateMarkers, { deep: true });
 watch(() => props.theme, (theme) => {
@@ -88,12 +121,38 @@ watch(() => props.theme, (theme) => {
 });
 
 onBeforeUnmount(() => {
+  disposed = true;
   changeSubscription?.dispose();
   editor?.dispose();
 });
 
+function modelUri() {
+  return monaco.Uri.parse(`inmemory://webwindows-studio/${encodeURIComponent(props.projectId)}/${props.path}`);
+}
+
+async function runAction(id) {
+  if (!editor) return false;
+  editor.focus();
+  if (id === "undo" || id === "redo") editor.trigger("studio", id, null);
+  else {
+    const action = editor.getAction(id);
+    if (!action || !action.isSupported()) return false;
+    await action.run();
+  }
+  return true;
+}
+
+defineExpose({ runAction });
+
 function getOrCreateModel() {
-  const uri = monaco.Uri.parse(`inmemory://webwindows-studio/${encodeURIComponent(props.projectId)}/${props.path}`);
+  // Classic scripts share globals within a project. Remove cached models from
+  // other projects so eager language-service sync cannot mix their globals.
+  const projectPrefix = `/${encodeURIComponent(props.projectId)}/`;
+  for (const candidate of monaco.editor.getModels()) {
+    if (candidate.uri.scheme === "inmemory" && candidate.uri.authority === "webwindows-studio"
+        && !candidate.uri.path.startsWith(projectPrefix)) candidate.dispose();
+  }
+  const uri = modelUri();
   const existing = monaco.editor.getModel(uri);
   if (existing) {
     monaco.editor.setModelLanguage(existing, props.language);

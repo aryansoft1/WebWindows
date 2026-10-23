@@ -23,9 +23,9 @@ for (let index = 0; index < 3; index += 1) {
 assert.equal(builds.every((build) => build.artifactReady && build.readyForSubmission), true);
 assert.equal(new Set(builds.map((build) => build.sha256)).size, 1);
 // 该哈希必须覆盖 data/sdk/** 合约与 hello-template 的任何改动：
-// 2026-09-14 的 976d940（dialog API）同时改动了 webwindows-public-api-v1.d.ts
-// 与 hello-template.js，因此这里固定值随之更新。修改合约后请重新运行本测试。
-assert.equal(builds[0].sha256, "48c442412bc44901b61bda051508569da7d384906056b1d63a5b4a82517aa6b0");
+// 2026-10-23 修正 hello-template 的 DOM 全局 status 命名冲突后更新固定值。
+// 修改合约或模板后请重新运行本测试。
+assert.equal(builds[0].sha256, "52bd0b2973cf03a3edd54d856a4002793ad143bf4db331c146bacc3ebbafc339");
 for (const build of builds.slice(1)) {
   assert.deepEqual(build.zipBytes, builds[0].zipBytes);
 }

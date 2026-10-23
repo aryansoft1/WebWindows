@@ -3,11 +3,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import FileTreeNode from "./FileTreeNode.vue";
 import StudioIcon from "./StudioIcon.vue";
 import MonacoEditor from "./editor/MonacoEditor.vue";
+import { closeEditorTabs, cycleEditorTab, createSaveCoordinator } from "./editor/workbench-state.js";
+import { workbenchText } from "./editor/workbench-labels.js";
 import ManifestInspector from "./manifest/ManifestInspector.vue";
 import PermissionInspector from "./permissions/PermissionInspector.vue";
 import { validateManifestText } from "./manifest/manifest-validator.js";
 import { selectManifestVersion } from "./manifest/manifest-version.js";
-import { createHelloWebWindowsTemplate } from "./project/hello-template.js";
+import { createDeveloperTemplate, listDeveloperTemplates } from "./project/api-templates.js";
 import { childPath, isStudioStorageError, ProjectRepository } from "./project/project-repository.js";
 import { normalizeProjectPath, parentProjectPath, projectPathName } from "./project/path-policy.js";
 import { buildProjectTree, languageForPath } from "./project/tree-model.js";
@@ -18,6 +20,7 @@ import { PreviewHostClient } from "./preview/preview-host-client.js";
 import { PreviewSessionController } from "./preview/preview-session-controller.js";
 
 const repository = new ProjectRepository();
+const projectTemplates = listDeveloperTemplates();
 const projects = ref([]);
 const activeProject = ref(null);
 const entries = ref([]);
@@ -25,6 +28,7 @@ const selectedPath = ref("");
 const openFiles = ref([]);
 const activeFile = ref("");
 const editorText = ref("");
+const editorComponent = ref(null);
 const dirtyFiles = ref(new Set());
 const manifestValue = ref(null);
 const manifestDiagnostics = ref([]);
@@ -53,11 +57,24 @@ const bottomPanelVisible = ref(true);
 const menuOpen = ref("");
 const studioTheme = ref("light");
 const studioLanguage = ref("zh");
+const wt = (key) => workbenchText(studioLanguage.value, key);
 let dialogResolve = null;
 let saveTimer = 0;
 let manifestValidationSequence = 0;
 let previewHostClient = null;
 let previewController = null;
+let fileLoadSequence = 0;
+let editRevision = 0;
+const fileRevisions = new Map();
+const saves = createSaveCoordinator({
+  write: ({ projectId, path, text }) => repository.writeTextFile(projectId, path, text),
+  onSaved: ({ projectId, path, revision }) => {
+    if (activeProject.value?.uuid !== projectId || fileRevisions.get(JSON.stringify([projectId, path])) !== revision) return;
+    const nextDirty = new Set(dirtyFiles.value);
+    nextDirty.delete(path);
+    dirtyFiles.value = nextDirty;
+  }
+});
 
 const tree = computed(() => buildProjectTree(entries.value));
 const activeEntry = computed(() => entries.value.find((entry) => entry.path === activeFile.value));
@@ -85,6 +102,7 @@ const studioClasses = computed(() => ({
 onMounted(async () => {
   loadWorkbenchPreferences();
   window.addEventListener("keydown", handleWorkbenchShortcut);
+  window.addEventListener("beforeunload", warnUnsavedChanges);
   window.addEventListener("webwindows:language-changed", syncLanguage);
   document.addEventListener("pointerdown", closeMenuOutside);
   try {
@@ -102,11 +120,18 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   clearTimeout(saveTimer);
   window.removeEventListener("keydown", handleWorkbenchShortcut);
+  window.removeEventListener("beforeunload", warnUnsavedChanges);
   window.removeEventListener("webwindows:language-changed", syncLanguage);
   document.removeEventListener("pointerdown", closeMenuOutside);
   previewController?.dispose().catch(() => {});
-  repository.close();
+  flushSave().catch(showError).finally(() => repository.close());
 });
+
+function warnUnsavedChanges(event) {
+  if (!dirtyFiles.value.size) return;
+  event.preventDefault();
+  event.returnValue = "";
+}
 
 function loadWorkbenchPreferences() {
   studioLanguage.value = localStorage.getItem("lang") || "zh";
@@ -163,8 +188,16 @@ function closeMenuOutside(event) {
 }
 
 function handleWorkbenchShortcut(event) {
+  if (dialog.value) return;
   const command = event.ctrlKey || event.metaKey;
-  if (command && !event.altKey && event.key.toLowerCase() === "n") {
+  if (command && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "w") {
+    event.preventDefault();
+    closeFiles(activeFile.value).catch(showError);
+  } else if (event.ctrlKey && !event.altKey && event.key === "Tab") {
+    event.preventDefault();
+    const path = cycleEditorTab(openFiles.value, activeFile.value, event.shiftKey ? -1 : 1);
+    if (path) openFile(path).catch(showError);
+  } else if (command && !event.altKey && event.key.toLowerCase() === "n") {
     event.preventDefault();
     createProject();
   } else if (command && !event.altKey && event.key.toLowerCase() === "s") {
@@ -199,13 +232,20 @@ async function refreshProjects() {
 async function createProject() {
   try {
     await flushSave();
-    const template = createHelloWebWindowsTemplate();
+    const templateId = await openDialog({
+      kind: "template",
+      title: "选择功能模板",
+      message: "从完整 API 工作流开始，创建后可以修改全部项目文件。",
+      value: "hello"
+    });
+    if (templateId == null) return;
+    const template = createDeveloperTemplate(templateId);
     const name = await askText("新建 WebWindows 功能", "项目名称", template.displayName);
     if (name == null) return;
     const project = await repository.createProject({ ...template, displayName: name });
     await refreshProjects();
     await openProject(project.uuid);
-    showStatus("Hello WebWindows 项目已创建。");
+    showStatus(`${template.displayName} 项目已创建。`);
   } catch (error) {
     showError(error);
   }
@@ -213,19 +253,26 @@ async function createProject() {
 
 async function openProject(projectId) {
   if (!projectId) return;
+  const sequence = ++fileLoadSequence;
+  if (projectId === activeProject.value?.uuid) return;
   if (previewSession.value) await stopPreview();
   await flushSave();
-  activeProject.value = await repository.getProject(projectId);
-  entries.value = await repository.listEntries(projectId);
-  const state = activeProject.value.editorState || {};
-  openFiles.value = (state.openFiles || []).filter((path) =>
-    entries.value.some((entry) => entry.path === path && entry.kind === "file"));
-  activeFile.value = entries.value.some((entry) => entry.path === state.activeFile && entry.kind === "file")
-    ? state.activeFile : (openFiles.value[0] || "");
+  const [project, projectEntries] = await Promise.all([repository.getProject(projectId), repository.listEntries(projectId)]);
+  const state = project.editorState || {};
+  const tabs = (state.openFiles || []).filter((path) =>
+    projectEntries.some((entry) => entry.path === path && entry.kind === "file"));
+  const path = tabs.includes(state.activeFile) ? state.activeFile : (tabs[0] || "");
+  const text = path ? await repository.readTextFile(projectId, path) : "";
+  await flushSave();
+  if (sequence !== fileLoadSequence) return;
+  activeProject.value = project;
+  entries.value = projectEntries;
+  openFiles.value = tabs;
+  activeFile.value = path;
+  editorText.value = text;
   selectedPath.value = activeFile.value;
   dirtyFiles.value = new Set();
   invalidateBuildState();
-  await loadActiveFile();
   await loadManifestFromRepository();
   await persistEditorState();
 }
@@ -271,13 +318,50 @@ async function selectNode(node) {
 
 async function openFile(path) {
   if (!activeProject.value) return;
-  await flushSave();
   const normalized = normalizeProjectPath(path);
+  const sequence = ++fileLoadSequence;
+  if (normalized === activeFile.value) return;
+  const projectId = activeProject.value.uuid;
+  await flushSave();
+  const text = await repository.readTextFile(projectId, normalized);
+  await flushSave();
+  if (sequence !== fileLoadSequence || activeProject.value?.uuid !== projectId) return;
   if (!openFiles.value.includes(normalized)) openFiles.value.push(normalized);
   activeFile.value = normalized;
+  editorText.value = text;
   selectedPath.value = normalized;
-  await loadActiveFile();
+  if (normalized === "manifest.json") await refreshManifestDiagnostics(text);
   await persistEditorState();
+}
+
+async function closeFiles(path, mode = "one") {
+  if (!activeProject.value || !openFiles.value.length) return;
+  const projectId = activeProject.value.uuid;
+  const sequence = ++fileLoadSequence;
+  // A failed write leaves every tab open and keeps its unsaved indicator.
+  await flushSave();
+  if (sequence !== fileLoadSequence || activeProject.value?.uuid !== projectId) return;
+  const next = closeEditorTabs(openFiles.value, activeFile.value, path, mode);
+  const switchingFile = next.activeFile !== activeFile.value;
+  const text = !switchingFile ? editorText.value
+    : next.activeFile ? await repository.readTextFile(projectId, next.activeFile) : "";
+  await flushSave();
+  if (sequence !== fileLoadSequence || activeProject.value?.uuid !== projectId) return;
+  openFiles.value = next.openFiles;
+  activeFile.value = next.activeFile;
+  selectedPath.value = next.activeFile;
+  if (switchingFile) editorText.value = text;
+  if (next.activeFile === "manifest.json") await refreshManifestDiagnostics(editorText.value);
+  await persistEditorState();
+}
+
+async function editorCommand(id) {
+  menuOpen.value = "";
+  try {
+    if (!await editorComponent.value?.runAction(id)) showStatus(wt("unsupportedAction"));
+  } catch (error) {
+    showError(error);
+  }
 }
 
 async function loadActiveFile() {
@@ -294,6 +378,7 @@ function updateEditor(value) {
   editorText.value = value;
   if (!activeFile.value) return;
   dirtyFiles.value = new Set(dirtyFiles.value).add(activeFile.value);
+  fileRevisions.set(JSON.stringify([activeProject.value.uuid, activeFile.value]), ++editRevision);
   invalidateBuildState();
   if (activeFile.value === "manifest.json") refreshManifestDiagnostics(value).catch(showError);
   clearTimeout(saveTimer);
@@ -329,22 +414,25 @@ async function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = 0;
   if (!activeProject.value || !activeFile.value || !dirtyFiles.value.has(activeFile.value)) return;
-  const savingPath = activeFile.value;
-  await repository.writeTextFile(activeProject.value.uuid, savingPath, editorText.value);
-  const nextDirty = new Set(dirtyFiles.value);
-  nextDirty.delete(savingPath);
-  dirtyFiles.value = nextDirty;
-  activeProject.value = await repository.getProject(activeProject.value.uuid);
+  const projectId = activeProject.value.uuid;
+  const path = activeFile.value;
+  do {
+    await saves.save({ projectId, path, text: editorText.value,
+      revision: fileRevisions.get(JSON.stringify([projectId, path])) });
+  } while (activeProject.value?.uuid === projectId && activeFile.value === path && dirtyFiles.value.has(path));
 }
 
 async function persistEditorState() {
   if (!activeProject.value) return;
+  const projectId = activeProject.value.uuid;
+  const sequence = fileLoadSequence;
   const recent = [activeFile.value, ...(activeProject.value.editorState?.recentFiles || [])].filter(Boolean);
-  activeProject.value = await repository.saveEditorState(activeProject.value.uuid, {
+  const project = await repository.saveEditorState(projectId, {
     openFiles: openFiles.value,
     activeFile: activeFile.value || null,
     recentFiles: [...new Set(recent)].slice(0, 20)
   });
+  if (activeProject.value?.uuid === projectId && sequence === fileLoadSequence) activeProject.value = project;
 }
 
 function selectedParent() {
@@ -662,6 +750,12 @@ function finishDialog(result) {
           <button type="button" @click="menuOpen = ''; createProject()"><span>新建功能</span><kbd>Ctrl+N</kbd></button>
           <button type="button" :disabled="!activeProject" @click="menuOpen = ''; flushSave().then(() => showStatus('已保存。')).catch(showError)"><span>保存</span><kbd>Ctrl+S</kbd></button>
           <button type="button" :disabled="!buildResult?.artifactReady" @click="menuOpen = ''; exportBuild()"><span>导出到云资料</span></button>
+          <div class="menu-separator"></div>
+          <div data-i18n-ignore>
+          <button type="button" :disabled="!activeFile" @click="menuOpen = ''; closeFiles(activeFile).catch(showError)"><span>{{ wt('closeSaved') }}</span><kbd>Ctrl+W</kbd></button>
+          <button type="button" :disabled="openFiles.length < 2" @click="menuOpen = ''; closeFiles(activeFile, 'others').catch(showError)"><span>{{ wt('closeOthers') }}</span></button>
+          <button type="button" :disabled="!openFiles.length" @click="menuOpen = ''; closeFiles(activeFile, 'all').catch(showError)"><span>{{ wt('closeAll') }}</span></button>
+          </div>
         </div>
       </div>
       <div class="studio-menu">
@@ -670,6 +764,20 @@ function finishDialog(result) {
           <button type="button" :disabled="!activeProject" @click="menuOpen = ''; createEntry('file')"><span>新建文件</span></button>
           <button type="button" :disabled="!activeProject" @click="menuOpen = ''; createEntry('directory')"><span>新建目录</span></button>
           <button type="button" :disabled="!selectedPath" @click="menuOpen = ''; renameSelectedEntry()"><span>重命名所选项</span></button>
+          <div class="menu-separator"></div>
+          <div data-i18n-ignore>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('undo')"><span>{{ wt('undo') }}</span><kbd>Ctrl+Z</kbd></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('redo')"><span>{{ wt('redo') }}</span><kbd>Ctrl+Shift+Z</kbd></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('actions.find')"><span>{{ wt('find') }}</span><kbd>Ctrl+F</kbd></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('editor.action.startFindReplaceAction')"><span>{{ wt('replace') }}</span><kbd>Ctrl+H</kbd></button>
+          <div class="menu-separator"></div>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('editor.action.triggerSuggest')"><span>{{ wt('suggest') }}</span><kbd>Ctrl+Space</kbd></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('editor.action.triggerParameterHints')"><span>{{ wt('parameterHints') }}</span><kbd>Ctrl+Shift+Space</kbd></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('editor.action.formatDocument')"><span>{{ wt('formatDocument') }}</span><kbd>Shift+Alt+F</kbd></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('editor.action.formatSelection')"><span>{{ wt('formatSelection') }}</span><kbd>Ctrl+K Ctrl+F</kbd></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('editor.action.trimTrailingWhitespace')"><span>{{ wt('trimWhitespace') }}</span></button>
+          <button type="button" :disabled="!activeFile" @click="editorCommand('editor.action.commentLine')"><span>{{ wt('toggleComment') }}</span><kbd>Ctrl+/</kbd></button>
+          </div>
         </div>
       </div>
       <div class="studio-menu">
@@ -730,23 +838,28 @@ function finishDialog(result) {
       </aside>
 
       <section class="editor-workbench">
-        <nav class="editor-tabs" aria-label="打开的文件">
-          <button
+        <nav class="editor-tabs" role="tablist" aria-label="打开的文件 (Ctrl+Tab 切换)">
+          <div
             v-for="path in openFiles"
             :key="path"
-            type="button"
             class="editor-tab"
+            data-i18n-ignore
             :class="{ active: path === activeFile }"
-            @click="openFile(path).catch(showError)"
+            :data-path="path"
+            :title="path"
+            @auxclick.middle.prevent="closeFiles(path).catch(showError)"
           >
-            <span>{{ projectPathName(path) }}</span>
-            <span v-if="dirtyFiles.has(path)" class="dirty-dot">•</span>
-          </button>
+            <button type="button" role="tab" class="editor-tab-label" :aria-selected="path === activeFile" :aria-label="path" @click="openFile(path).catch(showError)">
+              <span>{{ projectPathName(path) }}</span>
+              <span v-if="dirtyFiles.has(path)" class="dirty-dot" :aria-label="wt('unsaved')">•</span>
+            </button>
+            <button type="button" class="editor-tab-close" :aria-label="`${wt('closeSaved')}: ${path}`" :title="wt('closeSaved')" @click="closeFiles(path).catch(showError)">×</button>
+          </div>
         </nav>
         <div class="editor-host">
           <MonacoEditor
+            ref="editorComponent"
             v-if="activeEntry?.kind === 'file'"
-            :key="`${activeProject.uuid}:${activeFile}`"
             :project-id="activeProject.uuid"
             :path="activeFile"
             :language="editorLanguage"
@@ -759,12 +872,15 @@ function finishDialog(result) {
           />
           <div v-else class="empty-editor">
             <h2>选择文件开始编辑</h2>
-            <p>Phase 1A 支持 HTML、CSS、JavaScript、JSON 和其他文本文件。</p>
+            <p data-i18n-ignore>{{ wt('emptyHint') }}</p>
           </div>
         </div>
         <footer class="editor-statusbar">
           <span class="status-path">{{ activeFile || '未选择文件' }}</span>
           <span class="status-spacer"></span>
+          <button type="button" data-i18n-ignore class="editor-status-action" :disabled="!activeFile" :title="`${wt('suggest')} (Ctrl+Space)`" @click="editorCommand('editor.action.triggerSuggest')">{{ wt('suggest') }}</button>
+          <button type="button" data-i18n-ignore class="editor-status-action" :disabled="!activeFile" :title="`${wt('formatDocument')} (Shift+Alt+F)`" @click="editorCommand('editor.action.formatDocument')">{{ wt('format') }}</button>
+          <span data-i18n-ignore>{{ wt(dirtyFiles.size ? 'unsaved' : 'autosave') }}</span>
           <span>Spaces: 2</span>
           <span>UTF-8</span>
           <span>{{ editorLanguage }}</span>
@@ -845,7 +961,7 @@ function finishDialog(result) {
     <section v-else class="empty-workspace studio-main">
       <h2>创建第一个 WebWindows 功能</h2>
       <p>项目保存在独立 IndexedDB 工作区，不会写入正式安装或功能目录。</p>
-      <button class="primary" type="button" @click="createProject">新建 Hello WebWindows</button>
+      <button class="primary" type="button" @click="createProject">选择模板新建功能</button>
     </section>
 
     <section v-if="storageRecoveryAvailable" class="storage-recovery" role="alert">
@@ -917,9 +1033,21 @@ function finishDialog(result) {
     <div v-if="status" class="studio-status" :class="statusKind" role="status">{{ status }}</div>
 
     <div v-if="dialog" class="studio-dialog-backdrop" @keydown.esc="finishDialog(dialog.kind === 'confirm' ? false : null)">
-      <form class="studio-dialog" @submit.prevent="finishDialog(dialog.kind === 'confirm' ? true : dialog.value)">
+      <form class="studio-dialog" :class="{ 'studio-template-dialog': dialog.kind === 'template' }" @submit.prevent="finishDialog(dialog.kind === 'confirm' ? true : dialog.value)">
         <h2>{{ dialog.title }}</h2>
         <p>{{ dialog.message }}</p>
+        <fieldset v-if="dialog.kind === 'template'" class="studio-template-list">
+          <legend class="template-picker-label">项目模板</legend>
+          <label v-for="item in projectTemplates" :key="item.id" class="studio-template-card" :class="{ selected: dialog.value === item.id }">
+            <input v-model="dialog.value" type="radio" name="project-template" :value="item.id">
+            <span class="studio-template-content">
+              <strong>{{ item.name }}</strong>
+              <span>{{ item.description }}</span>
+              <span class="studio-template-apis"><code v-for="api in item.apis" :key="api">{{ api }}</code></span>
+              <small>{{ item.preview }}</small>
+            </span>
+          </label>
+        </fieldset>
         <input
           v-if="dialog.kind === 'text'"
           v-model="dialog.value"
@@ -934,3 +1062,20 @@ function finishDialog(result) {
     </div>
   </main>
 </template>
+
+<style scoped>
+.studio-template-dialog { width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; }
+.studio-template-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; padding: 0; border: 0; }
+.template-picker-label { margin-bottom: 10px; font-weight: 600; }
+.studio-template-card { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
+.studio-template-card.selected { border-color: #1769e0; background: #1769e00d; box-shadow: inset 0 0 0 1px #1769e0; }
+.studio-template-card input { width: auto; flex: 0 0 auto; margin-top: 3px; }
+.studio-template-content { display: grid; gap: 8px; min-width: 0; font-size: 12px; line-height: 1.5; }
+.studio-template-content strong { font-size: 14px; }
+.studio-template-content small { opacity: .75; }
+.studio-template-apis { display: flex; flex-wrap: wrap; gap: 4px; }
+.studio-template-apis code { padding: 2px 5px; border-radius: 4px; background: #64748b18; overflow-wrap: anywhere; }
+.theme-dark .studio-template-card { border-color: #475569; }
+.theme-dark .studio-template-card.selected { border-color: #7cb7ff; background: #7cb7ff12; }
+@media (max-width: 620px) { .studio-template-list { grid-template-columns: 1fr; } }
+</style>

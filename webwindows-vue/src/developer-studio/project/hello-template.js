@@ -100,11 +100,11 @@ button {
         path: "scripts/app.js",
         kind: "file",
         content: `const button = document.getElementById("hello");
-const status = document.getElementById("status");
+const statusElement = document.getElementById("status");
 
 button.addEventListener("click", async () => {
   if (!window.WebWindows?.dialog) {
-    status.textContent = "当前预览环境未提供系统对话框 API。";
+    statusElement.textContent = "当前预览环境未提供系统对话框 API。";
     return;
   }
   const confirmed = await window.WebWindows.dialog.confirm("开始体验这个 WebWindows 功能吗？", {
@@ -112,7 +112,7 @@ button.addEventListener("click", async () => {
     confirmLabel: "开始",
     cancelLabel: "稍后"
   });
-  status.textContent = confirmed ? "Hello from WebWindows." : "已取消。";
+  statusElement.textContent = confirmed ? "Hello from WebWindows." : "已取消。";
 });
 `
       },

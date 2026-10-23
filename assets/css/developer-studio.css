@@ -270,7 +270,8 @@ button:disabled { --ww-cursor-state: var(--ww-cursor-not-allowed, not-allowed);c
   gap: 7px;
   min-width: 120px;
   max-width: 210px;
-  padding: 8px 12px;
+  flex-shrink: 0;
+  padding: 0 4px 0 0;
   border: 0;
   border-right: 1px solid #d8e0ec;
   background: #eef2f7;
@@ -290,7 +291,36 @@ button:disabled { --ww-cursor-state: var(--ww-cursor-not-allowed, not-allowed);c
   background: #1769e0;
   content: "";
 }
-.editor-tab span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.editor-tab-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 8px 9px 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.editor-tab-label span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-tab-close {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: 17px/1 sans-serif;
+  cursor: pointer;
+}
+.editor-tab-close:hover { background: #d7e2ef; }
+.editor-tab-label:focus-visible, .editor-tab-close:focus-visible { outline: 2px solid #1769e0; outline-offset: -2px; }
 .dirty-dot { color: #1769e0; font-size: 17px; line-height: 0; }
 
 .editor-host { min-height: 0; position: relative; }
@@ -322,6 +352,9 @@ button:disabled { --ww-cursor-state: var(--ww-cursor-not-allowed, not-allowed);c
 .editor-statusbar .status-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-statusbar .status-spacer { flex: 1; }
 .editor-statusbar span:not(.status-path):not(.status-spacer) { white-space: nowrap; }
+.editor-status-action { border: 0; padding: 3px 5px; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.editor-status-action:hover:not(:disabled) { background: #dce9fa; color: #0c55b8; }
+.editor-status-action:disabled { opacity: .4; cursor: default; }
 
 .empty-workspace,
 .empty-editor {
@@ -649,6 +682,7 @@ button:disabled { --ww-cursor-state: var(--ww-cursor-not-allowed, not-allowed);c
 .theme-dark .problem-row { border-color: #344258; background: #111827; color: #d7dfea; }
 .theme-dark .editor-tab { border-color: #344258; background: #1b2636; color: #9daabd; }
 .theme-dark .editor-tab.active { background: #111827; color: #f0f4f8; }
+.theme-dark .editor-tab-close:hover, .theme-dark .editor-status-action:hover:not(:disabled) { background: #2a374a; color: #a9d0ff; }
 .theme-dark .manifest-form input,
 .theme-dark .manifest-form textarea,
 .theme-dark .permission-card,

@@ -28,6 +28,7 @@ export function languageForPath(path) {
     htm: "html",
     css: "css",
     js: "javascript",
+    ts: "typescript",
     json: "json",
     // Monaco's bundled HTML language service tokenizes SVG markup and keeps
     // its worker local; the standalone XML language is not part of this build.

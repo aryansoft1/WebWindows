@@ -4,8 +4,8 @@
     "id": "aryansoft-main",
     "name": "WebWindows 功能仓库",
     "baseUrl": "/",
-    "catalogVersion": "2026.10.22.3",
-    "updatedAt": "2026-10-22T15:48:44+09:00"
+    "catalogVersion": "2026.10.24.1",
+    "updatedAt": "2026-10-24T00:00:00+09:00"
   },
   "apps": [
     {
@@ -733,6 +733,36 @@
           "priority": 100
         }
       ]
+    },
+    {
+      "id": "com.aryansoft.deskshadow",
+      "legacyIds": [],
+      "type": "application",
+      "name": "桌影",
+      "description": "三轨视频剪辑初版，支持本地音视频导入、预览、字幕、滤镜、转场与 MP4 导出；云资料和桌讯 AI 接口尚未接入。",
+      "category": "media",
+      "version": "0.1.0",
+      "icon": "developer-samples/zhuoying-deskshadow/icon.svg",
+      "entry": "developer-samples/zhuoying-deskshadow/index.html",
+      "install": {
+        "defaultState": "available",
+        "source": "repository",
+        "uninstallable": true
+      },
+      "placement": {
+        "desktop": false,
+        "startMenu": true,
+        "startMenuGroup": "user",
+        "startMenuOrder": 100,
+        "allFunctions": true,
+        "taskbar": false
+      },
+      "window": {
+        "mode": "iframe",
+        "singleton": true,
+        "width": "1280px",
+        "height": "800px"
+      }
     }
   ]
 }

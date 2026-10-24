@@ -614,6 +614,16 @@ Object.assign(languageCatalog.jp, {
 });
 // 功能中心新增的游戏管理文案和应用卡片需要整句翻译，避免日语界面夹杂中文。
 Object.assign(languageCatalog.tw, {
+  "Graphics": "圖形", "桌影": "DeskShadow", "傲映(APlay)": "傲映（APlay）", "文件预览": "檔案預覽", "讯筒": "訊筒",
+  "云资料图形编辑、图层、裁切、旋转、翻转、色彩调整与图像导出。": "雲端資料圖形編輯、圖層、裁切、旋轉、翻轉、色彩調整與圖像匯出。",
+  "三轨视频剪辑初版，支持从 WebWindows 云资料导入音视频、保存工程、预览、字幕、滤镜、转场与 MP4 导出；桌讯 AI 接口尚未接入。": "三軌影片剪輯初版，支援從 WebWindows 雲端資料匯入影音、儲存專案、預覽、字幕、濾鏡、轉場與 MP4 匯出；桌訊 AI 介面尚未接入。",
+  "卸载": "解除安裝", "卸载功能": "解除安裝功能", "确认卸载": "確認解除安裝",
+  "删除数据并卸载": "刪除資料並解除安裝", "正在卸载 ": "正在解除安裝 ", "卸载失败。": "解除安裝失敗。",
+  "卸载后会从“我的功能”、开始菜单和桌面移除。默认保留本浏览器的游戏进度；勾选下方选项才会清理游戏数据。": "解除安裝後會從「我的功能」、開始功能表和桌面移除。預設會保留此瀏覽器的遊戲進度；勾選下方選項才會清除遊戲資料。",
+  "卸载后会从“我的功能”、开始菜单和桌面移除；可以稍后从“可添加”重新安装。云资料和个人数据保留。": "解除安裝後會從「我的功能」、開始功能表和桌面移除；之後可從「可新增」重新安裝。雲端資料和個人資料會保留。",
+  " 已卸载，本浏览器中的游戏存档、截图和设置已清理。": " 已解除安裝，此瀏覽器中的遊戲存檔、螢幕截圖和設定已清除。",
+  " 已卸载；已从我的功能、开始菜单和桌面移除，云资料和个人数据已保留。": " 已解除安裝；已從我的功能、開始功能表和桌面移除，雲端資料和個人資料均已保留。",
+  "本浏览器的游戏数据已清理，但卸载失败：": "此瀏覽器的遊戲資料已清除，但解除安裝失敗：",
   "支持下方列出的文件格式。": "支援下方列出的檔案格式。",
   "确定移除该功能的桌面关联吗？程序文件和个人数据会保留。": "確定移除此功能的桌面關聯嗎？程式檔案和個人資料會保留。",
   "游戏": "遊戲",
@@ -644,6 +654,16 @@ Object.assign(languageCatalog.tw, {
   "权限": "權限", "位置信息": "位置資訊", "关闭": "關閉"
 });
 Object.assign(languageCatalog.en, {
+  "Graphics": "Graphics", "桌影": "DeskShadow", "傲映(APlay)": "APlay", "文件预览": "File Preview",
+  "云资料图形编辑、图层、裁切、旋转、翻转、色彩调整与图像导出。": "Edit graphics stored in Cloud Files with layers, crop, rotate, flip, color adjustments, and image export.",
+  "三轨视频剪辑初版，支持从 WebWindows 云资料导入音视频、保存工程、预览、字幕、滤镜、转场与 MP4 导出；桌讯 AI 接口尚未接入。": "An early three-track video editor. Import audio and video from WebWindows Cloud Files, save projects, preview, add subtitles, filters and transitions, and export MP4. DeskTalk AI is not connected yet.",
+  "卸载": "Uninstall", "卸载功能": "Uninstall feature", "确认卸载": "Confirm uninstall",
+  "删除数据并卸载": "Delete data and uninstall", "正在卸载 ": "Uninstalling ", "卸载失败。": "Uninstall failed.",
+  "卸载后会从“我的功能”、开始菜单和桌面移除。默认保留本浏览器的游戏进度；勾选下方选项才会清理游戏数据。": "Uninstalling removes the feature from My Features, Start menu, and desktop. Game progress in this browser is kept by default; select the option below to delete game data.",
+  "卸载后会从“我的功能”、开始菜单和桌面移除；可以稍后从“可添加”重新安装。云资料和个人数据保留。": "Uninstalling removes the feature from My Features, Start menu, and desktop. You can reinstall it later from Available. Cloud Files and personal data are kept.",
+  " 已卸载，本浏览器中的游戏存档、截图和设置已清理。": " was uninstalled; game saves, screenshots, and settings in this browser were deleted.",
+  " 已卸载；已从我的功能、开始菜单和桌面移除，云资料和个人数据已保留。": " was uninstalled and removed from My Features, Start menu, and desktop. Cloud Files and personal data were kept.",
+  "本浏览器的游戏数据已清理，但卸载失败：": "Game data in this browser was deleted, but uninstall failed: ",
   "支持下方列出的文件格式。": "Supports the file formats listed below.",
   "确定移除该功能的桌面关联吗？程序文件和个人数据会保留。": "Remove this feature's desktop association? Program files and personal data will be kept.",
   "游戏": "Games",
@@ -674,6 +694,16 @@ Object.assign(languageCatalog.en, {
   "权限": "Permissions", "位置信息": "Location", "关闭": "Close"
 });
 Object.assign(languageCatalog.jp, {
+  "Graphics": "グラフィックス", "桌影": "デスクシャドウ", "傲映(APlay)": "APlay", "文件预览": "ファイルプレビュー",
+  "云资料图形编辑、图层、裁切、旋转、翻转、色彩调整与图像导出。": "クラウド資料内の画像を編集できます。レイヤー、切り抜き、回転、反転、色調補正、画像の書き出しに対応します。",
+  "三轨视频剪辑初版，支持从 WebWindows 云资料导入音视频、保存工程、预览、字幕、滤镜、转场与 MP4 导出；桌讯 AI 接口尚未接入。": "3トラック動画編集の初期版です。WebWindows のクラウド資料から音声・動画を読み込み、プロジェクト保存、プレビュー、字幕、フィルター、トランジション、MP4 書き出しに対応します。DeskTalk AI は未接続です。",
+  "卸载": "アンインストール", "卸载功能": "機能をアンインストール", "确认卸载": "アンインストールを確認",
+  "删除数据并卸载": "データを削除してアンインストール", "正在卸载 ": "アンインストール中: ", "卸载失败。": "アンインストールに失敗しました。",
+  "卸载后会从“我的功能”、开始菜单和桌面移除。默认保留本浏览器的游戏进度；勾选下方选项才会清理游戏数据。": "アンインストールすると「マイ機能」、スタートメニュー、デスクトップから削除されます。このブラウザーのゲーム進行状況は既定で保持され、ゲームデータを削除するには下の項目を選択してください。",
+  "卸载后会从“我的功能”、开始菜单和桌面移除；可以稍后从“可添加”重新安装。云资料和个人数据保留。": "アンインストールすると「マイ機能」、スタートメニュー、デスクトップから削除されます。「追加可能」から再インストールできます。クラウド資料と個人データは保持されます。",
+  " 已卸载，本浏览器中的游戏存档、截图和设置已清理。": " はアンインストールされ、このブラウザー内のセーブデータ、スクリーンショット、設定は削除されました。",
+  " 已卸载；已从我的功能、开始菜单和桌面移除，云资料和个人数据已保留。": " はアンインストールされ、「マイ機能」、スタートメニュー、デスクトップから削除されました。クラウド資料と個人データは保持されています。",
+  "本浏览器的游戏数据已清理，但卸载失败：": "このブラウザーのゲームデータは削除されましたが、アンインストールに失敗しました：",
   "支持下方列出的文件格式。": "以下のファイル形式に対応しています。",
   "确定移除该功能的桌面关联吗？程序文件和个人数据会保留。": "この機能のデスクトップ関連付けを削除しますか？プログラムと個人データは保持されます。",
   "游戏": "ゲーム",

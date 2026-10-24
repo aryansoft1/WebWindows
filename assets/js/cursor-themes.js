@@ -31,6 +31,9 @@
     const observedDocuments = new WeakSet();
     const observedFrames = new WeakSet();
     const observedRoots = new WeakSet();
+    const preparedDocuments = new WeakMap();
+    const preparedRoots = new WeakMap();
+    const rulesCache = new Map();
     const liveRoots = new Set();
     const frameLimitations = new Set();
     const inlineImages = global.WebWindowsCursorImages || {};
@@ -40,7 +43,9 @@
     let mouseTarget = null;
     const managedDocuments = new Set();
     const pointerDocuments = new WeakSet();
-    const watchingFrames = new WeakSet();
+    const frameDocumentWatches = new WeakMap();
+    const frameNavigationFallbacks = new WeakMap();
+    const frameCursorPreparations = new WeakMap();
 
     function bindPointerDocument(doc) {
         if (pointerDocuments.has(doc)) return;
@@ -101,7 +106,14 @@
     }
 
     function updateNavigationPointer() {
-        for (const frame of pendingFrames) if (!frame.isConnected) pendingFrames.delete(frame);
+        for (const root of liveRoots) if (!root.host.isConnected) liveRoots.delete(root);
+        for (const frame of frameLimitations) if (!frame.isConnected) frameLimitations.delete(frame);
+        for (const frame of pendingFrames) {
+            if (frame.isConnected) continue;
+            pendingFrames.delete(frame);
+            clearFrameNavigationTimers(frame);
+            frameCursorPreparations.delete(frame);
+        }
         // The fallback pointer is only needed over an iframe hidden during navigation.
         // Keeping it active for the entire page leaves a second, lagging pointer over the taskbar.
         const active = pendingFrames.size && isPointerOverPendingFrame();
@@ -137,10 +149,37 @@
         document.documentElement.setAttribute('data-ww-cursor-navigation', '');
     }
 
+    function cancelFrameDocumentWatch(frame) {
+        const watch = frameDocumentWatches.get(frame);
+        if (!watch) return;
+        global.clearTimeout(watch.timer);
+        frameDocumentWatches.delete(frame);
+    }
+
+    function clearFrameNavigationTimers(frame) {
+        cancelFrameDocumentWatch(frame);
+        const fallback = frameNavigationFallbacks.get(frame);
+        if (fallback) {
+            global.clearTimeout(fallback);
+            frameNavigationFallbacks.delete(frame);
+        }
+    }
+
     function finishFrameNavigation(frame) {
+        clearFrameNavigationTimers(frame);
+        frameCursorPreparations.delete(frame);
         frame.removeAttribute('data-ww-cursor-loading');
         pendingFrames.delete(frame);
         updateNavigationPointer();
+    }
+
+    function scheduleFrameNavigationFallback(frame) {
+        if (frameNavigationFallbacks.has(frame)) return;
+        const fallback = global.setTimeout(() => {
+            frameNavigationFallbacks.delete(frame);
+            if (pendingFrames.has(frame)) finishFrameNavigation(frame);
+        }, 10000);
+        frameNavigationFallbacks.set(frame, fallback);
     }
 
     function getAsset(state, themeId = currentTheme, format = 'svg') {
@@ -171,6 +210,8 @@
     });
 
     function rules(shadow = false) {
+        const key = `${currentTheme}:${shadow ? 'shadow' : 'document'}`;
+        if (rulesCache.has(key)) return rulesCache.get(key);
         const tokens = Object.entries(tokenStates).map(([token, state]) =>
             `--ww-cursor-${token}: ${getCursor(state)};`
         ).join('\n');
@@ -200,8 +241,16 @@
         const explicitRules = Object.keys(tokenStates).map((state) =>
             `${prefix}[data-ww-cursor="${state}"]${lock} { --ww-cursor-render-state: ${state}; cursor: var(--ww-cursor-${state}) !important; }`
         ).join('\n');
+        // Window content lives in separate documents and shadow roots. Apply the
+        // shell's selection policy here as well, without cancelling pointer events
+        // used by controls, editors, window dragging or file marquee selection.
+        const selectable = 'input, textarea, [contenteditable="true"], [contenteditable="true"] *, [contenteditable=""], [contenteditable=""] *, [contenteditable="plaintext-only"], [contenteditable="plaintext-only"] *, .monaco-editor, .monaco-editor *, .CodeMirror, .CodeMirror *, .cm-editor, .cm-editor *, [data-ww-selectable="true"], [data-ww-selectable="true"] *';
+        const selectionBase = shadow ? `:host${lock}, :host *${lock}` : `html${lock}, body${lock}, body *${lock}`;
+        const selectionRules = `${selectionBase} { -webkit-user-select: none !important; user-select: none !important; }\n${prefix}:is(${selectable})${lock} { -webkit-user-select: text !important; user-select: text !important; }`;
         const navigationRule = shadow ? '' : 'html[data-ww-cursor-navigation]:not(#ww-nav-a):not(#ww-nav-b), html[data-ww-cursor-navigation] body:not(#ww-nav-a):not(#ww-nav-b), html[data-ww-cursor-navigation] body *:not(#ww-nav-a):not(#ww-nav-b) { cursor: none !important; }';
-        return `${root} { ${tokens} }\n${base} { --ww-cursor-render-state: default; cursor: var(--ww-cursor-default) !important; }\n${shadow ? `:host *${lock}` : `html body *${lock}`} { cursor: var(--ww-cursor-state, var(--ww-cursor-default)) !important; }\n${semanticRules}\n${resizeRules}\n${prefix}.ww-resizer${lock} { --ww-cursor-render-state: se-resize; cursor: var(--ww-cursor-se-resize) !important; }\n${explicitRules}\niframe[data-ww-cursor-loading] { visibility: hidden !important; pointer-events: none !important; }\n::-webkit-scrollbar, ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { cursor: var(--ww-cursor-default) !important; }\n::-webkit-scrollbar-thumb { cursor: var(--ww-cursor-move) !important; }\n${navigationRule}`;
+        const css = `${root} { ${tokens} }\n${base} { --ww-cursor-render-state: default; cursor: var(--ww-cursor-default) !important; }\n${shadow ? `:host *${lock}` : `html body *${lock}`} { cursor: var(--ww-cursor-state, var(--ww-cursor-default)) !important; }\n${semanticRules}\n${resizeRules}\n${prefix}.ww-resizer${lock} { --ww-cursor-render-state: se-resize; cursor: var(--ww-cursor-se-resize) !important; }\n${explicitRules}\n${selectionRules}\niframe[data-ww-cursor-loading] { visibility: hidden !important; pointer-events: none !important; }\n::-webkit-scrollbar, ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { cursor: var(--ww-cursor-default) !important; }\n::-webkit-scrollbar-thumb { cursor: var(--ww-cursor-move) !important; }\n${navigationRule}`;
+        rulesCache.set(key, css);
+        return css;
     }
 
     function applyToDocument(doc) {
@@ -235,14 +284,14 @@
         if (!observedRoots.has(root)) {
             observedRoots.add(root);
             new MutationObserver((records) => {
-                for (const record of records) {
-                    if (record.type === 'attributes') normalizeInlineCursor(record.target);
-                    else for (const node of record.addedNodes) discover(node);
-                }
+                discoverMutations(records);
                 if (!root.querySelector('style[data-ww-cursor-manager]')) applyToShadow(root);
             }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
         }
-        discover(root);
+        if (preparedRoots.get(root) !== currentTheme) {
+            preparedRoots.set(root, currentTheme);
+            discover(root);
+        }
     }
 
     function normalizeInlineCursor(element) {
@@ -265,23 +314,59 @@
         }
     }
 
+    function discoverMutations(records) {
+        const additions = new Set();
+        const attributes = new Set();
+        for (const record of records) {
+            if (record.type === 'attributes') attributes.add(record.target);
+            else for (const node of record.addedNodes) {
+                if (node.querySelectorAll && node.isConnected) additions.add(node);
+            }
+        }
+        // A parser/render batch can contain both an added parent and its children.
+        // Visit the outermost added subtree once instead of rescanning its descendants.
+        const coveredByAddition = (node) => {
+            for (let parent = node.parentNode; parent; parent = parent.parentNode) {
+                if (additions.has(parent)) return true;
+            }
+            return false;
+        };
+        for (const node of additions) if (!coveredByAddition(node)) discover(node);
+        for (const element of attributes) {
+            if (!additions.has(element) && !coveredByAddition(element)) normalizeInlineCursor(element);
+        }
+    }
+
     function watchFrameDocument(frame) {
-        if (watchingFrames.has(frame)) return;
-        watchingFrames.add(frame);
+        if (frameDocumentWatches.has(frame)) return;
+        const watch = { timer: null };
+        frameDocumentWatches.set(frame, watch);
         const started = Date.now();
         const check = () => {
-            if (!frame.isConnected || !pendingFrames.has(frame) || Date.now() - started > 10000) { watchingFrames.delete(frame); return; }
+            if (!frame.isConnected || !pendingFrames.has(frame)) { cancelFrameDocumentWatch(frame); return; }
+            if (Date.now() - started > 10000) {
+                finishFrameNavigation(frame);
+                return;
+            }
             const doc = frame.contentDocument;
             // Cross-origin documents cannot be prepared early; their load event ends navigation.
-            if (!doc) { watchingFrames.delete(frame); return; }
+            if (!doc) { cancelFrameDocumentWatch(frame); return; }
             if (doc?.URL !== 'about:blank' && doc?.body) {
-                watchingFrames.delete(frame);
+                cancelFrameDocumentWatch(frame);
                 applyToFrame(frame);
                 return;
             }
-            global.setTimeout(check, 50);
+            watch.timer = global.setTimeout(check, 50);
         };
-        global.setTimeout(check, 0);
+        watch.timer = global.setTimeout(check, 0);
+    }
+
+    function revealPreparedFrame(frame, preparation) {
+        try {
+            if (frameCursorPreparations.get(frame) !== preparation || frame.contentDocument !== preparation.document) return;
+            frame.removeAttribute('data-ww-cursor-loading');
+            if (preparation.loaded || preparation.document.readyState === 'complete') finishFrameNavigation(frame);
+        } catch (_) { finishFrameNavigation(frame); }
     }
 
     function applyToFrame(frame, loaded = false) {
@@ -303,26 +388,36 @@
                 (destination && destination !== 'about:blank'))) {
                 frame.setAttribute('data-ww-cursor-loading', '');
                 pendingFrames.add(frame);
+                scheduleFrameNavigationFallback(frame);
                 updateNavigationPointer();
                 watchFrameDocument(frame);
                 return;
             }
+            if (child.body || loaded) cancelFrameDocumentWatch(frame);
             applyToDocument(child);
             observeDocument(child);
-            discover(child);
+            if (child.body && preparedDocuments.get(child) !== currentTheme) {
+                preparedDocuments.set(child, currentTheme);
+                discover(child);
+            }
             frameLimitations.delete(frame);
             if (pendingFrames.has(frame) && child.body) {
+                scheduleFrameNavigationFallback(frame);
+                const existing = frameCursorPreparations.get(frame);
+                if (existing?.document === child && existing.theme === currentTheme) {
+                    existing.loaded = existing.loaded || loaded;
+                    if (existing.ready) revealPreparedFrame(frame, existing);
+                    return;
+                }
+                const preparation = { document: child, theme: currentTheme, loaded, ready: false };
+                frameCursorPreparations.set(frame, preparation);
                 const image = new child.defaultView.Image();
                 const inline = inlineImages[currentTheme]?.default;
                 image.src = inline ? `data:image/png;base64,${inline}` : getAsset('default', currentTheme, 'png');
                 const ready = typeof image.decode === 'function' ? image.decode().catch(() => {}) : Promise.resolve();
                 ready.then(() => {
-                    try {
-                        if (frame.contentDocument === child) {
-                            frame.removeAttribute('data-ww-cursor-loading');
-                            if (loaded || child.readyState === 'complete') finishFrameNavigation(frame);
-                        }
-                    } catch (_) { finishFrameNavigation(frame); }
+                    preparation.ready = true;
+                    revealPreparedFrame(frame, preparation);
                 });
             }
         } catch (_) {
@@ -338,9 +433,6 @@
     function observeDocument(doc) {
         if (!doc.body || observedDocuments.has(doc)) return;
         observedDocuments.add(doc);
-        doc.addEventListener('load', (event) => {
-            if (event.target?.tagName === 'IFRAME') applyToFrame(event.target, true);
-        }, true);
         const realm = doc.defaultView;
         if (realm?.Element?.prototype && !realm.Element.prototype.__wwCursorWrapped) {
             const original = realm.Element.prototype.attachShadow;
@@ -354,10 +446,7 @@
             }
         }
         new MutationObserver((records) => {
-            for (const record of records) {
-                if (record.type === 'attributes') normalizeInlineCursor(record.target);
-                else for (const node of record.addedNodes) discover(node);
-            }
+            discoverMutations(records);
             if (records.some((record) => record.removedNodes.length)) updateNavigationPointer();
         }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
         const headObserver = new MutationObserver(() => {

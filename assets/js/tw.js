@@ -954,16 +954,61 @@ Object.assign(languageCatalog.jp, {
   "是": "はい", "否": "いいえ"
 });
 
+// Shared catalogs remain mutable: shell/app modules and the parent frame add
+// entries after this file loads. Track those edits rather than serving stale
+// translations from a cache when an app extends or corrects its dictionary.
+const translationStates = new WeakMap();
+const translationCacheLimit = 512;
+const translationCacheTextLimit = 2048;
+Object.keys(languageCatalog).forEach((language) => {
+  const dictionary = languageCatalog[language];
+  const state = { keys: null, results: new Map() };
+  const invalidate = () => { state.keys = null; state.results.clear(); };
+  const tracked = new Proxy(dictionary, {
+    set(target, key, value) {
+      const changed = !Object.prototype.hasOwnProperty.call(target, key) || target[key] !== value;
+      const success = Reflect.set(target, key, value);
+      if (success && changed) invalidate();
+      return success;
+    },
+    deleteProperty(target, key) {
+      const existed = Object.prototype.hasOwnProperty.call(target, key);
+      const success = Reflect.deleteProperty(target, key);
+      if (success && existed) invalidate();
+      return success;
+    },
+    defineProperty(target, key, descriptor) {
+      const success = Reflect.defineProperty(target, key, descriptor);
+      if (success) invalidate();
+      return success;
+    }
+  });
+  translationStates.set(tracked, state);
+  languageCatalog[language] = tracked;
+});
+
 function translateText(text, language) {
   // Missing input values or removed attributes can be null; keep translation passes non-throwing.
   text = typeof text === "string" ? text : text == null ? "" : String(text);
   const dictionary = languageCatalog[language];
   if (!dictionary) return text;
-  const translated = Object.keys(dictionary)
-    .sort((a, b) => b.length - a.length)
-    .reduce((result, source) => result.split(source).join(dictionary[source]), text);
+  const state = translationStates.get(dictionary);
+  if (state?.results.has(text)) return state.results.get(text);
+  const keys = state ? (state.keys ||= Object.keys(dictionary).sort((a, b) => b.length - a.length))
+    : Object.keys(dictionary).sort((a, b) => b.length - a.length);
+  // Preserve the existing ordered replacement semantics, but avoid allocating
+  // an array for every dictionary entry that is absent from this text node.
+  let translated = text;
+  keys.forEach((source) => {
+    if (translated.includes(source)) translated = translated.split(source).join(dictionary[source]);
+  });
   // 未覆盖的长句不做半句替换，避免出现“已Send”“MailSave”一类混合语言。
-  return language === "en" && /[\u3400-\u9fff]/.test(translated) ? text : translated;
+  const result = language === "en" && /[\u3400-\u9fff]/.test(translated) ? text : translated;
+  if (state && text.length <= translationCacheTextLimit) {
+    if (state.results.size >= translationCacheLimit) state.results.delete(state.results.keys().next().value);
+    state.results.set(text, result);
+  }
+  return result;
 }
 
 const translatedAttributes = ["title", "placeholder", "aria-label", "alt"];
@@ -995,7 +1040,8 @@ function applyLanguage(language, container = document.body) {
     const node = walker.currentNode;
     if (!isTranslationBlocked(node.parentElement)) {
       const source = sourceText(node);
-      node.nodeValue = language === "zh" ? source : translateText(source, language);
+      const translated = language === "zh" ? source : translateText(source, language);
+      if (node.nodeValue !== translated) node.nodeValue = translated;
     }
   }
 
@@ -1007,20 +1053,23 @@ function applyLanguage(language, container = document.body) {
     translatedAttributes.forEach((attribute) => {
       if (element.hasAttribute(attribute)) {
         const source = sourceAttribute(element, attribute);
-        element.setAttribute(attribute, language === "zh" ? source : translateText(source, language));
+        const translated = language === "zh" ? source : translateText(source, language);
+        if (element.getAttribute(attribute) !== translated) element.setAttribute(attribute, translated);
       }
     });
     if (element instanceof ownerDocument.defaultView.HTMLInputElement &&
         ["button", "submit", "reset"].includes(element.type)) {
       const source = sourceAttribute(element, "value");
-      element.value = language === "zh" ? source : translateText(source, language);
+      const translated = language === "zh" ? source : translateText(source, language);
+      if (element.value !== translated) element.value = translated;
     }
   });
   const titleElement = ownerDocument.querySelector("title");
   if (titleElement) {
     if (!originalText.has(titleElement)) originalText.set(titleElement, titleElement.textContent || "");
     const source = originalText.get(titleElement);
-    titleElement.textContent = language === "zh" ? source : translateText(source, language);
+    const translated = language === "zh" ? source : translateText(source, language);
+    if (titleElement.textContent !== translated) titleElement.textContent = translated;
   }
 }
 
@@ -1036,6 +1085,18 @@ function observeDocument(targetDocument, language) {
   if (observedDocuments.has(targetDocument)) return;
 
   const observer = new MutationObserver((mutations) => {
+    const addedElements = new Set();
+    mutations.forEach((mutation) => {
+      if (mutation.type === "childList") mutation.addedNodes.forEach((node) => {
+        if (node.nodeType === Node.ELEMENT_NODE) addedElements.add(node);
+      });
+    });
+    const coveredByAddedAncestor = (node) => {
+      for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        if (addedElements.has(ancestor)) return true;
+      }
+      return false;
+    };
     mutations.forEach((mutation) => {
       if (mutation.type === "characterData") {
         const node = mutation.target;
@@ -1066,10 +1127,12 @@ function observeDocument(targetDocument, language) {
         return;
       }
       mutation.addedNodes.forEach((node) => {
+        if (coveredByAddedAncestor(node)) return;
         if (node.nodeType === Node.TEXT_NODE) {
           if (node.parentElement?.closest?.(".monaco-editor, [data-i18n-ignore]") || ["CODE", "PRE"].includes(node.parentElement?.tagName)) return;
           const source = sourceText(node);
-          node.nodeValue = language === "zh" ? source : translateText(source, language);
+          const translated = language === "zh" ? source : translateText(source, language);
+          if (node.nodeValue !== translated) node.nodeValue = translated;
         } else if (node.nodeType === Node.ELEMENT_NODE) {
           if (node.matches?.(".monaco-editor, [data-i18n-ignore]") || node.closest?.(".monaco-editor, [data-i18n-ignore]")) return;
           applyLanguage(language, node);
@@ -1141,7 +1204,6 @@ function applyLanguageToDocument(targetDocument, language) {
   if (!targetDocument?.body) return;
   targetDocument.documentElement.lang = ({ zh: "zh-CN", tw: "zh-TW", en: "en-US", jp: "ja-JP" }[language] || language);
   stopObservingDocument(targetDocument);
-  applyLanguage(language, targetDocument.body);
   observeDocument(targetDocument, language);
   targetDocument.querySelectorAll("iframe").forEach((iframe) => syncIframeLanguage(iframe, language));
 }

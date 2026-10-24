@@ -628,7 +628,22 @@
     if (dragged && event.target.closest?.(".taskbar")) event.preventDefault();
   });
 
-  const observer = new MutationObserver(applyOrder);
+  function containsTaskbarStructure(node) {
+    return node.nodeType === 1 && (
+      node.matches(".taskbar-app-strip, .taskbar-app[data-id]") ||
+      node.querySelector(".taskbar-app-strip, .taskbar-app[data-id]")
+    );
+  }
+
+  // Keep watching for a strip inserted/replaced after boot, but do not reread
+  // storage and sort icons for clock ticks or unrelated window DOM updates.
+  const observer = new MutationObserver((records) => {
+    if (records.some((record) =>
+      record.target.matches?.(".taskbar-app-strip") ||
+      Array.from(record.addedNodes).some(containsTaskbarStructure) ||
+      Array.from(record.removedNodes).some(containsTaskbarStructure)
+    )) applyOrder();
+  });
   document.addEventListener("DOMContentLoaded", () => {
     applyOrder();
     document.getElementById("task-view-button")?.addEventListener("click", openTaskView);

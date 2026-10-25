@@ -237,7 +237,7 @@ await apps.launch("webwindows.system.function-center");
 assert.deepEqual(openedWindows.at(-1), [
   "function-center",
   "功能中心",
-  "function-center.html?v=20260729-mobile-3",
+  "function-center.html?v=20261022-uninstall-flow-1",
   "assets/icons/function-center.svg",
   true,
   "",
@@ -348,10 +348,9 @@ await windowObject.openResource({
   url: "cloud/browser/openResource.asp?path=manual.pdf"
 });
 assert.match(openedWindows.at(-1)[0], /^resource-/);
-assert.equal(
-  openedWindows.at(-1)[2],
-  "cloud/browser/openResource.asp?path=manual.pdf"
-);
+assert.match(openedWindows.at(-1)[2], /^\/pdf-viewer\.html\?/);
+assert.equal(new URL(openedWindows.at(-1)[2], windowObject.location.origin).searchParams.get('readUrl'),
+  'cloud/browser/openResource.asp?path=manual.pdf');
 
 await apps.uninstall("com.aryansoft.webwindows.sheet", { retainData: true });
 assert.equal(await apps.resolveResource(sheetResource), null);

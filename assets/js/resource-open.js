@@ -43,6 +43,7 @@
     ].join(":");
     await window.WebWindows.apps.launch(app.id, {
       instanceId: `sheet-${stableId(identity)}`,
+      resource,
       title: `${app.name} - ${resource.name || "工作表"}`,
       url: `worker_SheetCreater.html?${query.toString()}`
     });
@@ -69,6 +70,7 @@
     ].join(":");
     await window.WebWindows.apps.launch(app.id, {
       instanceId: `write-${stableId(identity)}`,
+      resource,
       title: `${app.name} - ${resource.name || "文档"}`,
       url: `worker_WriteEditor.html?${query.toString()}`
     });
@@ -92,6 +94,7 @@
     ].join(":");
     await window.WebWindows.apps.launch(app.id, {
       instanceId: `slide-${stableId(identity)}`,
+      resource,
       title: `${app.name} - ${resource.name || "演示文稿"}`,
       url: `worker_SlideEditor.html?${query.toString()}`
     });
@@ -179,10 +182,28 @@
   }
 
   async function openGeneric(resource, app) {
-    if (!resource.url) {
+    const resourceUrl = resource.url || resource.readUrl || "";
+    if (!resourceUrl) {
       window.alert(t("此文件暂时没有可用的打开方式。"));
       return;
     }
+    const extension = String(resource.name || resource.path || "").toLowerCase();
+    const mimeType = String(resource.mimeType || resource.type || "").toLowerCase();
+    const isPdf = mimeType === "application/pdf" || /\.pdf(?:$|[?#])/.test(extension);
+    const targetUrl = isPdf
+      ? (() => {
+          const viewerUrl = new URL("/pdf-viewer.html", window.location.origin);
+          viewerUrl.searchParams.set("scope", resource.scope || "public");
+          viewerUrl.searchParams.set("nodeId", resource.nodeId || "local-main");
+          viewerUrl.searchParams.set("path", resource.path || "");
+          viewerUrl.searchParams.set("name", resource.name || "document.pdf");
+          viewerUrl.searchParams.set("readUrl", resourceUrl);
+          viewerUrl.searchParams.set("editable", resource.permissions?.edit === true ? "1" : "0");
+          if (resource.saveEndpoint) viewerUrl.searchParams.set("saveEndpoint", resource.saveEndpoint);
+          if (resource.writeUrl) viewerUrl.searchParams.set("writeUrl", resource.writeUrl);
+          return `${viewerUrl.pathname}${viewerUrl.search}`;
+        })()
+      : resourceUrl;
     const identity = [
       "resource",
       resource.nodeId || "local-main",
@@ -191,8 +212,9 @@
     ].join(":");
     await window.WebWindows.apps.launch(app.id, {
       instanceId: `resource-${stableId(identity)}`,
+      resource,
       title: resource.name || app.name,
-      url: resource.url
+      url: targetUrl
     });
   }
 

@@ -546,7 +546,7 @@
       throw new Error("窗口管理器尚未就绪。");
     }
 
-    const launchContext = context || {};
+    const launchContext = window.WebWindows?.documentWindows?.prepareLaunch(app, context || {}) || context || {};
     const instanceId = launchContext.instanceId || legacyIdFor(app);
     const title = launchContext.title || app.name;
     const url = launchContext.url || app.entry;
@@ -565,6 +565,7 @@
       windowOptions.width || "900px",
       windowOptions.height || "640px"
     );
+    window.WebWindows?.documentWindows?.attach(app, typeof result === "string" ? result : instanceId, launchContext);
     applyLaunchState(typeof result === "string" ? result : instanceId, initialState);
     return result;
   }

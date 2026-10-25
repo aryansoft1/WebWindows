@@ -441,9 +441,14 @@
     document.getElementById("filename").textContent = resource.name;
     document.getElementById("readonly-pill").hidden = !readOnly;
 
+    function documentHost() {
+      try { return window.parent !== window ? window.parent.WebWindows?.documentWindows : null; } catch (_) { return null; }
+    }
+
     function setStatus(text, type) {
       status.textContent = text;
       status.className = "status" + (type ? " " + type : "");
+      try { documentHost()?.update(window, { name: resource.name, nodeId: params.get('nodeId') || 'local-main', scope: resource.scope, path: resource.path, dirty: Boolean(state.dirty) }); } catch (_) {}
     }
     function showNotice(text) {
       notice.textContent = text || "";
@@ -963,6 +968,8 @@
       const url = new URL(location.pathname, location.href);
       const values = {
         source: "cloud",
+        wwInstanceId: params.get('wwInstanceId') || '',
+        nodeId: selected.nodeId || 'local-main',
         scope: selected.scope,
         path: selected.path,
         name: selected.name,
@@ -981,7 +988,10 @@
         multiple: false,
         purpose: "write-editor-open"
       });
-      if (selected) navigateToCloudResource(selected);
+      if (selected) {
+        if (await documentHost()?.openResource(selected, 'com.aryansoft.webwindows.write')) return;
+        navigateToCloudResource(selected);
+      }
     }
     async function saveAsCloud() {
       try {
@@ -1032,6 +1042,7 @@
       }
     }
     function newDocument() {
+      if (documentHost()?.newWindow('com.aryansoft.webwindows.write')) return;
       if (state.dirty) {
         showNotice("当前文档有未保存的更改，已取消新建。请先保存。");
         return;

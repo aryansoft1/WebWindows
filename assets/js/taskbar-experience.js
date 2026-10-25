@@ -471,6 +471,13 @@
 
   function showPreview(icon, immediate) {
     if (matchMedia("(hover: none)").matches) return;
+    const documentGroup = window.WebWindows?.documentTaskbar?.getGroup(icon);
+    if (documentGroup?.windows?.length > 1) {
+      hidePreview();
+      window.WebWindows.documentTaskbar.showGroup(icon, { focus: false });
+      return;
+    }
+    window.WebWindows?.documentTaskbar?.hideGroup();
     const livePreview = document.getElementById("taskbar-window-preview");
     const sameVisible = !!icon.dataset.id && icon.dataset.id === activePreviewId && !!livePreview && !livePreview.hidden;
     if (sameVisible) {
@@ -534,23 +541,32 @@
     const overlay = taskView();
     const grid = overlay.querySelector(".task-view-grid");
     grid.replaceChildren();
-    taskbarApps().forEach((icon) => {
+    taskbarApps().filter(icon => icon.style.display !== 'none').forEach((icon) => {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "task-view-card";
       const title = document.createElement("strong");
-      title.textContent = icon.title || icon.innerText.trim() || translated("窗口");
+      title.textContent = document.getElementById(icon.dataset.id)?.dataset.wwDocumentName || icon.title || icon.innerText.trim() || translated("窗口");
       const summary = document.createElement("span");
       summary.textContent = windowSummary(icon);
       card.append(title, summary);
-      card.addEventListener("click", () => { overlay.hidden = true; icon.click(); });
+      card.addEventListener("click", () => {
+        overlay.hidden = true;
+        const documents = window.WebWindows?.documentTaskbar;
+        if (documents?.getGroup(icon)) documents.activateWindow(icon.dataset.id);
+        else icon.click();
+      });
       grid.appendChild(card);
     });
     overlay.hidden = false;
   }
 
   function saveOrder() {
-    localStorage.setItem(ORDER_KEY, JSON.stringify(taskbarApps().map((icon) => icon.dataset.id)));
+    localStorage.setItem(ORDER_KEY, JSON.stringify([...new Set(taskbarApps().map(taskbarOrderKey))]));
+  }
+
+  function taskbarOrderKey(icon) {
+    return window.WebWindows?.documentTaskbar?.orderKey(icon) || icon.dataset.id;
   }
 
   function applyOrder() {
@@ -562,8 +578,8 @@
     const icons = taskbarApps();
     const rank = new Map(order.map((id, index) => [id, index]));
     const desired = [...icons].sort((a, b) =>
-      (rank.get(a.dataset.id) ?? Number.MAX_SAFE_INTEGER) -
-      (rank.get(b.dataset.id) ?? Number.MAX_SAFE_INTEGER)
+      (rank.get(taskbarOrderKey(a)) ?? rank.get(a.dataset.id) ?? Number.MAX_SAFE_INTEGER) -
+      (rank.get(taskbarOrderKey(b)) ?? rank.get(b.dataset.id) ?? Number.MAX_SAFE_INTEGER)
     );
     if (desired.some((icon, index) => icon !== icons[index])) {
       desired.forEach((icon) => strip.appendChild(icon));
@@ -651,5 +667,5 @@
   }, { once: true });
 
   window.WebWindows = window.WebWindows || {};
-  window.WebWindows.taskView = Object.freeze({ open: openTaskView, getOrder: () => taskbarApps().map((icon) => icon.dataset.id) });
+  window.WebWindows.taskView = Object.freeze({ open: openTaskView, getOrder: () => [...new Set(taskbarApps().map(taskbarOrderKey))] });
 })();

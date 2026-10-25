@@ -343,9 +343,14 @@
     if (button) button.insertBefore(makeSheetIcon(iconName), button.firstChild);
   });
 
+  function documentHost() {
+    try { return window.parent !== window ? window.parent.WebWindows?.documentWindows : null; } catch (_) { return null; }
+  }
+
   function setStatus(text, className) {
     status.textContent = text;
     status.className = className || "";
+    try { documentHost()?.update(window, { name: resource?.path ? resource.name : state.sourceName, nodeId: query.get('nodeId') || 'local-main', scope: resource?.scope || '', path: resource?.path || '', dirty: Boolean(state.dirty) }); } catch (_) {}
   }
 
   function showNotice(text) {
@@ -672,6 +677,7 @@
     const url = new URL(location.pathname, location.href);
     const values = {
       source: "cloud",
+      wwInstanceId: query.get('wwInstanceId') || '',
       scope: selected.scope,
       nodeId: selected.nodeId || "local-main",
       path: selected.path,
@@ -692,7 +698,10 @@
       multiple: false,
       purpose: "sheet-editor-open"
     });
-    if (selected) navigateToCloudResource(selected);
+    if (selected) {
+      if (await documentHost()?.openResource(selected, 'com.aryansoft.webwindows.sheet')) return;
+      navigateToCloudResource(selected);
+    }
   }
 
   async function importCloudIntoCurrentSheet() {
@@ -756,6 +765,7 @@
   }
 
   function newSheet() {
+    if (documentHost()?.newWindow('com.aryansoft.webwindows.sheet')) return;
     if (state.dirty && !readOnly) {
       showNotice("有未保存的更改，已取消新建。请先保存工作表。");
       return;

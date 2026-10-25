@@ -230,7 +230,10 @@
     const previousButton = document.getElementById("previous-button");
     const nextButton = document.getElementById("next-button");
     const notesInput = document.getElementById("notes-input");
-    const DRAFT_KEY = "webwindows-slide-draft-v1";
+    const draftWindowId = (() => { try { return window.frameElement?.closest('.window')?.id || ''; } catch (_) { return ''; } })();
+    const draftInstance = params.get('wwInstanceId') || (draftWindowId !== 'win-SlideEditor' ? draftWindowId : '');
+    const draftFile = resource.path ? JSON.stringify([params.get('nodeId') || 'local-main', resource.scope, resource.path]) : '';
+    const DRAFT_KEY = "webwindows-slide-draft-v1" + (draftInstance ? ':' + draftInstance : draftFile ? ':' + encodeURIComponent(draftFile) : '');
     const THEMES = [
       { name: "云白·橙", bg: "#ffffff", fg: "#1f2937", accent: "#ea580c", font: "\"Segoe UI\",\"Microsoft YaHei\",sans-serif" },
       { name: "深蓝商务", bg: "#0f2a4a", fg: "#f1f5f9", accent: "#38bdf8", font: "\"Segoe UI\",\"Microsoft YaHei\",sans-serif" },
@@ -326,9 +329,14 @@
       notice.textContent = text || "";
       notice.classList.toggle("show", Boolean(text));
     }
+    function documentHost() {
+      try { return window.parent !== window ? window.parent.WebWindows?.documentWindows : null; } catch (_) { return null; }
+    }
+
     function setStatus(text, error) {
       status.textContent = text;
       status.className = "status" + (error ? " error" : "");
+      try { documentHost()?.update(window, { name: resource.name, nodeId: params.get('nodeId') || 'local-main', scope: resource.scope, path: resource.path, dirty: Boolean(state.dirty) }); } catch (_) {}
     }
     function setLoading(value, text) {
       loading.hidden = !value;
@@ -449,6 +457,8 @@
       const url = new URL(location.pathname, location.href);
       const values = {
         source: "cloud",
+        wwInstanceId: params.get('wwInstanceId') || '',
+        nodeId: selected.nodeId || 'local-main',
         scope: selected.scope,
         path: selected.path,
         name: selected.name,
@@ -467,7 +477,10 @@
         multiple: false,
         purpose: "slide-editor-open"
       });
-      if (selected) navigateToCloudResource(selected);
+      if (selected) {
+        if (await documentHost()?.openResource(selected, 'com.aryansoft.webwindows.slide')) return;
+        navigateToCloudResource(selected);
+      }
     }
     async function saveCloudCopy() {
       if (!requireOpenedPresentation("保存")) return;
@@ -891,7 +904,10 @@
     document.getElementById("file-menu").addEventListener("click", function(event){
       const actionButton = event.target.closest("[data-action]");
       const a = actionButton && actionButton.dataset.action;
-      if (a === "new") { syncFromCanvas(); state.deck = newDeck(); state.current = 1; state.themeIndex = 0; markDirty(); renderAll(); showNotice("已新建空白演示。"); }
+      if (a === "new") {
+        if (documentHost()?.newWindow('com.aryansoft.webwindows.slide')) { hideMenus(); return; }
+        syncFromCanvas(); state.deck = newDeck(); state.current = 1; state.themeIndex = 0; markDirty(); renderAll(); showNotice("已新建空白演示。");
+      }
       if (a === "open-cloud") openCloudPresentation();
       if (a === "save-cloud") saveDeckToEndpoint(true);
       if (a === "save-copy") saveCloudCopy();

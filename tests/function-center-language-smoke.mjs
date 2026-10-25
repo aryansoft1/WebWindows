@@ -17,7 +17,7 @@ vm.runInNewContext(languageSource, context);
 const i18n = context.window.WebWindowsI18n;
 const catalog = JSON.parse(catalogSource);
 
-assert.match(page, /assets\/js\/tw\.js\?v=20261025-language-sync-1/,
+assert.match(page, /assets\/js\/tw\.js\?v=20261025-language-residuals-1/,
   "Function Center must request the corrected language bundle");
 assert.match(page, /assets\/js\/function-center\.js\?v=20261022-uninstall-flow-1/,
   "Function Center must request the corrected application-name handling");

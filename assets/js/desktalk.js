@@ -268,10 +268,10 @@ function showProfile(p,rect){
   pop.innerHTML='<div class="title">'+p.name+'</div>'
   + '<div class="muted" style="margin-top:2px">'+(p.status==='online'?'在线':p.last)+'</div>'
   + '<div class="caps">'
-  + '  <span class="cap" title="文字">🗨️</span>'
-  + '  <span class="cap '+(isFriend(p.id)?'':'lock')+'" title="语音">🎤</span>'
-  + '  <span class="cap '+(isFriend(p.id)?'':'lock')+'" title="视频">🎥</span>'
-  + '  <span class="cap '+(isFriend(p.id)?'':'lock')+'" title="文件">📎</span>'
+  + '  <span class="cap" title="文字聊天">🗨️</span>'
+  + '  <span class="cap '+(isFriend(p.id)?'':'lock')+'" title="语音通话">🎤</span>'
+  + '  <span class="cap '+(isFriend(p.id)?'':'lock')+'" title="视频通话">🎥</span>'
+  + '  <span class="cap '+(isFriend(p.id)?'':'lock')+'" title="文件分享">📎</span>'
   + '</div>'
   + '<div class="ops">'
   + '  <button class="btn primary" id="pop-chat">立即聊天</button>'
@@ -745,7 +745,7 @@ function appendMsg(o){
   // 先插入时间分割条（按分钟合并）
   ensureTimeHeader(o && o.ts);
   var role = (o.from==='me'||o.role==='me') ? 'me' : 'peer';
-  var div=document.createElement('div'); div.className='msg '+role;
+  var div=document.createElement('div'); div.className='msg '+role; div.setAttribute('data-i18n-ignore','');
   var html = mdHTML(o.body||o.raw||'');
   div.innerHTML = html;
   // 代码高亮
@@ -815,7 +815,7 @@ function renderSharedCard(data,isEmoji,role,ts){
   if(!data||!/^[a-f0-9]{32}$/.test(String(data.id||'')))return;ensureTimeHeader(ts);var div=document.createElement('div');div.className='msg '+(role==='me'?'me':'peer');
   var url=API_ROOT+'dt_file_transfer.asp?op=download&id='+encodeURIComponent(data.id);
   if(isEmoji){var img=document.createElement('img');img.src=url;img.alt='自定义表情';img.width=48;img.height=48;img.loading='lazy';img.style.cssText='object-fit:contain;vertical-align:middle';div.appendChild(img);}
-  else{var title=document.createElement('span');title.textContent=String(data.name||'分享文件')+' ('+Math.max(1,Math.ceil(Number(data.size||0)/1024))+' KB)';var button=document.createElement('button');button.type='button';button.textContent='下载';button.className='icon-btn';
+  else{var title=document.createElement('span');title.setAttribute('data-i18n-ignore','');title.textContent=String(data.name||'分享文件')+' ('+Math.max(1,Math.ceil(Number(data.size||0)/1024))+' KB)';var button=document.createElement('button');button.type='button';button.textContent='下载';button.className='icon-btn';
     button.addEventListener('click',async function(){try{var res=await fetch(url,{credentials:'same-origin',cache:'no-store'});if(!res.ok)throw new Error('文件已过期或无权访问');var blob=await res.blob();var objectUrl=URL.createObjectURL(blob);var a=document.createElement('a');a.href=objectUrl;a.download=String(data.name||'shared-file').replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(objectUrl)},1000);}catch(error){if(Overlay&&Overlay.HUD)Overlay.HUD.show(error.message||'下载失败','warn');}});div.append(title,button);}
   chatBody.appendChild(div);chatBody.scrollTop=chatBody.scrollHeight;
 }
@@ -854,7 +854,8 @@ async function handleCallSignal(message,from){
   if(data.kind==='hangup'){endCall(false);return true;}
   if(data.kind==='offer'){
     if(activeCall){return true;}
-    if(!await window.WebWindows.dialog.confirm((data.callKind==='video'?'视频':'语音')+'通话邀请来自 '+(currentPeer&&currentPeer.name||from)+'。接听？')){activeCall={id:data.callId,pc:null};callSignal('hangup').catch(function(){});activeCall=null;return true;}
+    var callType=data.callKind==='video'?'视频通话':'语音通话';
+    if(!await window.WebWindows.dialog.confirm(callType+'邀请来自 '+(currentPeer&&currentPeer.name||from)+'。接听？')){activeCall={id:data.callId,pc:null};callSignal('hangup').catch(function(){});activeCall=null;return true;}
     try{
       activeCall={id:data.callId,kind:data.callKind||'audio',initiator:false,queue:[]};activeCall.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:activeCall.kind==='video'});
       var media=document.createElement(activeCall.kind==='video'?'video':'audio');media.id='dt-call-media';media.autoplay=true;media.playsInline=true;media.muted=true;media.srcObject=activeCall.stream;media.style.cssText='position:fixed;right:24px;bottom:24px;width:'+(activeCall.kind==='video'?'280px':'1px')+';height:'+(activeCall.kind==='video'?'180px':'1px')+';z-index:2147483647;background:#111;border-radius:12px;';document.body.appendChild(media);
@@ -1516,17 +1517,31 @@ var aiBody=$('#ai-body'), aiInput=$('#ai-input'), aiSend=$('#ai-send');
     var clean={actionId:actionId,params:Object.assign({},args)};
     return clean;
   }
+function aiRoleLabel(role){
+  var language=window.WebWindowsI18n&&window.WebWindowsI18n.getLanguage?window.WebWindowsI18n.getLanguage():'zh';
+  var labels={zh:{me:'我',assistant:'小讯'},tw:{me:'我',assistant:'小訊'},en:{me:'Me',assistant:'Xiaoxun'},jp:{me:'自分',assistant:'小訊'}};
+  return (labels[language]||labels.zh)[role==='me'?'me':'assistant'];
+}
+function refreshAIRoleLabels(root){
+  var scope=root||document;
+  scope.querySelectorAll('[data-dt-ai-role]').forEach(function(tag){tag.textContent=aiRoleLabel(tag.getAttribute('data-dt-ai-role'));});
+}
+window.addEventListener('webwindows:language-changed',function(){refreshAIRoleLabels(document)});
 function aiAppend(role, text){
   if(!aiBody) return;
   var row = document.createElement('div');
   row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='flex-start';
 
   var tag = document.createElement('div');
-  tag.textContent = (role==='me' ? '我' : '小讯');
+  tag.setAttribute('data-dt-ai-role',role==='me'?'me':'assistant');
+  tag.textContent = aiRoleLabel(role);
   tag.style.fontWeight='700'; tag.style.minWidth='4ch';
 
   var bubble = document.createElement('div');
   bubble.className = 'bubble';
+  // Chat messages are user/AI content, not interface labels. Never rewrite them
+  // through the page-wide UI translation observer.
+  bubble.setAttribute('data-i18n-ignore','');
 
   // AI 消息：Markdown -> HTML（净化后插入），并给代码块高亮
   if (role !== 'me' && window.marked && window.DOMPurify) {
@@ -1557,12 +1572,16 @@ function aiAppend(role, text){
 function aiAppendGraphicsProposal(action){
   if(!aiBody) return;
   var row=document.createElement('div'); row.style.display='flex'; row.style.gap='8px'; row.style.alignItems='flex-start';
-  var tag=document.createElement('div'); tag.textContent='小讯'; tag.style.fontWeight='700'; tag.style.minWidth='4ch';
+  var tag=document.createElement('div'); tag.setAttribute('data-dt-ai-role','assistant'); tag.textContent=aiRoleLabel('assistant'); tag.style.fontWeight='700'; tag.style.minWidth='4ch';
   var bubble=document.createElement('div'); bubble.className='bubble'; bubble.style.padding='10px'; bubble.style.border='1px solid var(--border)'; bubble.style.borderRadius='10px';
   var title=document.createElement('strong'); title.textContent='Graphics 操作建议';
   var summary=document.createElement('p'); summary.style.whiteSpace='pre-wrap'; summary.style.margin='8px 0';
   if(action.actionId==='graphics.layer.addShape') summary.textContent='添加'+({rect:'矩形',ellipse:'椭圆',line:'直线'}[action.params.kind]||'图形')+'，位置（'+action.params.x+', '+action.params.y+'），大小 '+action.params.width+' × '+action.params.height+'。';
-  else summary.textContent='添加文字“'+action.params.text.slice(0,100)+'”，位置（'+action.params.x+', '+action.params.y+'）。';
+  else {
+    summary.appendChild(document.createTextNode('添加文字“'));
+    var proposedText=document.createElement('span'); proposedText.setAttribute('data-i18n-ignore',''); proposedText.textContent=action.params.text.slice(0,100); summary.appendChild(proposedText);
+    summary.appendChild(document.createTextNode('”，位置（'+action.params.x+', '+action.params.y+'）。'));
+  }
   var actions=document.createElement('div'); actions.style.display='flex'; actions.style.gap='8px';
   var apply=document.createElement('button'); apply.type='button'; apply.textContent='确认并应用';
   var cancel=document.createElement('button'); cancel.type='button'; cancel.textContent='取消';
@@ -1627,9 +1646,11 @@ function sendAI(){
     }
     trimAIHistory();
   }).catch(function(err){
-    aiAppend('ai', err && err.isFriendly
+    var errorText=err && err.isFriendly
       ? err.message
-      : '网络连接暂时不可用，请检查连接后再试。');
+      : '网络连接暂时不可用，请检查连接后再试。';
+    if(window.WebWindowsI18n&&window.WebWindowsI18n.translate) errorText=window.WebWindowsI18n.translate(errorText);
+    aiAppend('ai', errorText);
   }).finally(function(){
     aiRequestInFlight = false;
     if(aiSend){ aiSend.disabled=false; aiSend.textContent = oldTxt || '发送'; }

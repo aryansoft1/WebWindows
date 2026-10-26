@@ -37,6 +37,8 @@ assert.match(handler, /client\.Connect\(account\.ImapHost,account\.ImapPort,Sock
 assert.match(handler, /client\.Connect\(account\.SmtpHost,account\.SmtpPort,SocketOptions\(account\.SmtpSecurity\)\)/, 'SMTP connections must use per-account settings');
 assert.match(handler, /SecureSocketOptions\.StartTls/, 'STARTTLS transport mode is missing');
 assert.match(handler, /EnsurePublicMailHost/, 'custom host SSRF guard is missing');
+assert.match(store, /Id=Convert\.ToString\(row\.GetValue\(0\)\)/, 'MySQL Guid account IDs must be converted when loading an account');
+assert.match(store, /Id=Convert\.ToString\(rows\.GetValue\(0\)\)/, 'MySQL Guid account IDs must be converted when listing accounts');
 const testMailbox = handler.match(/static void TestMailbox\([\s\S]*?\n  static void Send/);
 assert.ok(testMailbox, 'mailbox connection test action is missing');
 assert.match(testMailbox[0], /ConnectImap[\s\S]*ConnectSmtp/, 'connection test must authenticate both IMAP and SMTP');

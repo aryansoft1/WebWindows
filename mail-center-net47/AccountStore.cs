@@ -108,7 +108,7 @@ namespace WebWindows.MailCenter
             using (var connection = new MySqlConnection(ConnectionString)) using (var command = connection.CreateCommand())
             {
                 command.CommandText = "SELECT id,provider,display_name,email_address,encrypted_password,imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security FROM webwindows_mail_accounts WHERE id=@id AND owner_username=@owner"; command.Parameters.AddWithValue("@id", id); command.Parameters.AddWithValue("@owner", owner); connection.Open();
-                using (var row = command.ExecuteReader()) { if (!row.Read()) return null; return new MailAccount { Id=row.GetString(0), Provider=row.GetString(1), DisplayName=row.GetString(2), Email=row.GetString(3), Password=Decrypt(row.GetString(4)), ImapHost=row.GetString(5), ImapPort=Convert.ToInt32(row.GetValue(6)), ImapSecurity=row.GetString(7), SmtpHost=row.GetString(8), SmtpPort=Convert.ToInt32(row.GetValue(9)), SmtpSecurity=row.GetString(10) }; }
+                using (var row = command.ExecuteReader()) { if (!row.Read()) return null; return new MailAccount { Id=Convert.ToString(row.GetValue(0)), Provider=row.GetString(1), DisplayName=row.GetString(2), Email=row.GetString(3), Password=Decrypt(row.GetString(4)), ImapHost=row.GetString(5), ImapPort=Convert.ToInt32(row.GetValue(6)), ImapSecurity=row.GetString(7), SmtpHost=row.GetString(8), SmtpPort=Convert.ToInt32(row.GetValue(9)), SmtpSecurity=row.GetString(10) }; }
             }
         }
         internal static List<MailAccount> List(string owner)
@@ -117,7 +117,7 @@ namespace WebWindows.MailCenter
             using (var connection = new MySqlConnection(ConnectionString)) using (var command = connection.CreateCommand())
             {
                 command.CommandText = "SELECT id,provider,display_name,email_address FROM webwindows_mail_accounts WHERE owner_username=@owner ORDER BY updated_at DESC"; command.Parameters.AddWithValue("@owner", owner); connection.Open();
-                using (var rows = command.ExecuteReader()) while (rows.Read()) list.Add(new MailAccount { Id=rows.GetString(0), Provider=rows.GetString(1), DisplayName=rows.GetString(2), Email=rows.GetString(3) });
+                using (var rows = command.ExecuteReader()) while (rows.Read()) list.Add(new MailAccount { Id=Convert.ToString(rows.GetValue(0)), Provider=rows.GetString(1), DisplayName=rows.GetString(2), Email=rows.GetString(3) });
             }
             return list;
         }

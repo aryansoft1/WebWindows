@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>WebWindows Sheet Editor</title>
-  <script src="assets/js/locale-region.js?v=20260802-1"></script>
-  <script defer src="assets/js/tw.js?v=20260802-device-experience-3"></script>
+  <script src="/assets/js/webwindows-message.js?v=20261020-system-dialogs-1"></script>
+<script src="assets/js/locale-region.js?v=20260802-1"></script>
+  <script defer src="assets/js/tw.js?v=20261025-language-residuals-1"></script>
   <script defer src="assets/js/i18n-editors.js?v=20261009-editor-parity-1"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/luckysheet@2.1.13/dist/css/luckysheet.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/luckysheet@2.1.13/dist/plugins/css/pluginsCss.css">
@@ -1035,9 +1036,9 @@
     });
   }
 
-  function condGreaterThan() {
+  async function condGreaterThan() {
     if (!requireEditable("设置条件格式")) return;
-    const input = prompt("大于阈值标红：请输入阈值数字", "60");
+    const input = await window.WebWindows.dialog.prompt("大于阈值标红：请输入阈值数字", { defaultValue: "60" });
     if (input == null || input === "") return;
     const threshold = Number(input);
     if (Number.isNaN(threshold)) {
@@ -1161,9 +1162,9 @@
     document.getElementById("find-panel").classList.add("open");
     document.getElementById("find-text").focus();
   });
-  document.getElementById("goto-cell").addEventListener("click", () => {
+  document.getElementById("goto-cell").addEventListener("click", async () => {
     closeDropdowns();
-    const input = prompt("定位单元格（例如 B3 或 3,2）：", "A1");
+    const input = await window.WebWindows.dialog.prompt("定位单元格（例如 B3 或 3,2）：", { defaultValue: "A1" });
     if (!input) return;
     const parsed = String(input).trim().toUpperCase().match(/^([A-Z]+)(\d+)$/);
     if (parsed) {
@@ -1280,10 +1281,10 @@
       });
     } catch (error) { showNotice(`云资料图片插入失败：${error.message}`); }
   });
-  document.getElementById("insert-image-url").addEventListener("click", () => {
+  document.getElementById("insert-image-url").addEventListener("click", async () => {
     closeDropdowns();
     if (!requireEditable("插入在线图片")) return;
-    const input = prompt("请输入 http 或 https 图片链接：", "https://");
+    const input = await window.WebWindows.dialog.prompt("请输入 http 或 https 图片链接：", { defaultValue: "https://" });
     if (!input) return;
     let src;
     try {

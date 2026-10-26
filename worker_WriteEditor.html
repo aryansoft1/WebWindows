@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>WebWindows Write Editor</title>
-  <script src="assets/js/locale-region.js?v=20260802-1"></script>
-  <script defer src="assets/js/tw.js?v=20260802-device-experience-3"></script>
+  <script src="/assets/js/webwindows-message.js?v=20261020-system-dialogs-1"></script>
+<script src="assets/js/locale-region.js?v=20260802-1"></script>
+  <script defer src="assets/js/tw.js?v=20261025-language-residuals-1"></script>
   <script defer src="assets/js/i18n-editors.js?v=20261009-editor-parity-1"></script>
   <link rel="icon" href="assets/icons/writeeditor.svg">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -1590,8 +1591,9 @@
       const cmd = input.getAttribute("data-color-command");
       input.addEventListener("input", () => runCommand(cmd, input.value));
     });
-    document.getElementById("link-button").addEventListener("click", () => {
-      const value = prompt("请输入链接地址（https://…）");
+    document.getElementById("link-button").addEventListener("click", async () => {
+      rememberSelection();
+      const value = await window.WebWindows.dialog.prompt("请输入链接地址（https://…）");
       if (!value) return;
       try {
         const url = new URL(value, location.href);
@@ -1602,12 +1604,16 @@
     document.getElementById("quote-button").addEventListener("click", () => runCommand("formatBlock", "blockquote"));
     document.getElementById("code-button").addEventListener("click", () => runCommand("formatBlock", "pre"));
     document.getElementById("lineheight-select").addEventListener("change", function(e){ applyLineHeight(e.target.value); e.target.value = ""; });
-    document.getElementById("table-button").addEventListener("click", () => {
-      const r = Number(prompt("表格行数（1-20）", "3") || "3");
-      const c = Number(prompt("表格列数（1-10）", "3") || "3");
+    document.getElementById("table-button").addEventListener("click", async () => {
+      rememberSelection();
+      const rows = await window.WebWindows.dialog.prompt("表格行数（1-20）", { defaultValue: "3" });
+      if (rows === null) return;
+      const columns = await window.WebWindows.dialog.prompt("表格列数（1-10）", { defaultValue: "3" });
+      if (columns === null) return;
+      const r = Number(rows), c = Number(columns);
       if (!r || !c) return;
       insertTableAtSelection(r, c);
-      const op = prompt("如需调整表格可输入：row-add / row-del / col-add / col-del，直接回车跳过", "");
+      const op = await window.WebWindows.dialog.prompt("如需调整表格可输入：row-add / row-del / col-add / col-del，直接回车跳过");
       if (op) tableOp(String(op).trim());
     });
     document.getElementById("image-cloud-button").addEventListener("click", insertImageFromCloud);

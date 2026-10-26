@@ -48,7 +48,7 @@
     }
     if (ui.avatar) {
       ui.avatar.src = authenticated
-        ? "https://cdn-icons-png.flaticon.com/512/747/747376.png"
+        ? "/assets/icons/747376.png"
         : "assets/icons/149071.png";
     }
     if (ui.logout) ui.logout.hidden = !authenticated;

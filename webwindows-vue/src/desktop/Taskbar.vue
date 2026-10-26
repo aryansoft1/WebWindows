@@ -102,12 +102,12 @@ function initUserStatus() {
   if (user?.username) {
     if (nameEl)   nameEl.textContent = nickname;
     if (popupNameEl) popupNameEl.textContent = user.username;
-    if (avatarEl) avatarEl.src = 'https://cdn-icons-png.flaticon.com/512/747/747376.png';
+    if (avatarEl) avatarEl.src = '/assets/icons/747376.png';
     if (statusEl) statusEl.style.backgroundColor = '#4ACC44';
   } else {
     if (nameEl)   nameEl.textContent = '使用者';
     if (popupNameEl) popupNameEl.textContent = '未登录';
-    if (avatarEl) avatarEl.src = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
+    if (avatarEl) avatarEl.src = '/assets/icons/149071.png';
     if (statusEl) statusEl.style.backgroundColor = '#CC8800';
   }
   hideUserPopup();
@@ -123,7 +123,7 @@ function handleLoginAreaClick(event) {
     'login',
     '登录',
     'login.html',
-    'https://cdn-icons-png.flaticon.com/512/747/747376.png',
+    '/assets/icons/747376.png',
     true,
     'login-type'
   );

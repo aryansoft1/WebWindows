@@ -48,7 +48,7 @@ export default {
       dragOffset: { x: 0, y: 0 },
       weatherTemp: "--°C",
       weatherDesc: "加载中...",
-      weatherIcon: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2601.svg",
+      weatherIcon: "/assets/vendor/openmoji/14.0.0/color/svg/2601.svg",
       weatherLocation: "定位中...",
       touchOffset: { x: 0, y: 0 },
       lang: WeatherLanguage.normalize(
@@ -222,11 +222,11 @@ export default {
         // 图标：先用关键词匹配，不命中则用映射图标
         const en = (cond.weatherDesc?.[0]?.value || '').toLowerCase();
         let iconUrl = mapped.iconUrl;
-        if (en.includes('thunder')) iconUrl = 'https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/26C8.svg';
-        else if (en.includes('drizzle')) iconUrl = 'https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F326.svg';
-        else if (en.includes('rain')) iconUrl = 'https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F327.svg';
-        else if (en.includes('partly') || en.includes('mostly')) iconUrl = 'https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/26C5.svg';
-        else if (en.includes('cloud')) iconUrl = 'https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2601.svg';
+        if (en.includes('thunder')) iconUrl = '/assets/vendor/openmoji/14.0.0/color/svg/26C8.svg';
+        else if (en.includes('drizzle')) iconUrl = '/assets/vendor/openmoji/14.0.0/color/svg/1F326.svg';
+        else if (en.includes('rain')) iconUrl = '/assets/vendor/openmoji/14.0.0/color/svg/1F327.svg';
+        else if (en.includes('partly') || en.includes('mostly')) iconUrl = '/assets/vendor/openmoji/14.0.0/color/svg/26C5.svg';
+        else if (en.includes('cloud')) iconUrl = '/assets/vendor/openmoji/14.0.0/color/svg/2601.svg';
 
         this.weatherTemp = `${tempC}°C`;
         this.weatherDesc = descRaw;
@@ -261,7 +261,7 @@ export default {
 
         const mapped = this.mapWeatherCode ? this.mapWeatherCode(cur.weathercode) : null;
         const descText = mapped ? this.resolveDesc(mapped, '', this.lang) : '—';
-        const iconFinal = mapped?.iconUrl || 'https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2601.svg';
+        const iconFinal = mapped?.iconUrl || '/assets/vendor/openmoji/14.0.0/color/svg/2601.svg';
 
         this.weatherTemp = `${cur.temperature}°C`;
         this.weatherDesc = descText;
@@ -272,7 +272,7 @@ export default {
         // 双源都失败
         this.weatherTemp = '--°C';
         this.weatherDesc = '无服务';
-        this.weatherIcon = 'https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2601.svg';
+        this.weatherIcon = '/assets/vendor/openmoji/14.0.0/color/svg/2601.svg';
         if (!this.weatherLocation) this.weatherLocation = '未知地点';
       }
     }
@@ -308,14 +308,14 @@ export default {
     // —— Open-Meteo / WMO 天气码 → 多语言描述 + 图标 —— //
     mapWeatherCode(code) {
       const ICON = {
-        SUN: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2600.svg",
-        PARTLY: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/26C5.svg",
-        CLOUD: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2601.svg",
-        DRIZZLE: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F326.svg",
-        RAIN: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F327.svg",
-        SNOW: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F328.svg",
-        THUNDER: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/26C8.svg",
-        FOG: "https://cdn.jsdelivr.net/gh/twitter/twemoji/assets/svg/1f32b.svg",
+        SUN: "/assets/vendor/openmoji/14.0.0/color/svg/2600.svg",
+        PARTLY: "/assets/vendor/openmoji/14.0.0/color/svg/26C5.svg",
+        CLOUD: "/assets/vendor/openmoji/14.0.0/color/svg/2601.svg",
+        DRIZZLE: "/assets/vendor/openmoji/14.0.0/color/svg/1F326.svg",
+        RAIN: "/assets/vendor/openmoji/14.0.0/color/svg/1F327.svg",
+        SNOW: "/assets/vendor/openmoji/14.0.0/color/svg/1F328.svg",
+        THUNDER: "/assets/vendor/openmoji/14.0.0/color/svg/26C8.svg",
+        FOG: "/assets/vendor/twemoji/1f32b.svg",
       };
       const o = (en, zh, ja, icon) => ({ descEn: en, descZh: zh, descJa: ja, iconUrl: icon, descUnknown: "未知" });
 
@@ -417,14 +417,14 @@ export default {
     // ✅ 完整覆盖常见 wttr/weatherCode → 多语言描述 + 图标
     mapWttrCode(code) {
       const ICON = {
-        SUN: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2600.svg",
-        PARTLY: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/26C5.svg",
-        CLOUD: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/2601.svg",
-        DRIZZLE: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F326.svg",
-        RAIN: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F327.svg",
-        SNOW: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/1F328.svg",
-        THUNDER: "https://cdn.jsdelivr.net/npm/openmoji@14.0.0/color/svg/26C8.svg",
-        FOG: "https://cdn.jsdelivr.net/gh/twitter/twemoji/assets/svg/1f32b.svg",
+        SUN: "/assets/vendor/openmoji/14.0.0/color/svg/2600.svg",
+        PARTLY: "/assets/vendor/openmoji/14.0.0/color/svg/26C5.svg",
+        CLOUD: "/assets/vendor/openmoji/14.0.0/color/svg/2601.svg",
+        DRIZZLE: "/assets/vendor/openmoji/14.0.0/color/svg/1F326.svg",
+        RAIN: "/assets/vendor/openmoji/14.0.0/color/svg/1F327.svg",
+        SNOW: "/assets/vendor/openmoji/14.0.0/color/svg/1F328.svg",
+        THUNDER: "/assets/vendor/openmoji/14.0.0/color/svg/26C8.svg",
+        FOG: "/assets/vendor/twemoji/1f32b.svg",
       };
       const o = (en, zh, ja, icon) => ({ descEn: en, descZh: zh, descJa: ja, iconUrl: icon, descUnknown: "未知" });
 

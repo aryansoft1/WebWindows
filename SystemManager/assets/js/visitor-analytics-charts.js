@@ -15,7 +15,7 @@
    */
 
   const WORLD_GEOJSON =
-    "https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.0/geojson/ne_110m_admin_0_countries.geojson";
+    "/assets/data/geo/ne_110m_admin_0_countries.geojson";
   // 边界数据走**同源代理** /api/region-geo.asp?adcode=…。
   // 原先直连 geo.datav.aliyun.com，而该边缘节点带防盗链：只要请求带 Referer 就
   // 403（响应头 X-Tengine-Error: denied by Referer ACL），浏览器跨域 fetch 默认带，

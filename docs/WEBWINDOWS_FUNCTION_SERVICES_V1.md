@@ -4,7 +4,7 @@
 
 ## 当前支持
 
-Studio Preview 使用现有 Capability Broker v1 envelope、会话绑定和 MessagePort 路径。Battery 的旧注册表与生产实现不变。新增服务没有接入 Production Package Runtime；生产开关仍关闭，发布端不能把这些声明等同于已授权能力。
+Studio Preview 使用现有 Capability Broker v1 envelope、会话绑定和 MessagePort 路径。Battery 的旧注册表与生产实现不变。新增服务没有接入 Production Package Runtime；本地生产开关保持 false，发布端不能把这些声明等同于已授权能力。2026-10-27 线上基线核对时，该开关配置的 FTP 路径被拒绝读取，未重试或覆盖，不能将本地值当作此次已确认的远端值。
 
 | API | 声明权限 | 实际支持条件 |
 | --- | --- | --- |

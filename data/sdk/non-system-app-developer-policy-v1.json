@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
   "contract": "webwindows-non-system-app-developer-policy-v1",
-  "factualAsOf": "2026-10-24",
+  "factualAsOf": "2026-10-27",
+  "baselineObservation": {
+    "source": "production-ftp-and-catalog-api",
+    "catalogPath": "data/apps/system-apps.json",
+    "catalogApi": "https://www.y0.hk/api/function-catalog.asp",
+    "catalogVersion": "2026.10.24.3",
+    "catalogSha256": "d3bfc9ee4e86a272bead99d12d2112da2c86c857a440ea2221fe3f715299b2a1",
+    "catalogApiAgrees": true,
+    "totalEntryCount": 22,
+    "systemAppCount": 13,
+    "applicationCount": 9,
+    "trustClassification": "legacy-unverified",
+    "grantsRuntimeAuthority": false
+  },
   "scope": {
     "manifestType": "application",
     "publisherIndependent": true,
@@ -22,6 +35,7 @@
     "requiredInstallSource": "repository",
     "requiredWindowMode": "iframe",
     "publicApiTypes": "data/sdk/webwindows-public-api-v1.d.ts",
+    "publicApiExtensions": ["data/sdk/webwindows-function-services-v1.d.ts"],
     "runtimeCompatibility": "data/sdk/runtime-compatibility-v1.json",
     "packagePolicy": "data/sdk/package-runtime-policy-v1.json",
     "permissionPolicy": "data/sdk/permissions-v1.json",
@@ -76,14 +90,19 @@
     },
     {
       "id": "com.aryansoft.webwindows.graphics",
-      "catalogVersion": "2.1.0",
-      "entry": "apps/graphics/dist/index.html?v=2.1.0"
+      "catalogVersion": "2.2.0",
+      "entry": "apps/graphics/dist/index.html?v=2.2.0"
+    },
+    {
+      "id": "com.aryansoft.deskshadow",
+      "catalogVersion": "0.1.0",
+      "entry": "developer-samples/zhuoying-deskshadow/index.html"
     }
   ],
   "legacyPolicy": {
     "status": "migration-required",
     "allowNewEntries": false,
     "allowEntryOrVersionChangesWithoutDeveloperRelease": false,
-    "note": "This exact baseline preserves current legacy availability only. It does not confer verified-release trust or authorize new legacy applications."
+    "note": "This exact observed production baseline preserves existing availability only. Its entries still require Developer Release migration; it grants no verified-release trust, runtime authority or permission to add future legacy applications."
   }
 }

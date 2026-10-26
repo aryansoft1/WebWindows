@@ -32,6 +32,7 @@ assert.equal(policy.newApplications.requiredReleaseBinding, "verified");
 assert.equal(policy.security.permissionDefault, "deny");
 assert.equal(policy.newApplications.sourceManifestSchema, "data/sdk/manifest-v2.schema.json");
 assert.equal(policy.newApplications.publicApiTypes, "data/sdk/webwindows-public-api-v1.d.ts");
+assert.deepEqual(policy.newApplications.publicApiExtensions, ["data/sdk/webwindows-function-services-v1.d.ts"]);
 assert.equal(policy.newApplications.runtimeCompatibility, "data/sdk/runtime-compatibility-v1.json");
 assert.equal(policy.newApplications.permissionPolicy, "data/sdk/permissions-v1.json");
 assert.equal(policy.newApplications.packagePolicy, "data/sdk/package-runtime-policy-v1.json");
@@ -53,18 +54,38 @@ for (const privateSurface of ["WebWindowsNative", "NativeAdapter", "parent.WebWi
 
 const registeredApplications = catalog.apps.filter((app) => app.type === "application");
 const legacy = new Map(policy.legacyBaseline.map((app) => [app.id, app]));
-assert.equal(registeredApplications.length, legacy.size, "Only the exact reviewed legacy baseline may remain as direct application entries.");
-assert.deepEqual(
-  registeredApplications.map((app) => app.id).sort(),
-  [...legacy.keys()].sort(),
-  "A new direct application must be published through Developer Center, not added as another legacy entry."
-);
-for (const app of registeredApplications) {
-  assert.equal(legacy.get(app.id).entry, app.entry, "Legacy entry changed without a Developer Release: " + app.id);
-  assert.equal(legacy.get(app.id).catalogVersion, app.version ?? null, "Legacy version changed without a Developer Release: " + app.id);
-  assert.equal(app.package, undefined, app.id + " is recorded as a direct legacy entry, not a package.");
-  assert.equal(app.releaseBinding, undefined, app.id + " is not a verified PublishedRelease.");
+assert.equal(policy.baselineObservation.source, "production-ftp-and-catalog-api");
+assert.equal(policy.baselineObservation.catalogPath, "data/apps/system-apps.json");
+assert.match(policy.baselineObservation.catalogSha256, /^[a-f0-9]{64}$/);
+assert.equal(policy.baselineObservation.catalogApiAgrees, true);
+assert.equal(policy.baselineObservation.applicationCount, legacy.size);
+assert.equal(policy.baselineObservation.trustClassification, "legacy-unverified");
+assert.equal(policy.baselineObservation.grantsRuntimeAuthority, false);
+assert.equal(policy.legacyPolicy.allowNewEntries, false);
+assert.equal(policy.legacyPolicy.allowEntryOrVersionChangesWithoutDeveloperRelease, false);
+function assertMatchesObservedBaseline(applications) {
+  assert.equal(applications.length, legacy.size, "Only the exact observed production baseline may remain as direct application entries.");
+  assert.deepEqual(
+    applications.map((app) => app.id).sort(),
+    [...legacy.keys()].sort(),
+    "A new direct application must be published through Developer Center, not added as another legacy entry."
+  );
+  for (const app of applications) {
+    assert.equal(legacy.get(app.id).entry, app.entry, "Legacy entry changed without a Developer Release: " + app.id);
+    assert.equal(legacy.get(app.id).catalogVersion, app.version ?? null, "Legacy version changed without a Developer Release: " + app.id);
+    assert.equal(app.package, undefined, app.id + " is recorded as a direct legacy entry, not a package.");
+    assert.equal(app.releaseBinding, undefined, app.id + " is not a verified PublishedRelease.");
+  }
 }
+assertMatchesObservedBaseline(registeredApplications);
+assert.throws(() => assertMatchesObservedBaseline([...registeredApplications, {
+  id: "com.example.new-direct-app", type: "application", entry: "new/index.html", version: "1.0.0"
+}]), /exact observed production baseline/);
+const firstLegacyId = registeredApplications[0].id;
+assert.throws(() => assertMatchesObservedBaseline(registeredApplications.map((app) => app.id === firstLegacyId
+  ? { ...app, entry: "unreviewed/index.html" } : app)), /Legacy entry changed/);
+assert.throws(() => assertMatchesObservedBaseline(registeredApplications.map((app) => app.id === firstLegacyId
+  ? { ...app, version: "999.0.0" } : app)), /Legacy version changed/);
 
 const contracts = await loadStudioContracts();
 const template = createHelloWebWindowsTemplate();

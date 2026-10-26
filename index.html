@@ -443,10 +443,26 @@
       <p style="font-size:12px;color:#667085;line-height:1.5;">管理用于收发邮件的讯址。连接凭据将由讯址中心安全保存，不会保存在浏览器中。</p>
       <div id="mailbox-address-list"></div>
       <form id="mailbox-address-form" style="display:flex;flex-direction:column;gap:6px;margin-top:10px;">
-        <select id="mailbox-address-provider" style="padding:6px;border:1px solid #ccc;"><option value="qq">QQ 邮箱</option><option value="gmail">Gmail</option></select>
+        <select id="mailbox-address-provider" style="padding:6px;border:1px solid #ccc;"><option value="qq">QQ 邮箱</option><option value="gmail">Gmail</option><option value="custom">自定义 IMAP/SMTP</option></select>
         <input id="mailbox-address-name" type="text" autocomplete="off" placeholder="显示名称，例如：我的工作讯址" style="padding:6px;border:1px solid #ccc;">
         <input id="mailbox-address-value" type="email" autocomplete="email" placeholder="邮箱地址，例如：name@example.com" style="padding:6px;border:1px solid #ccc;">
         <input id="mailbox-address-password" type="password" autocomplete="new-password" placeholder="邮箱授权码（仅加密保存于讯址中心）" style="padding:6px;border:1px solid #ccc;">
+        <div id="mailbox-custom-server-config" style="display:none;flex-direction:column;gap:8px;padding:8px;border:1px solid #d0d5dd;border-radius:6px;">
+          <strong style="font-size:12px;">自定义收发服务器</strong>
+          <label for="mailbox-imap-host" style="font-size:12px;">收信服务器（IMAP）</label>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:6px;">
+            <input id="mailbox-imap-host" type="text" maxlength="253" autocomplete="off" placeholder="imap.163.com" style="min-width:0;padding:6px;border:1px solid #ccc;">
+            <input id="mailbox-imap-port" type="number" min="1" max="65535" placeholder="993" aria-label="IMAP 端口" style="width:100%;padding:6px;border:1px solid #ccc;">
+          </div>
+          <select id="mailbox-imap-security" aria-label="IMAP 加密方式" style="padding:6px;border:1px solid #ccc;"><option value="ssl">SSL/TLS（直连）</option><option value="starttls">STARTTLS</option></select>
+          <label for="mailbox-smtp-host" style="font-size:12px;">邮送服务器（SMTP）</label>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:6px;">
+            <input id="mailbox-smtp-host" type="text" maxlength="253" autocomplete="off" placeholder="smtp.163.com" style="min-width:0;padding:6px;border:1px solid #ccc;">
+            <input id="mailbox-smtp-port" type="number" min="1" max="65535" placeholder="465" aria-label="SMTP 端口" style="width:100%;padding:6px;border:1px solid #ccc;">
+          </div>
+          <select id="mailbox-smtp-security" aria-label="SMTP 加密方式" style="padding:6px;border:1px solid #ccc;"><option value="ssl">SSL/TLS（直连）</option><option value="starttls">STARTTLS</option></select>
+          <small style="color:#667085;line-height:1.5;">163 邮箱建议 IMAP 993、SMTP 465，均使用 SSL/TLS。请先在邮箱设置中开启 IMAP/SMTP，并使用客户端授权码。添加时只验证连接与登录，不会发送邮件。</small>
+        </div>
         <button type="submit" style="padding:5px;background:#007bff;color:#fff;border:0;--ww-cursor-state:var(--ww-cursor-link, pointer);cursor:var(--ww-cursor-link, pointer);">添加讯址</button>
       </form>
       <div id="mailbox-address-status" aria-live="polite" style="font-size:12px;margin-top:8px;"></div>
@@ -680,7 +696,7 @@
 <script src="assets/js/file-search.js?v=20260811-query-v2-3"></script>
 <script src="assets/js/ai-tool-registry.js?v=20260810-file-tool-1"></script>
 <script src="assets/js/ai-file-tools.js?v=20260811-file-tool-1"></script>
-<script src="assets/js/desktalk.js?v=20261025-runtime-i18n-1"></script>
+<script src="assets/js/desktalk.js?v=20261026-custom-mail-1"></script>
     <script src="assets/js/tw.js?v=20261025-language-residuals-1"></script>
     <script src="assets/js/i18n-shell.js?v=20261024-language-completeness-1"></script>
     <script src="assets/js/disaster-alerts.js?v=20261006-alerts-3"></script>

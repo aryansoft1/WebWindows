@@ -2460,6 +2460,8 @@ function closeSettingsSheet(){
     if (addressAction) {
       var addresses = getAddresses();
       if (addressAction.dataset.addressAction === 'default') { addresses.forEach(function(item){ item.isDefault = item.id === addressAction.dataset.addressId; }); saveAddresses(addresses); render(); return; }
+      var selectedAddress=addresses.filter(function(item){return item.id===addressAction.dataset.addressId;})[0];
+      if(selectedAddress&&!selectedAddress.remote){addresses=addresses.filter(function(item){return item.id!==selectedAddress.id;});saveAddresses(addresses);render();return;}
       mailCenter('account-delete',{accountId:addressAction.dataset.addressId}).then(function(){ addresses=addresses.filter(function(item){ return item.id !== addressAction.dataset.addressId; }); saveAddresses(addresses); remoteAccounts=remoteAccounts.filter(function(item){return item.id!==addressAction.dataset.addressId;}); render(); }).catch(function(error){ var status=document.getElementById('mailbox-address-status'); if(status){status.style.color='#b42318';setText(status,'移除失败：'+error.message);} }); return;
     }
     var refresh = event.target.closest('[data-mail-refresh]');
@@ -2484,7 +2486,25 @@ function closeSettingsSheet(){
   });
   var addressForm = document.getElementById('mailbox-address-form');
   var providerSelect=document.getElementById('mailbox-address-provider');
-  if(providerSelect) providerSelect.addEventListener('change',function(){var p=providerSelect.value;var ih=document.getElementById('mailbox-imap-host'),sh=document.getElementById('mailbox-smtp-host');ih.placeholder=p==='qq'?'imap.qq.com':p==='gmail'?'imap.gmail.com':'IMAP 主机名';sh.placeholder=p==='qq'?'smtp.qq.com':p==='gmail'?'smtp.gmail.com':'SMTP 主机名';});
+  var customServerConfig=document.getElementById('mailbox-custom-server-config');
+  function applyMailServerPreset(){
+    if(!providerSelect) return;
+    var p=providerSelect.value;
+    var presets={
+      qq:{imapHost:'imap.qq.com',imapPort:'993',imapSecurity:'ssl',smtpHost:'smtp.qq.com',smtpPort:'465',smtpSecurity:'ssl'},
+      gmail:{imapHost:'imap.gmail.com',imapPort:'993',imapSecurity:'ssl',smtpHost:'smtp.gmail.com',smtpPort:'465',smtpSecurity:'ssl'},
+      custom:{imapHost:'imap.163.com',imapPort:'993',imapSecurity:'ssl',smtpHost:'smtp.163.com',smtpPort:'465',smtpSecurity:'ssl'}
+    };
+    var preset=presets[p]||presets.custom;
+    document.getElementById('mailbox-imap-host').value=preset.imapHost;
+    document.getElementById('mailbox-imap-port').value=preset.imapPort;
+    document.getElementById('mailbox-imap-security').value=preset.imapSecurity;
+    document.getElementById('mailbox-smtp-host').value=preset.smtpHost;
+    document.getElementById('mailbox-smtp-port').value=preset.smtpPort;
+    document.getElementById('mailbox-smtp-security').value=preset.smtpSecurity;
+    if(customServerConfig) customServerConfig.style.display=p==='custom'?'flex':'none';
+  }
+  if(providerSelect){providerSelect.addEventListener('change',applyMailServerPreset);applyMailServerPreset();}
   if (addressForm) addressForm.addEventListener('submit', function(event){
     event.preventDefault();
     var name = document.getElementById('mailbox-address-name').value.trim();
@@ -2498,15 +2518,19 @@ function closeSettingsSheet(){
     if (!address || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { status.style.color = '#b42318'; setText(status, '请输入有效的邮箱地址。'); return; }
     var addresses = getAddresses();
     if (!password) { status.style.color = '#b42318'; setText(status, '请输入邮箱授权码。'); return; }
-    status.style.color = '#667085'; setText(status, '正在加密保存并验证收信连接…');
-    if(provider==='qq'){imapHost=imapHost||'imap.qq.com';smtpHost=smtpHost||'smtp.qq.com';}
-    if(provider==='gmail'){imapHost=imapHost||'imap.gmail.com';smtpHost=smtpHost||'smtp.gmail.com';}
-    if(!imapHost||!smtpHost){status.style.color='#b42318';setText(status,'请填写 IMAP 与 SMTP 主机名。');return;}
+    if(provider==='custom'){
+      var hostPattern=/^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
+      var imapPortNumber=Number(imapPort),smtpPortNumber=Number(smtpPort);
+      if(!hostPattern.test(imapHost)||!hostPattern.test(smtpHost)){status.style.color='#b42318';setText(status,'请填写有效的 IMAP 与 SMTP 主机名。');return;}
+      if(!Number.isInteger(imapPortNumber)||imapPortNumber<1||imapPortNumber>65535||!Number.isInteger(smtpPortNumber)||smtpPortNumber<1||smtpPortNumber>65535){status.style.color='#b42318';setText(status,'IMAP 与 SMTP 端口必须为 1–65535 的整数。');return;}
+      imapPort=String(imapPortNumber);smtpPort=String(smtpPortNumber);
+    }
+    status.style.color = '#667085'; setText(status, '正在加密保存并验证 IMAP 与 SMTP 登录（不会发送邮件）…');
     mailCenter('account-save', { provider:provider, displayName:name || address, email:address, appPassword:password, imapHost:imapHost, imapPort:imapPort, imapSecurity:imapSecurity, smtpHost:smtpHost, smtpPort:smtpPort, smtpSecurity:smtpSecurity })
       .then(function(){ saved = true; return loadRemoteAccounts(true); })
       .then(function(accounts){ var account=accounts.filter(function(a){return a.address===address;})[0]; if(!account) throw new Error('讯址保存后无法读取'); return mailCenter('test-mailbox',{accountId:account.id}); })
-      .then(function(result){ addressForm.reset(); status.style.color='#067647'; setText(status,'讯址已加密保存，收件与发件服务器连接验证通过（收件箱当前 ' + result.messageCount + ' 封）。'); render(); })
-      .catch(function(error){ status.style.color='#b42318'; setText(status,(saved ? '讯址已保存，但连接验证失败：' : '讯址未保存：') + error.message + (saved ? '。可检查授权码与服务商 IMAP 设置后重新保存。' : '')); });
+      .then(function(result){ addressForm.reset(); applyMailServerPreset(); status.style.color='#067647'; setText(status,'讯址已加密保存，IMAP 与 SMTP 登录验证通过（收件箱当前 ' + result.messageCount + ' 封）。'); render(); })
+      .catch(function(error){ status.style.color='#b42318'; setText(status,(saved ? '讯址已保存，但连接验证失败：' : '讯址未保存：') + error.message + (saved ? '。请检查授权码、主机名、端口及加密方式。' : '')); });
   });
   initialMessages(); render(); showTab('manage');
   window.addEventListener('webwindows:auth-state', function(event){

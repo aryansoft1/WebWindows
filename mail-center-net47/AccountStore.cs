@@ -10,6 +10,8 @@ namespace WebWindows.MailCenter
     internal sealed class MailAccount
     {
         public string Id; public string Provider; public string DisplayName; public string Email; public string Password;
+        public string ImapHost; public int ImapPort; public string ImapSecurity;
+        public string SmtpHost; public int SmtpPort; public string SmtpSecurity;
     }
 
     internal static class AccountStore
@@ -83,8 +85,10 @@ namespace WebWindows.MailCenter
             using (var connection = new MySqlConnection(ConnectionString))
             using (var command = connection.CreateCommand())
             {
-                command.CommandText = "INSERT INTO webwindows_mail_accounts (id,owner_username,provider,display_name,email_address,email_key,encrypted_password,created_at,updated_at) VALUES (@id,@owner,@provider,@name,@email,@emailKey,@password,NOW(),NOW()) ON DUPLICATE KEY UPDATE provider=@provider,display_name=@name,email_address=@email,encrypted_password=@password,updated_at=NOW()";
+                command.CommandText = "INSERT INTO webwindows_mail_accounts (id,owner_username,provider,display_name,email_address,email_key,encrypted_password,imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security,created_at,updated_at) VALUES (@id,@owner,@provider,@name,@email,@emailKey,@password,@imapHost,@imapPort,@imapSecurity,@smtpHost,@smtpPort,@smtpSecurity,NOW(),NOW()) ON DUPLICATE KEY UPDATE provider=@provider,display_name=@name,email_address=@email,encrypted_password=@password,imap_host=@imapHost,imap_port=@imapPort,imap_security=@imapSecurity,smtp_host=@smtpHost,smtp_port=@smtpPort,smtp_security=@smtpSecurity,updated_at=NOW()";
                 command.Parameters.AddWithValue("@id", id); command.Parameters.AddWithValue("@owner", owner); command.Parameters.AddWithValue("@provider", account.Provider); command.Parameters.AddWithValue("@name", account.DisplayName); command.Parameters.AddWithValue("@email", account.Email); command.Parameters.AddWithValue("@emailKey", EmailKey(account.Email)); command.Parameters.AddWithValue("@password", Encrypt(account.Password));
+                command.Parameters.AddWithValue("@imapHost", account.ImapHost); command.Parameters.AddWithValue("@imapPort", account.ImapPort); command.Parameters.AddWithValue("@imapSecurity", account.ImapSecurity);
+                command.Parameters.AddWithValue("@smtpHost", account.SmtpHost); command.Parameters.AddWithValue("@smtpPort", account.SmtpPort); command.Parameters.AddWithValue("@smtpSecurity", account.SmtpSecurity);
                 connection.Open(); command.ExecuteNonQuery();
             }
         }
@@ -103,8 +107,8 @@ namespace WebWindows.MailCenter
         {
             using (var connection = new MySqlConnection(ConnectionString)) using (var command = connection.CreateCommand())
             {
-                command.CommandText = "SELECT id,provider,display_name,email_address,encrypted_password FROM webwindows_mail_accounts WHERE id=@id AND owner_username=@owner"; command.Parameters.AddWithValue("@id", id); command.Parameters.AddWithValue("@owner", owner); connection.Open();
-                using (var row = command.ExecuteReader()) { if (!row.Read()) return null; return new MailAccount { Id=row.GetString(0), Provider=row.GetString(1), DisplayName=row.GetString(2), Email=row.GetString(3), Password=Decrypt(row.GetString(4)) }; }
+                command.CommandText = "SELECT id,provider,display_name,email_address,encrypted_password,imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security FROM webwindows_mail_accounts WHERE id=@id AND owner_username=@owner"; command.Parameters.AddWithValue("@id", id); command.Parameters.AddWithValue("@owner", owner); connection.Open();
+                using (var row = command.ExecuteReader()) { if (!row.Read()) return null; return new MailAccount { Id=row.GetString(0), Provider=row.GetString(1), DisplayName=row.GetString(2), Email=row.GetString(3), Password=Decrypt(row.GetString(4)), ImapHost=row.GetString(5), ImapPort=Convert.ToInt32(row.GetValue(6)), ImapSecurity=row.GetString(7), SmtpHost=row.GetString(8), SmtpPort=Convert.ToInt32(row.GetValue(9)), SmtpSecurity=row.GetString(10) }; }
             }
         }
         internal static List<MailAccount> List(string owner)

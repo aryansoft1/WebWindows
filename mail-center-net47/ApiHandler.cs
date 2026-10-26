@@ -28,6 +28,7 @@ namespace WebWindows.MailCenter
     if(action=="account-save") { Save(c,owner); return; }
     if(action=="account-delete") { Delete(c,owner); return; }
     if(action=="accounts") { Accounts(c,owner); return; }
+   if(action=="test-connection") { TestConnection(c); return; }
     if(action=="test-mailbox") { TestMailbox(c,owner); return; }
     if(action=="send") { Send(c,owner); return; }
     if(action=="inbox") { Inbox(c,owner); return; }
@@ -39,12 +40,21 @@ namespace WebWindows.MailCenter
    } catch(Exception){ Fail(c,502,"mail center request failed"); }
   }
   static void Save(HttpContext c,string owner){
-   var provider=(c.Request.Form["provider"]??"").Trim().ToLowerInvariant();
+   string error;var account=BuildAccount(c,out error);if(account==null){Fail(c,400,error);return;}
+   AccountStore.Save(owner,account);Ok(c,"\"saved\":true");
+  }
+  static MailAccount BuildAccount(HttpContext c,out string error){
+   error=null;
+   var provider=(c.Request.Form["provider"]??"auto").Trim().ToLowerInvariant();
    var email=(c.Request.Form["email"]??"").Trim().ToLowerInvariant();
    var password=c.Request.Form["appPassword"]??"";
-   if((provider!="qq"&&provider!="gmail"&&provider!="custom")||email.Length==0||email.Length>254||password.Length==0||password.Length>512){Fail(c,400,"provider, email and appPassword are required");return;}
+   if(email.Length==0||email.Length>254||email.LastIndexOf('@')<1||email.LastIndexOf('@')==email.Length-1){error="invalid_mailbox";return null;}
+   if(password.Length==0||password.Length>512){error="invalid_credential";return null;}
+   if(provider!="auto"&&provider!="qq"&&provider!="gmail"&&provider!="custom"){error="provider_not_supported";return null;}
    var account=new MailAccount{Provider=provider,Email=email,DisplayName=c.Request.Form["displayName"]??email,Password=password};
-   if(provider=="qq"){
+   if(provider=="auto"){
+    try{ApplyAutomaticMailSettings(account);}catch(ArgumentException){error="provider_not_supported";return null;}
+   }else if(provider=="qq"){
     account.ImapHost="imap.qq.com";account.ImapPort=993;account.ImapSecurity="ssl";
     account.SmtpHost="smtp.qq.com";account.SmtpPort=465;account.SmtpSecurity="ssl";
    }else if(provider=="gmail"){
@@ -54,9 +64,36 @@ namespace WebWindows.MailCenter
     try{
      account.ImapHost=NormalizeMailHost(c.Request.Form["imapHost"]);account.ImapPort=ParsePort(c.Request.Form["imapPort"],993);account.ImapSecurity=NormalizeSecurity(c.Request.Form["imapSecurity"]);
      account.SmtpHost=NormalizeMailHost(c.Request.Form["smtpHost"]);account.SmtpPort=ParsePort(c.Request.Form["smtpPort"],465);account.SmtpSecurity=NormalizeSecurity(c.Request.Form["smtpSecurity"]);
-    }catch(ArgumentException){Fail(c,400,"invalid custom mail server settings");return;}
+    }catch(ArgumentException){error="invalid_server_settings";return null;}
    }
-   AccountStore.Save(owner,account);Ok(c,"\"saved\":true");
+   return account;
+  }
+  static void ApplyAutomaticMailSettings(MailAccount account){
+   var domain=account.Email.Substring(account.Email.LastIndexOf('@')+1).TrimEnd('.').ToLowerInvariant();
+   IPAddress address;
+   if(domain.Length==0||domain.Length>253||Uri.CheckHostName(domain)!=UriHostNameType.Dns||IPAddress.TryParse(domain,out address))throw new ArgumentException("invalid mailbox domain");
+   account.Provider="custom";account.ImapPort=993;account.ImapSecurity="ssl";account.SmtpPort=465;account.SmtpSecurity="ssl";
+   if(domain=="qq.com"){
+    account.Provider="qq";account.ImapHost="imap.qq.com";account.SmtpHost="smtp.qq.com";
+   }else if(domain=="gmail.com"||domain=="googlemail.com"){
+    account.Provider="gmail";account.ImapHost="imap.gmail.com";account.SmtpHost="smtp.gmail.com";
+   }else if(domain=="163.com"){
+    account.ImapHost="imap.163.com";account.SmtpHost="smtp.163.com";
+   }else if(domain=="126.com"){
+    account.ImapHost="imap.126.com";account.SmtpHost="smtp.126.com";
+   }else if(domain=="yeah.net"){
+    account.ImapHost="imap.yeah.net";account.SmtpHost="smtp.yeah.net";
+   }else if(domain=="outlook.com"||domain=="hotmail.com"||domain=="live.com"||domain=="msn.com"){
+    account.ImapHost="outlook.office365.com";account.SmtpHost="smtp-mail.outlook.com";account.SmtpPort=587;account.SmtpSecurity="starttls";
+   }else if(domain=="yahoo.com"){
+    account.ImapHost="imap.mail.yahoo.com";account.SmtpHost="smtp.mail.yahoo.com";
+   }else if(domain=="icloud.com"||domain=="me.com"||domain=="mac.com"){
+    account.ImapHost="imap.mail.me.com";account.SmtpHost="smtp.mail.me.com";account.SmtpPort=587;account.SmtpSecurity="starttls";
+   }else if(domain=="zoho.com"){
+    account.ImapHost="imap.zoho.com";account.SmtpHost="smtp.zoho.com";
+   }else{
+    domain=NormalizeMailHost(domain);account.ImapHost="imap."+domain;account.SmtpHost="smtp."+domain;
+   }
   }
   static void Delete(HttpContext c,string owner){ var id=c.Request.Form["accountId"]??""; if(id.Length==0){Fail(c,400,"accountId is required");return;} AccountStore.Delete(owner,id); Ok(c,"\"deleted\":true"); }
   static void Accounts(HttpContext c,string owner){var rows=AccountStore.List(owner);var json="";foreach(var a in rows){if(json.Length>0)json+=",";json+="{\"id\":\""+Esc(a.Id)+"\",\"provider\":\""+Esc(a.Provider)+"\",\"name\":\""+Esc(a.DisplayName)+"\",\"address\":\""+Esc(a.Email)+"\"}";}Ok(c,"\"accounts\":["+json+"]");}
@@ -90,6 +127,24 @@ namespace WebWindows.MailCenter
   static void EnsurePublicMailHost(string host){var addresses=Dns.GetHostAddresses(host);if(addresses==null||addresses.Length==0)throw new InvalidOperationException("mail server host did not resolve");foreach(var address in addresses)if(!IsPublicAddress(address))throw new InvalidOperationException("custom mail server must resolve to a public address");}
   static void ConnectImap(ImapClient client,MailAccount account){client.Timeout=30000;if(account.Provider=="custom")EnsurePublicMailHost(account.ImapHost);client.Connect(account.ImapHost,account.ImapPort,SocketOptions(account.ImapSecurity));client.Authenticate(account.Email,account.Password);}
   static void ConnectSmtp(SmtpClient client,MailAccount account){client.Timeout=30000;if(account.Provider=="custom")EnsurePublicMailHost(account.SmtpHost);client.Connect(account.SmtpHost,account.SmtpPort,SocketOptions(account.SmtpSecurity));client.Authenticate(account.Email,account.Password);}
+  static bool IsAuthenticationFailure(Exception error){
+   for(var current=error;current!=null;current=current.InnerException){var type=current.GetType().Name;var message=(current.Message??"").ToLowerInvariant();if(type.IndexOf("authentication",StringComparison.OrdinalIgnoreCase)>=0||type.IndexOf("sasl",StringComparison.OrdinalIgnoreCase)>=0||message.Contains("authentication failed")||message.Contains("login failed")||message.Contains("invalid credentials")||message.Contains("535 ")||message.Contains("5.7.8"))return true;}
+   return false;
+  }
+  static string ConnectionFailureCode(Exception error,string direction){
+   if(IsAuthenticationFailure(error))return direction+"_auth_failed";
+   for(var current=error;current!=null;current=current.InnerException)if(current is SocketException||current is TimeoutException||current is IOException)return direction+"_unavailable";
+   return direction+"_failed";
+  }
+  static void TestConnection(HttpContext c){
+   string error;var account=BuildAccount(c,out error);if(account==null){Fail(c,400,error);return;}
+   int count;
+   try{using(var imap=new ImapClient()){ConnectImap(imap,account);count=imap.Inbox.Count;imap.Disconnect(true);}}
+   catch(Exception ex){Fail(c,502,ConnectionFailureCode(ex,"receive"));return;}
+   try{using(var smtp=new SmtpClient()){ConnectSmtp(smtp,account);smtp.Disconnect(true);}}
+   catch(Exception ex){Fail(c,502,ConnectionFailureCode(ex,"send"));return;}
+   Ok(c,"\"provider\":\""+Esc(account.Provider)+"\",\"receiveConnected\":true,\"sendConnected\":true,\"messageCount\":"+count);
+  }
   static IMailFolder MailFolder(ImapClient client,string name){ IMailFolder folder; if(name=="sent") folder=client.GetFolder(SpecialFolder.Sent); else if(name=="trash") folder=client.GetFolder(SpecialFolder.Trash); else if(name=="inbox"||String.IsNullOrEmpty(name)) folder=client.Inbox; else throw new ArgumentException("invalid folder"); if(folder==null) throw new NotSupportedException("mail provider does not expose the requested folder"); return folder; }
   static void TestMailbox(HttpContext c,string owner){var id=c.Request.Form["accountId"]??"";var account=AccountStore.Get(owner,id);if(account==null){Fail(c,404,"account not found");return;}int count;using(var imap=new ImapClient()){ConnectImap(imap,account);count=imap.Inbox.Count;imap.Disconnect(true);}using(var smtp=new SmtpClient()){ConnectSmtp(smtp,account);smtp.Disconnect(true);}Ok(c,"\"provider\":\""+Esc(account.Provider)+"\",\"imapAuthenticated\":true,\"smtpAuthenticated\":true,\"messageCount\":"+count);}
   static void Send(HttpContext c,string owner){

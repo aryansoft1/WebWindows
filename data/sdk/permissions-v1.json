@@ -10,7 +10,8 @@
   "notes": [
     "This is a Phase 0B design contract, not a statement that sandbox API access is currently implemented.",
     "Permission grants application authority; Runtime capability reports implementation availability. Both are required and neither implies the other.",
-    "All broker targets are stable members of window.WebWindows described by webwindows-public-api-v1.d.ts."
+    "Broker targets use the stable Public API and the additive webwindows-function-services-v1.d.ts extension.",
+    "Function Services declarations enable requests in supported Preview sessions only. Production remains gated and Battery-only."
   ],
   "baselineFacadeMethods": [
     "device.ready",
@@ -21,7 +22,14 @@
     "default": "not-declarable",
     "declarablePermissionIds": [
       "device.battery-status.read",
-      "app.actions.invoke"
+      "app.actions.invoke",
+      "ui.dialogs",
+      "app.data.read",
+      "app.data.write",
+      "cloud.files.open",
+      "cloud.files.read-selected",
+      "cloud.files.save",
+      "cloud.files.write-selected"
     ],
     "note": "Source-declarable means a Manifest v2 may request the permission. It never means granted, enabled, or capability-supported."
   },
@@ -30,7 +38,14 @@
       "type": "string",
       "enum": [
         "device.battery-status.read",
-        "app.actions.invoke"
+        "app.actions.invoke",
+        "ui.dialogs",
+        "app.data.read",
+        "app.data.write",
+        "cloud.files.open",
+        "cloud.files.read-selected",
+        "cloud.files.save",
+        "cloud.files.write-selected"
       ]
     }
   },
@@ -131,6 +146,7 @@
     },
     {
       "id": "cloud.files.open",
+      "sourceDeclarable": true,
       "risk": "high",
       "prompt": "host-owned-user-action",
       "userGesture": true,
@@ -138,13 +154,15 @@
     },
     {
       "id": "cloud.files.read-selected",
+      "sourceDeclarable": true,
       "risk": "high",
       "prompt": "resource-grant",
       "userGesture": false,
-      "publicApiTargets": ["fileDialog.read"]
+      "publicApiTargets": ["fileDialog.read", "fileDialog.readWithRevision"]
     },
     {
       "id": "cloud.files.save",
+      "sourceDeclarable": true,
       "risk": "high",
       "prompt": "host-owned-user-action",
       "userGesture": true,
@@ -152,10 +170,35 @@
     },
     {
       "id": "cloud.files.write-selected",
+      "sourceDeclarable": true,
       "risk": "high",
       "prompt": "resource-grant",
       "userGesture": false,
       "publicApiTargets": ["fileDialog.write"]
+    },
+    {
+      "id": "ui.dialogs",
+      "sourceDeclarable": true,
+      "risk": "low",
+      "prompt": "host-owned-user-action",
+      "userGesture": false,
+      "publicApiTargets": ["dialog.alert", "dialog.confirm", "dialog.prompt"]
+    },
+    {
+      "id": "app.data.read",
+      "sourceDeclarable": true,
+      "risk": "low",
+      "prompt": "install-review",
+      "userGesture": false,
+      "publicApiTargets": ["appData.get", "appData.keys"]
+    },
+    {
+      "id": "app.data.write",
+      "sourceDeclarable": true,
+      "risk": "low",
+      "prompt": "install-review",
+      "userGesture": false,
+      "publicApiTargets": ["appData.set", "appData.remove", "appData.clear"]
     },
     {
       "id": "app.actions.invoke",

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "contract": "webwindows-non-system-app-developer-policy-v1",
+  "factualAsOf": "2026-10-24",
+  "scope": {
+    "manifestType": "application",
+    "publisherIndependent": true,
+    "systemAppsExemptOnlyWhen": {
+      "manifestType": "system",
+      "catalogSourceType": "system"
+    }
+  },
+  "newApplications": {
+    "rules": {
+      "manifestVersionRequired": "WWM011",
+      "platformValuesForbidden": "WWM012"
+    },
+    "sourceManifestSchema": "data/sdk/manifest-v2.schema.json",
+    "requiredManifestVersion": 2,
+    "requiredSdkApiVersion": "1",
+    "requiredType": "application",
+    "requiredInstallSource": "repository",
+    "requiredWindowMode": "iframe",
+    "publicApiTypes": "data/sdk/webwindows-public-api-v1.d.ts",
+    "runtimeCompatibility": "data/sdk/runtime-compatibility-v1.json",
+    "packagePolicy": "data/sdk/package-runtime-policy-v1.json",
+    "permissionPolicy": "data/sdk/permissions-v1.json",
+    "requiredCatalogSourceType": "developer-release",
+    "requiredReleaseBinding": "verified",
+    "releaseAuthority": "PublishedRelease"
+  },
+  "security": {
+    "permissionDefault": "deny",
+    "privateNativeAbi": "forbidden",
+    "shellPrivateObjects": "forbidden",
+    "permissionRegistry": "data/sdk/permissions-v1.json",
+    "publicApiDefinition": "data/sdk/webwindows-public-api-v1.d.ts",
+    "runtimeCompatibility": "data/sdk/runtime-compatibility-v1.json",
+    "packagePolicy": "data/sdk/package-runtime-policy-v1.json"
+  },
+  "legacyBaseline": [
+    {
+      "id": "com.aryansoft.webwindows.aplay",
+      "catalogVersion": null,
+      "entry": "aplay.html?v=20261007-source-proxy-3"
+    },
+    {
+      "id": "com.aryansoft.webwindows.dreama",
+      "catalogVersion": null,
+      "entry": "dreama.html"
+    },
+    {
+      "id": "com.aryansoft.webwindows.sheet",
+      "catalogVersion": null,
+      "entry": "worker_SheetCreater.html?v=20260729-mobile-4"
+    },
+    {
+      "id": "com.aryansoft.webwindows.write",
+      "catalogVersion": null,
+      "entry": "worker_WriteEditor.html?v=20260729-mobile-2"
+    },
+    {
+      "id": "com.aryansoft.webwindows.slide",
+      "catalogVersion": null,
+      "entry": "worker_SlideEditor.html?v=20260729-mobile-2"
+    },
+    {
+      "id": "com.aryansoft.webwindows.calculator",
+      "catalogVersion": "1.0.0",
+      "entry": "apps/calculator/index.html?v=1.0.0"
+    },
+    {
+      "id": "com.aryansoft.webwindows.exodus",
+      "catalogVersion": "0.1.1",
+      "entry": "apps/exodus/index.html?v=0.1.0"
+    },
+    {
+      "id": "com.aryansoft.webwindows.graphics",
+      "catalogVersion": "2.1.0",
+      "entry": "apps/graphics/dist/index.html?v=2.1.0"
+    }
+  ],
+  "legacyPolicy": {
+    "status": "migration-required",
+    "allowNewEntries": false,
+    "allowEntryOrVersionChangesWithoutDeveloperRelease": false,
+    "note": "This exact baseline preserves current legacy availability only. It does not confer verified-release trust or authorize new legacy applications."
+  }
+}

@@ -17,6 +17,6 @@ assert.match(css, /\.studio-dialog\.studio-template-dialog \.studio-template-lis
 assert.match(css, /\.studio-dialog\.studio-template-dialog \.studio-template-card\s*\{[\s\S]*?display:\s*flex[\s\S]*?min-width:\s*0/);
 assert.match(css, /\.studio-dialog\.studio-template-dialog \.studio-template-content\s*\{[\s\S]*?overflow-wrap:\s*anywhere/);
 assert.match(css, /\.studio-dialog\.studio-template-dialog \.studio-template-apis\s*\{[\s\S]*?flex-wrap:\s*wrap/);
-assert.match(css, /@media\s*\(max-width:\s*620px\)[\s\S]*?\.studio-template-list\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+assert.match(css, /@media\s*\(max-width:\s*620px\)[\s\S]*?\.studio-template-grid\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
 
 console.log("developer studio template picker smoke test passed");

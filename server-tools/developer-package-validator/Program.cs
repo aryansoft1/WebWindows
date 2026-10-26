@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 
 namespace WebWindows.DeveloperPackageValidator {
   internal static class Program {
-    const string ValidatorVersion = "1.0.0";
+    const string ValidatorVersion = "1.1.0";
     static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024, RecursionLimit = 100 };
 
@@ -62,6 +62,7 @@ namespace WebWindows.DeveloperPackageValidator {
         var packageHash = Sha(packageBytes);
         var policy = Obj(ParseFile(Path.Combine(contractsRoot, "data", "sdk", "package-runtime-policy-v1.json")));
         var permissions = Obj(ParseFile(Path.Combine(contractsRoot, "data", "sdk", "permissions-v1.json")));
+        var developerPolicy = Obj(ParseFile(Path.Combine(contractsRoot, "data", "sdk", "non-system-app-developer-policy-v1.json")));
         var schema1 = Obj(ParseFile(Path.Combine(contractsRoot, "data", "sdk", "manifest-v1.schema.json")));
         var schema2 = Obj(ParseFile(Path.Combine(contractsRoot, "data", "sdk", "manifest-v2.schema.json")));
         var limits = Obj(policy["limits"]);
@@ -128,7 +129,7 @@ namespace WebWindows.DeveloperPackageValidator {
             if ((manifest.ContainsKey("manifestVersion") && manifestVersion != 2) || (!manifest.ContainsKey("manifestVersion") && manifestVersion != 1))
               Error(diagnostics, "WWM005", "manifest.json$/manifestVersion", "Unsupported explicit Manifest version.");
             var schema = manifestVersion == 2 ? schema2 : schema1;
-            ValidateManifest(manifest, schema, manifestVersion.Value, permissions, diagnostics, out requested, out sdkVersion);
+            ValidateManifest(manifest, schema, manifestVersion.Value, permissions, developerPolicy, diagnostics, out requested, out sdkVersion);
             appId = Str(manifest, "id"); version = Str(manifest, "version");
             if (!SafeId.IsMatch(appId ?? "")) Error(diagnostics, "WWM002", "manifest.json$/id", "Manifest id is invalid.");
             if (!SafeVersion.IsMatch(version ?? "")) Error(diagnostics, "WWM002", "manifest.json$/version", "Manifest version is invalid.");
@@ -170,16 +171,36 @@ namespace WebWindows.DeveloperPackageValidator {
       }
 
       static void ValidateManifest(IDictionary<string, object> manifest, IDictionary<string, object> schema, int version,
-          IDictionary<string, object> permissionRegistry, List<Diagnostic> diagnostics, out string[] requested, out string sdkVersion) {
+          IDictionary<string, object> permissionRegistry, IDictionary<string, object> developerPolicy,
+          List<Diagnostic> diagnostics, out string[] requested, out string sdkVersion) {
         requested = new string[0]; sdkVersion = null;
         var sourceSchema = Obj(Obj(schema["$defs"])["sourceManifest"]);
         SchemaValidate(manifest, sourceSchema, schema, "manifest.json$", diagnostics);
+        var requirements = Obj(developerPolicy["newApplications"]);
+        var ruleIds = Obj(requirements["rules"]);
+        var requiredManifestVersion = Convert.ToInt32(requirements["requiredManifestVersion"], CultureInfo.InvariantCulture);
+        var requiredSdkApiVersion = Convert.ToString(requirements["requiredSdkApiVersion"], CultureInfo.InvariantCulture);
+        if (version != requiredManifestVersion) {
+          Error(diagnostics, Convert.ToString(ruleIds["manifestVersionRequired"], CultureInfo.InvariantCulture),
+            "manifest.json$/manifestVersion", "New non-system application submissions require Manifest v2.");
+        }
+        var install = manifest.ContainsKey("install") ? manifest["install"] as IDictionary<string, object> : null;
+        var window = manifest.ContainsKey("window") ? manifest["window"] as IDictionary<string, object> : null;
+        var typeValue = Str(manifest, "type");
+        var installSource = install == null ? null : Str(install, "source");
+        var windowMode = window == null ? null : Str(window, "mode");
+        if (typeValue != Convert.ToString(requirements["requiredType"], CultureInfo.InvariantCulture)
+            || installSource != Convert.ToString(requirements["requiredInstallSource"], CultureInfo.InvariantCulture)
+            || windowMode != Convert.ToString(requirements["requiredWindowMode"], CultureInfo.InvariantCulture)) {
+          Error(diagnostics, Convert.ToString(ruleIds["platformValuesForbidden"], CultureInfo.InvariantCulture),
+            "manifest.json", "Developer packages must use application / repository / iframe; system-only values are reserved.");
+        }
         foreach (var field in new[] { "catalog", "package", "runtime" }) if (manifest.ContainsKey(field)) Error(diagnostics, "WWM003", "manifest.json$/" + field, "Published-only field is forbidden in a Source Manifest.");
         if (manifest.ContainsKey("launch")) Error(diagnostics, "WWM004", "manifest.json$/launch", "Platform-reserved field requires review.", "warning");
         if (version == 1) return;
         var sdk = manifest.ContainsKey("sdk") ? Obj(manifest["sdk"]) : null;
         sdkVersion = sdk == null ? null : Str(sdk, "apiVersion");
-        if (sdkVersion != "1") Error(diagnostics, "WWM009", "manifest.json$/sdk/apiVersion", "Unsupported SDK API version.");
+        if (sdkVersion != requiredSdkApiVersion) Error(diagnostics, "WWM009", "manifest.json$/sdk/apiVersion", "Unsupported SDK API version.");
         var values = manifest.ContainsKey("permissions") ? Arr(manifest["permissions"]).Select(Convert.ToString).ToArray() : new string[0];
         requested = values;
         var declarable = new HashSet<string>(Arr(Obj(permissionRegistry["sourceDeclaration"])["declarablePermissionIds"]).Select(Convert.ToString), StringComparer.Ordinal);

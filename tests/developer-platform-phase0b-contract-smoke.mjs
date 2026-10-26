@@ -29,7 +29,7 @@ for (const permission of permissions.permissions) {
   assert.equal(typeof permission.userGesture, "boolean");
   assert.ok(permission.publicApiTargets.length > 0);
   for (const target of permission.publicApiTargets) {
-    assert.match(target, /^(device\.(system|runtime|network|battery|display|audio|storage|power)\.|fileDialog\.)/);
+    assert.match(target, /^(device\.(system|runtime|network|battery|display|audio|storage|power)\.|fileDialog\.|dialog\.|appData\.|WebWindowsApplicationActionsV1\.)/);
     assert.doesNotMatch(target, /\*/);
     assert.equal(targets.has(target), false, `target mapped by multiple permissions: ${target}`);
     targets.add(target);

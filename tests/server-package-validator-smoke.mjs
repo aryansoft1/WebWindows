@@ -7,7 +7,8 @@ import { spawnSync } from "node:child_process";
 import JSZip from "jszip";
 
 const root = path.resolve(new URL("..", import.meta.url).pathname.replace(/^\/(?:[A-Za-z]:)/, (m) => m.slice(1)));
-const executable = path.join(root, "server-tools/developer-package-validator/runtime/WebWindows.DeveloperPackageValidator.exe");
+const executable = process.env.WEBWINDOWS_DEVELOPER_VALIDATOR_PATH
+  || path.join(root, "server-tools/developer-package-validator/runtime/WebWindows.DeveloperPackageValidator.exe");
 await fs.access(executable);
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), "ww-server-validator-"));
 const baseV1 = JSON.parse(await fs.readFile(path.join(root, "developer-samples/hello-webwindows/manifest.json"), "utf8"));
@@ -15,8 +16,9 @@ const baseV2 = JSON.parse(await fs.readFile(path.join(root, "developer-samples/b
 
 try {
   const validV1 = await validate(await zipFor(baseV1), baseV1);
-  assert.equal(validV1.report.passed, true, JSON.stringify(validV1.report.diagnostics));
+  assert.equal(validV1.report.passed, false, JSON.stringify(validV1.report.diagnostics));
   assert.equal(validV1.report.manifestVersion, 1);
+  assert.equal(validV1.report.diagnostics.some((item) => item.ruleId === "WWM011"), true);
   assert.deepEqual(validV1.report.requestedPermissions, []);
   assert.equal(validV1.report.publisherId, "publisher-17");
   assert.equal(JSON.stringify(validV1.report).includes("wwdev_"), false);
@@ -25,6 +27,7 @@ try {
   const validV2 = await validate(await zipFor(baseV2), reorder(baseV2));
   assert.equal(validV2.report.passed, true, JSON.stringify(validV2.report.diagnostics));
   assert.equal(validV2.report.manifestVersion, 2);
+  assert.equal(validV2.report.validatorVersion, "1.1.0");
   assert.deepEqual(validV2.report.requestedPermissions, ["device.battery-status.read"]);
   assert.equal(validV2.report.sdkVersion, "1");
   assert.equal(validV2.report.packageSha256, sha(validV2.bytes));
@@ -79,6 +82,9 @@ try {
   await rejected(await zipFor(baseV1), baseV1, "WWT003", { expectedVersion: "9.9.9" });
   await rejected(await zipFor({ ...baseV2, permissions: ["device.unknown.read"] }), { ...baseV2, permissions: ["device.unknown.read"] }, "WWM006");
   await rejected(await zipFor({ ...baseV2, permissions: ["device.*"] }), { ...baseV2, permissions: ["device.*"] }, "WWM008");
+  await rejected(await zipFor({ ...baseV2, type: "system" }), { ...baseV2, type: "system" }, "WWM012");
+  await rejected(await zipFor({ ...baseV2, install: { ...baseV2.install, source: "system" } }), { ...baseV2, install: { ...baseV2.install, source: "system" } }, "WWM012");
+  await rejected(await zipFor({ ...baseV2, window: { ...baseV2.window, mode: "shell" } }), { ...baseV2, window: { ...baseV2.window, mode: "shell" } }, "WWM012");
 
   await rejected(await zipFor(baseV1, { omitManifest: true }), baseV1, "WWP001");
   await rejected(await zipFor(baseV1, { extra: { "nested/manifest.json": JSON.stringify(baseV1) } }), baseV1, "WWP001");

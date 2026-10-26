@@ -1,7 +1,7 @@
 import { validateProjectSnapshot } from "../validation/project-validator.js";
 import { createPreviewDocument } from "./preview-snapshot-runtime.js";
 import { getSnapshotFile } from "../snapshot/project-snapshot.js";
-import { PreviewBatteryBroker } from "../broker/preview-battery-broker.js";
+import { PreviewFunctionBroker } from "../broker/preview-function-broker.js";
 import {
   PREVIEW_SESSION_CONTRACT,
   createOpaqueIdentity
@@ -45,7 +45,7 @@ export class PreviewSessionController {
     this.activeSessionId = session.sessionId;
     try {
       const manifest = JSON.parse(getSnapshotFile(snapshot, "manifest.json").content);
-      session.broker = new PreviewBatteryBroker({
+      session.broker = new PreviewFunctionBroker({
         session,
         manifest,
         contracts,

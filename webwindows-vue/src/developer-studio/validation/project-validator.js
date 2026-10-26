@@ -35,6 +35,7 @@ export async function validateProjectSnapshot(snapshot, options = {}) {
 
   if (manifest) {
     validateManifest(manifest, contracts, add);
+    validateNonSystemAppPolicy(manifest, selectManifestVersion(manifest), contracts.nonSystemAppPolicy, add);
     validateEntry(snapshot, manifest, contracts.packagePolicy, add);
   }
   scanSources(snapshot, manifest, contracts, add);
@@ -162,6 +163,34 @@ function validateManifest(manifest, contracts, add) {
   ];
   for (const [matched, path, message] of reservedValues) {
     if (matched) add("WWM004", { path: `manifest.json${path}`, message });
+  }
+}
+
+function validateNonSystemAppPolicy(manifest, manifestVersion, policy, add) {
+  const requirements = policy?.newApplications;
+  if (!requirements) return;
+  const rules = requirements.rules || {};
+  if (manifest.type === requirements.requiredType && manifestVersion !== requirements.requiredManifestVersion) {
+    add(rules.manifestVersionRequired || "WWM011", {
+      path: "manifest.json$.manifestVersion",
+      message: "新建非系统功能必须使用 Manifest v2 和 WebWindows Public SDK v1 声明。",
+      metadata: { requiredManifestVersion: requirements.requiredManifestVersion }
+    });
+  }
+  const installSource = manifest.install?.source;
+  const windowMode = manifest.window?.mode;
+  if (manifest.type !== requirements.requiredType
+      || installSource !== requirements.requiredInstallSource
+      || windowMode !== requirements.requiredWindowMode) {
+    add(rules.platformValuesForbidden || "WWM012", {
+      path: "manifest.json",
+      message: "非系统功能必须使用 application / repository / iframe；系统类型和平台安装/窗口模式保留给平台。",
+      metadata: {
+        requiredType: requirements.requiredType,
+        requiredInstallSource: requirements.requiredInstallSource,
+        requiredWindowMode: requirements.requiredWindowMode
+      }
+    });
   }
 }
 

@@ -23,6 +23,9 @@ assert.equal(sha256(await read("data/sdk/manifest-v1.schema.json")), "7ac345bdd7
 assert.equal(sha256(await read("docs/WEBWINDOWS_MANIFEST_V1.md")), "3b306ad44c477e3ce6da700b2eda3fc775b2587ae822bb63bb5d55e3676c433a");
 
 const v1 = JSON.parse(createHelloWebWindowsTemplate().files.find((file) => file.path === "manifest.json").content);
+delete v1.manifestVersion;
+delete v1.sdk;
+delete v1.permissions;
 assert.equal(validateV1(v1), true, JSON.stringify(validateV1.errors));
 assert.equal(selectManifestVersion(v1), 1);
 assert.equal(selectManifestVersion({ ...v1, permissions: ["device.battery-status.read"] }), 1);
@@ -38,7 +41,8 @@ const declarableIds = registry.sourceDeclaration.declarablePermissionIds;
 assert.deepEqual(registry.$defs.permissionId.enum, declarableIds);
 assert.equal(new Set(declarableIds).size, declarableIds.length);
 assert.equal(declarableIds.every((id) => registryIds.has(id)), true);
-assert.deepEqual(declarableIds, ["device.battery-status.read"]);
+assert.deepEqual(declarableIds, ["device.battery-status.read", "app.actions.invoke", "ui.dialogs", "app.data.read", "app.data.write",
+  "cloud.files.open", "cloud.files.read-selected", "cloud.files.save", "cloud.files.write-selected"]);
 const batteryPermission = registry.permissions.find((permission) => permission.id === "device.battery-status.read");
 assert.equal(batteryPermission.risk, "low");
 assert.equal(batteryPermission.prompt, "install-review");
@@ -100,6 +104,7 @@ const v1WithPermissionField = await validateProjectSnapshot(snapshotFromFiles([
 assert.equal(v1WithPermissionField.manifestIdentity.manifestVersion, 1);
 assert.equal(v1WithPermissionField.diagnostics.some((diagnostic) => diagnostic.ruleId === "WWM008"), true);
 assert.equal(v1WithPermissionField.diagnostics.some((diagnostic) => diagnostic.ruleId === "WWM010"), true);
+assert.equal(v1WithPermissionField.diagnostics.some((diagnostic) => diagnostic.ruleId === "WWM011"), true);
 
 const migrated = migrateManifestV1ToV2(v1);
 assert.equal(migrated.id, v1.id);
@@ -122,9 +127,9 @@ for (const field of ["catalog", "package", "runtime"]) {
   assert.equal(report.diagnostics.some((diagnostic) => diagnostic.ruleId === "WWM003"), true, field);
 }
 
-const v1Snapshot = templateSnapshot(createHelloWebWindowsTemplate(), "v1-build");
-const v2Snapshot = await sampleSnapshot("v2-build");
-for (const [label, snapshot] of [["v1", v1Snapshot], ["v2", v2Snapshot]]) {
+const helloSnapshot = templateSnapshot(createHelloWebWindowsTemplate(), "hello-v2-build");
+const batterySnapshot = await sampleSnapshot("battery-v2-build");
+for (const [label, snapshot] of [["hello-v2", helloSnapshot], ["battery-v2", batterySnapshot]]) {
   const builds = await Promise.all([0, 1, 2].map(() => buildProjectPackage(snapshot, {
     contracts,
     manifest: { id: "must.not.override", version: "9.9.9" }
@@ -133,8 +138,17 @@ for (const [label, snapshot] of [["v1", v1Snapshot], ["v2", v2Snapshot]]) {
   assert.equal(new Set(builds.map((build) => build.sha256)).size, 1, label);
   assert.equal(builds.slice(1).every((build) => Buffer.from(build.zipBytes).equals(Buffer.from(builds[0].zipBytes))), true, label);
   assert.doesNotMatch(Buffer.from(builds[0].zipBytes).toString("latin1"), /must\.not\.override/);
-  console.log(`${label} deterministic sha256=${builds[0].sha256}`);
+  console.log(label + " deterministic sha256=" + builds[0].sha256);
 }
+
+const blockedLegacyBuild = await buildProjectPackage(snapshotFromFiles([
+  ["manifest.json", JSON.stringify(v1)],
+  ["index.html", "<!doctype html><title>legacy fixture</title>"],
+  ["assets/icon.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"]
+], "legacy-v1-build"), { contracts });
+assert.equal(blockedLegacyBuild.artifactReady, false);
+assert.equal(blockedLegacyBuild.readyForSubmission, false);
+assert.ok(blockedLegacyBuild.validationReport.diagnostics.some((item) => item.ruleId === "WWM011"));
 
 const [inspector, monacoRuntime, validatorSource, studioSource, brokerMethods, brokerPolicy] = await Promise.all([
   text("webwindows-vue/src/developer-studio/manifest/ManifestInspector.vue"),

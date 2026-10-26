@@ -7,6 +7,30 @@ import vm from "node:vm";
 const manifest = JSON.parse(
   await fs.readFile(new URL("../data/apps/system-apps.json", import.meta.url), "utf8")
 );
+const catalogResponse = structuredClone(manifest);
+catalogResponse.apps.push(
+  {
+    id: "com.example.system-spoof",
+    type: "application",
+    name: "System source spoof",
+    entry: "example/index.html",
+    icon: "example/icon.svg",
+    sourceType: "system",
+    releaseBinding: "system",
+    install: { defaultState: "available", source: "repository", uninstallable: true },
+    window: { mode: "iframe", singleton: true, width: "640px", height: "480px" }
+  },
+  {
+    id: "com.example.unbound-release",
+    type: "application",
+    name: "Unbound release claim",
+    entry: "example/unbound.html",
+    icon: "example/icon.svg",
+    sourceType: "developer-release",
+    install: { defaultState: "available", source: "repository", uninstallable: true },
+    window: { mode: "iframe", singleton: true, width: "640px", height: "480px" }
+  }
+);
 const registrySource = await fs.readFile(
   new URL("../assets/js/app-registry.js", import.meta.url),
   "utf8"
@@ -72,7 +96,7 @@ const context = vm.createContext({
     status: 200,
     async json() {
       return String(url).includes("api/function-catalog.asp")
-        ? { ...manifest, apps: manifest.apps.filter((app) => app.id !== "webwindows.system.camera") }
+        ? { ...catalogResponse, apps: catalogResponse.apps.filter((app) => app.id !== "webwindows.system.camera") }
         : manifest;
     }
   }),
@@ -113,6 +137,21 @@ vm.runInContext(registrySource, context, { filename: "app-registry.js" });
 const apps = windowObject.WebWindows.apps;
 await apps.ready();
 await new Promise((resolve) => setTimeout(resolve, 0));
+const catalogEntries = await apps.listCatalog();
+assert.equal(catalogEntries.length, catalogResponse.apps.length);
+for (const app of catalogEntries.filter((entry) => entry.type === "application" && entry.id.startsWith("com.aryansoft.webwindows."))) {
+  assert.equal(app.sourceType, "legacy-third-party", app.id);
+  assert.equal(app.releaseBinding, "legacy-unverified", app.id);
+}
+const spoofedSystem = catalogEntries.find((entry) => entry.id === "com.example.system-spoof");
+assert.equal(spoofedSystem.sourceType, "legacy-third-party");
+assert.equal(spoofedSystem.releaseBinding, "legacy-unverified");
+const unboundRelease = catalogEntries.find((entry) => entry.id === "com.example.unbound-release");
+assert.equal(unboundRelease.sourceType, "developer-release");
+assert.equal(unboundRelease.releaseBinding, "legacy-unverified");
+const developerStudioApp = catalogEntries.find((entry) => entry.id === "webwindows.system.developer-studio");
+assert.equal(developerStudioApp.sourceType, "system");
+assert.equal(developerStudioApp.releaseBinding, "system");
 assert.equal(windowObject.WebWindows.applicationActions.contract, "webwindows-application-actions-v1");
 assert.equal(typeof windowObject.WebWindows.applicationActions.invoke, "function");
 const graphicsState = { documentId: "doc_registry_smoke", revision: 0, selectedObjectId: null };
@@ -175,7 +214,7 @@ graphicsClientPort.close();
 vm.runInContext(resourceOpenSource, context, { filename: "resource-open.js" });
 
 assert.equal((await apps.listInstalled()).length, 18);
-assert.equal((await apps.listCatalog()).length, manifest.apps.length);
+assert.equal((await apps.listCatalog()).length, catalogResponse.apps.length);
 const exodusId = "com.aryansoft.webwindows.exodus";
 assert.equal(await apps.isInstalled(exodusId), false);
 await apps.install(exodusId, { source: "repository" });

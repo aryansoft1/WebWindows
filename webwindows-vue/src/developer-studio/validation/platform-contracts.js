@@ -15,10 +15,13 @@ async function loadContracts() {
     fetchJson("/data/sdk/capability-broker-errors-v1.json"),
     fetchJson("/data/sdk/capability-broker-policy-v1.json"),
     fetchJson("/data/sdk/permission-decision-v1.json"),
+    fetchJson("/data/sdk/non-system-app-developer-policy-v1.json"),
     fetchJson("/data/sdk/package-runtime-policy-v1.json"),
     fetchJson("/data/sdk/runtime-compatibility-v1.json"),
     fetchJson("/data/sdk/studio-validator-rules-v1.json"),
-    fetchText("/data/sdk/webwindows-public-api-v1.d.ts")
+    fetchText("/data/sdk/webwindows-public-api-v1.d.ts"),
+    fetchJson("/data/sdk/function-services-v1.json"),
+    fetchText("/data/sdk/webwindows-function-services-v1.d.ts")
   ]);
   return Object.freeze({
     manifestSchema: resources[0],
@@ -29,10 +32,12 @@ async function loadContracts() {
     brokerErrors: resources[5],
     brokerPolicy: resources[6],
     permissionDecision: resources[7],
-    packagePolicy: resources[8],
-    runtimeCompatibility: resources[9],
-    ruleCatalog: resources[10],
-    publicApiText: resources[11]
+    nonSystemAppPolicy: resources[8],
+    packagePolicy: resources[9],
+    runtimeCompatibility: resources[10],
+    ruleCatalog: resources[11],
+    publicApiText: resources[12] + "\n" + resources[14],
+    functionServices: resources[13]
   });
 }
 

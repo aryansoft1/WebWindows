@@ -26,8 +26,8 @@ assert.match(host.starts[0].html, new RegExp(PREVIEW_CSP.replace(/[.*+?^${}()|[\
 assert.match(host.starts[0].html, /data-webwindows-preview-bootstrap|previewConsoleBootstrap/);
 assert.match(host.starts[0].html, /button\.addEventListener/);
 assert.match(host.starts[0].html, /data:image\/svg\+xml/);
-assert.equal(host.starts[0].launch.facadeEnabled, false);
-assert.doesNotMatch(host.starts[0].html, /data-webwindows-preview-sdk/);
+assert.equal(host.starts[0].launch.facadeEnabled, true);
+assert.equal(host.starts[0].launch.services.contract, "webwindows-function-services-v1");
 
 const runningContent = getSnapshotFile(controller.activeSession.snapshot, "scripts/app.js").content;
 await repository.writeTextFile(project.uuid, "scripts/app.js", "console.log('new workspace revision');\n");

@@ -14,17 +14,19 @@ import { loadStudioContracts } from "./helpers/load-studio-contracts.mjs";
 // Uses Monaco's own TypeScript service, the public SDK, and real DOM libraries.
 // Templates, IndexedDB records, and ZIPs stay in memory and are removed below.
 const sdk = await fs.readFile(new URL("../data/sdk/webwindows-public-api-v1.d.ts", import.meta.url), "utf8");
+const servicesSdk = await fs.readFile(new URL("../data/sdk/webwindows-function-services-v1.d.ts", import.meta.url), "utf8");
 const options = {
   allowJs: true, checkJs: true, noEmit: true, allowNonTsExtensions: true,
   target: ts.ScriptTarget.ES2022, lib: ["lib.es2022.d.ts", "lib.dom.d.ts"]
 };
 const files = new Map(Object.entries(libFileMap).map(([name, text]) => [`/${name}`, text]));
 files.set("/sdk.d.ts", sdk);
+files.set("/function-services.d.ts", servicesSdk);
 files.set("/probe.js", "");
 let version = 0;
 const host = {
   getCompilationSettings: () => options,
-  getScriptFileNames: () => ["/probe.js", "/sdk.d.ts"],
+  getScriptFileNames: () => ["/probe.js", "/sdk.d.ts", "/function-services.d.ts"],
   getScriptVersion: (path) => path === "/probe.js" ? String(version) : "0",
   getScriptSnapshot: (path) => files.has(path) ? ts.ScriptSnapshot.fromString(files.get(path)) : undefined,
   getCurrentDirectory: () => "/",
@@ -86,6 +88,10 @@ try {
   const publicNames = service.getCompletionsAtPosition("/probe.js", "WebWindows.".length, {}).entries.map((item) => item.name);
   assert.equal(publicNames.includes("apps"), false, "Host-internal APIs must not enter public completion");
   assert.equal(publicNames.includes("applicationActions"), false, "Application Actions use their versioned public global");
+  assert.equal(publicNames.includes("appData"), true, "Function Services must be loaded from its additive SDK definition.");
+  setProbe("WebWindows.appData.");
+  const dataCompletions = new Set(service.getCompletionsAtPosition("/probe.js", "WebWindows.appData.".length, {}).entries.map((item) => item.name));
+  for (const name of ["get", "set", "remove", "keys", "clear"]) assert.ok(dataCompletions.has(name), "appData." + name);
   const signatureProbe = "WebWindows.fileDialog.write(";
   setProbe(signatureProbe);
   const signatures = service.getSignatureHelpItems("/probe.js", signatureProbe.length, {});
@@ -106,7 +112,7 @@ try {
   const templates = listDeveloperTemplates();
   let helloHash;
   try {
-    assert.equal(templates.length, 5);
+    assert.equal(templates.length, 8);
     for (const definition of templates) {
       const template = createDeveloperTemplate(definition.id);
       const script = template.files.find((file) => file.path === "scripts/app.js").content;

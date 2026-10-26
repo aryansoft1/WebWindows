@@ -57,13 +57,20 @@
     }
     // Discovery classification only. App Registry never promotes this metadata
     // into package, review, Broker, or runtime trust authority.
-    if (!app.sourceType) {
-      app.sourceType = app.package ? "legacy-third-party" : "system";
+    const isSystemApp = app.type === "system";
+    if (isSystemApp) {
+      app.sourceType = "system";
+    } else if (!app.sourceType || app.sourceType === "system") {
+      // A non-system direct entry is never system-trusted merely because it
+      // has no ZIP package. Legacy applications stay explicitly unverified.
+      app.sourceType = "legacy-third-party";
     }
     if (!app.releaseBinding) {
       app.releaseBinding = app.sourceType === "developer-release"
-        ? (app.release?.binding || "verified")
+        ? (app.release?.binding || "legacy-unverified")
         : (app.sourceType === "system" ? "system" : "legacy-unverified");
+    } else if (app.sourceType !== "developer-release" && app.releaseBinding === "system") {
+      app.releaseBinding = "legacy-unverified";
     }
     return app;
   }

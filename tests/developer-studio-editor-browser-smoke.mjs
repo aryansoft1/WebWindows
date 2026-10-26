@@ -50,7 +50,12 @@ try {
   assert.ok(executablePath, "Local Chromium is required");
   context = await chromium.launchPersistentContext(join(temporary, "profile"), { executablePath, headless: true,
     viewport: { width: 1360, height: 900 }, acceptDownloads: false });
-  await context.addInitScript(() => { localStorage.setItem("lang", "zh"); localStorage.setItem("webwindows-developer-studio-theme", "light"); });
+  await context.addInitScript(() => {
+    if (window === window.top) {
+      localStorage.setItem("lang", "zh");
+      localStorage.setItem("webwindows-developer-studio-theme", "light");
+    }
+  });
   const external = [];
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -66,6 +71,21 @@ try {
   page.on("response", (response) => { if (/\.worker-.*\.js$/.test(response.url())) workers.push(response.status()); });
   await page.goto(origin + "/developer-studio.html", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "＋ 新建功能", exact: true }).click();
+  assert.equal(await page.locator(".studio-template-card").count(), 9);
+  assert.equal(await page.locator(".studio-template-categories button").count(), 6);
+  await page.getByRole("button", { name: "文件与数据 2", exact: true }).click();
+  assert.equal(await page.locator(".studio-template-card").count(), 2);
+  await page.locator(".studio-template-search input").fill("appData");
+  assert.equal(await page.locator(".studio-template-card").count(), 1);
+  await page.locator(".studio-template-search input").fill("不存在的模板");
+  assert.equal(await page.locator(".studio-template-empty").count(), 1);
+  assert.equal(await page.locator(".studio-dialog button[type=submit]").isDisabled(), true);
+  await page.locator(".studio-template-search input").fill("");
+  await page.getByRole("button", { name: "全部模板 9", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 720 });
+  assert.equal(await page.locator(".studio-dialog").evaluate((node) => node.scrollWidth <= node.clientWidth + 1), true, "Template descriptions must not overflow on a phone.");
+  assert.equal(await page.locator(".studio-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(" ").length), 1);
+  await page.setViewportSize({ width: 1360, height: 900 });
   await page.locator('input[name="project-template"][value="hello"]').check();
   await page.locator(".studio-dialog").getByRole("button", { name: "继续", exact: true }).click();
   await page.locator(".studio-dialog input[aria-label='输入值']").fill("Disposable Editor Test");
@@ -179,10 +199,37 @@ try {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator(".empty-editor").waitFor();
   assert.equal(await page.getByRole("tab").count(), 0, "Closed tabs stay closed after reload");
+  await page.getByRole("button", { name: "＋ 新建功能", exact: true }).click();
+  await page.locator('input[name="project-template"][value="app-data"]').check();
+  await page.locator(".studio-dialog").getByRole("button", { name: "继续", exact: true }).click();
+  await page.locator(".studio-dialog input[aria-label='输入值']").fill("Disposable App Data Test");
+  await page.locator(".studio-dialog").getByRole("button", { name: "继续", exact: true }).click();
+  await page.locator(".monaco-editor .view-lines").first().waitFor();
+  await page.locator(".run-button").click();
+  const previewHost = page.frameLocator(".preview-host-frame");
+  const sandbox = previewHost.frameLocator("#previewSurface iframe");
+  await sandbox.locator("#status").filter({ hasText: "已恢复当前项目的数据。" }).waitFor();
+  await sandbox.locator("#editor").fill("persisted through isolated Preview");
+  await sandbox.getByRole("button", { name: "保存笔记", exact: true }).click();
+  await sandbox.locator("#status").filter({ hasText: "已保存。" }).waitFor();
+  const previousFrame = await previewHost.locator("#previewSurface iframe").elementHandle();
+  await page.getByTitle("重新运行 (F5)", { exact: true }).click();
+  await previousFrame.waitForElementState("hidden");
+  await sandbox.locator("#status").filter({ hasText: "已恢复当前项目的数据。" }).waitFor();
+  assert.equal(await sandbox.locator("#editor").inputValue(), "persisted through isolated Preview");
+  await page.locator(".project-actions").getByRole("button", { name: "删除", exact: true }).click();
+  await page.locator(".studio-dialog").getByRole("button", { name: "确认", exact: true }).click();
+  await page.locator(".studio-status").filter({ hasText: "项目及其应用数据已删除。" }).waitFor();
+  assert.equal(await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open("webwindows-function-data-v1"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    try { return await new Promise((resolve, reject) => { const request = db.transaction("values").objectStore("values").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+    finally { db.close(); }
+  }), 0, "Deleting a disposable project must clean up its app-data partition.");
   assert.deepEqual(errors, [], "Editor bootstrap must not report unknown Monaco services");
   assert.deepEqual(external, [], "Editor uses local resources only");
   assert.ok(workers.length >= 4 && workers.every((status) => status === 200), "Local language workers load successfully");
   console.log("Tab close/save failure/view state/undo/rapid switch/persistence passed; no pageerror");
+  console.log("9 categorized templates/search/mobile layout and real sandbox app-data save/reload/delete passed");
   console.log("developer studio editor browser smoke tests passed");
 } finally {
   await context?.close().catch(() => {});

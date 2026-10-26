@@ -9,8 +9,9 @@ import ManifestInspector from "./manifest/ManifestInspector.vue";
 import PermissionInspector from "./permissions/PermissionInspector.vue";
 import { validateManifestText } from "./manifest/manifest-validator.js";
 import { selectManifestVersion } from "./manifest/manifest-version.js";
-import { createDeveloperTemplate, listDeveloperTemplates } from "./project/api-templates.js";
-import { createDeskShadowStudioTemplate, deskshadowTemplateDefinition, DESKSHADOW_TEMPLATE_ID } from "./project/deskshadow-template.js";
+import { createDeveloperTemplate } from "./project/api-templates.js";
+import { createDeskShadowStudioTemplate, DESKSHADOW_TEMPLATE_ID } from "./project/deskshadow-template.js";
+import { listStudioTemplates, filterStudioTemplates, TEMPLATE_CATEGORIES, PREVIEW_STATUS_LABELS } from "./project/template-catalog.js";
 import { childPath, isStudioStorageError, ProjectRepository } from "./project/project-repository.js";
 import { normalizeProjectPath, parentProjectPath, projectPathName } from "./project/path-policy.js";
 import { buildProjectTree, languageForPath } from "./project/tree-model.js";
@@ -19,9 +20,16 @@ import { loadStudioPlatformContracts } from "./validation/platform-contracts.js"
 import { validateProjectSnapshot } from "./validation/project-validator.js";
 import { PreviewHostClient } from "./preview/preview-host-client.js";
 import { PreviewSessionController } from "./preview/preview-session-controller.js";
+import { ScopedAppData } from "../shared/scoped-app-data.js";
 
 const repository = new ProjectRepository();
-const projectTemplates = [...listDeveloperTemplates(), deskshadowTemplateDefinition];
+const projectTemplates = listStudioTemplates();
+const templateCategory = ref("all");
+const templateQuery = ref("");
+const filteredTemplates = computed(() => filterStudioTemplates(projectTemplates, { category: templateCategory.value, query: templateQuery.value }));
+const templateCategories = [{ id: "all", name: "全部模板" }, ...TEMPLATE_CATEGORIES].map((category) => ({
+  ...category, count: category.id === "all" ? projectTemplates.length : projectTemplates.filter((item) => item.category === category.id).length
+}));
 const projects = ref([]);
 const activeProject = ref(null);
 const entries = ref([]);
@@ -109,7 +117,14 @@ onMounted(async () => {
   try {
     const contracts = await loadStudioPlatformContracts();
     permissionRegistry.value = contracts.permissionRegistry;
-    brokerMethods.value = contracts.brokerMethods;
+    brokerMethods.value = {
+      ...contracts.brokerMethods,
+      methods: [...contracts.brokerMethods.methods, ...contracts.functionServices.methods.map((method) => ({
+        id: method.id, requiredPermission: method.permission,
+        consent: method.id.startsWith("filedialog.") ? "resource-scoped-grant" : "declared-own-scope",
+        previewAvailability: "enabled", productionAvailability: "disabled"
+      }))]
+    };
     runtimeCompatibility.value = contracts.runtimeCompatibility;
     await refreshProjects();
     if (projects.value.length) await openProject(projects.value[0].uuid);
@@ -233,14 +248,17 @@ async function refreshProjects() {
 async function createProject() {
   try {
     await flushSave();
+    templateCategory.value = "all";
+    templateQuery.value = "";
     const templateId = await openDialog({
       kind: "template",
       title: "选择功能模板",
-      message: "从完整 API 工作流开始，创建后可以修改全部项目文件。",
+      message: "按用途选择模板，查看所需 API、权限和当前预览支持。创建后可以编辑全部项目文件。",
       value: "hello"
     });
     if (templateId == null) return;
     const templateDefinition = projectTemplates.find((item) => item.id === templateId);
+    if (!templateDefinition) throw new Error("请选择有效的功能模板。");
     const name = await askText("新建 WebWindows 功能", "项目名称", templateDefinition?.name || "新项目");
     if (name == null) return;
     if (templateId === DESKSHADOW_TEMPLATE_ID) showStatus("正在读取桌影官方样例源码…");
@@ -297,9 +315,15 @@ async function renameProject() {
 
 async function deleteProject() {
   if (!activeProject.value) return;
-  if (!await confirmAction("删除项目", `永久删除项目“${activeProject.value.displayName}”及其全部文件吗？`)) return;
+  if (!await confirmAction("删除项目", `永久删除项目“${activeProject.value.displayName}”及其全部文件和预览应用数据吗？`)) return;
   try {
     const projectId = activeProject.value.uuid;
+    if (previewSession.value) await stopPreview();
+    const contracts = await loadStudioPlatformContracts();
+    const appData = new ScopedAppData({ scope: "preview:" + projectId, limits: contracts.functionServices.limits });
+    let dataCleared = false;
+    try { await appData.execute("clear"); dataCleared = true; } catch { /* A broken browser store must not trap a workspace project. */ }
+    finally { await appData.close(); }
     await repository.deleteProject(projectId);
     activeProject.value = null;
     entries.value = [];
@@ -310,7 +334,7 @@ async function deleteProject() {
     invalidateBuildState();
     await refreshProjects();
     if (projects.value.length) await openProject(projects.value[0].uuid);
-    showStatus("项目已删除。");
+    showStatus(dataCleared ? "项目及其应用数据已删除。" : "项目已删除；浏览器应用数据暂无法清理。");
   } catch (error) {
     showError(error);
   }
@@ -707,10 +731,18 @@ function openDialog(options) {
 }
 
 function finishDialog(result) {
+  if (dialog.value?.kind === "template" && result !== null && !projectTemplates.some((item) => item.id === result)) return;
   const resolve = dialogResolve;
   dialogResolve = null;
   dialog.value = null;
   resolve?.(result);
+}
+
+function updateTemplateFilter(category = templateCategory.value) {
+  templateCategory.value = category;
+  if (dialog.value?.kind === "template" && !filteredTemplates.value.some((item) => item.id === dialog.value.value)) {
+    dialog.value.value = filteredTemplates.value[0]?.id || "";
+  }
 }
 </script>
 
@@ -1041,18 +1073,34 @@ function finishDialog(result) {
       <form class="studio-dialog" :class="{ 'studio-template-dialog': dialog.kind === 'template' }" @submit.prevent="finishDialog(dialog.kind === 'confirm' ? true : dialog.value)">
         <h2>{{ dialog.title }}</h2>
         <p>{{ dialog.message }}</p>
-        <fieldset v-if="dialog.kind === 'template'" class="studio-template-list">
+        <template v-if="dialog.kind === 'template'">
+          <label class="studio-template-search">
+            <span>搜索模板</span>
+            <input v-model="templateQuery" type="search" placeholder="名称、功能或 API" @input="updateTemplateFilter()">
+          </label>
+          <nav class="studio-template-categories" aria-label="模板分类">
+            <button v-for="category in templateCategories" :key="category.id" type="button"
+              :class="{ active: templateCategory === category.id }" :aria-pressed="templateCategory === category.id"
+              @click="updateTemplateFilter(category.id)">{{ category.name }} <span>{{ category.count }}</span></button>
+          </nav>
+        </template>
+        <fieldset v-if="dialog.kind === 'template' && filteredTemplates.length" class="studio-template-list">
           <legend class="template-picker-label">项目模板</legend>
-          <label v-for="item in projectTemplates" :key="item.id" class="studio-template-card" :class="{ selected: dialog.value === item.id }">
+          <div class="studio-template-grid">
+          <label v-for="item in filteredTemplates" :key="item.id" class="studio-template-card" :class="{ selected: dialog.value === item.id }">
             <input v-model="dialog.value" type="radio" name="project-template" :value="item.id">
             <span class="studio-template-content">
               <strong>{{ item.name }}</strong>
+              <span class="studio-template-status" :class="item.previewStatus">{{ PREVIEW_STATUS_LABELS[item.previewStatus] }}</span>
               <span>{{ item.description }}</span>
               <span class="studio-template-apis"><code v-for="api in item.apis" :key="api">{{ api }}</code></span>
+              <small class="studio-template-permissions">权限：{{ item.permissionIds?.join('、') || '无需额外权限' }}</small>
               <small>{{ item.preview }}</small>
             </span>
           </label>
+          </div>
         </fieldset>
+        <p v-else-if="dialog.kind === 'template'" class="studio-template-empty">没有符合条件的模板，请更换分类或搜索词。</p>
         <input
           v-if="dialog.kind === 'text'"
           v-model="dialog.value"
@@ -1061,26 +1109,9 @@ function finishDialog(result) {
         >
         <div class="studio-dialog-actions">
           <button type="button" @click="finishDialog(dialog.kind === 'confirm' ? false : null)">取消</button>
-          <button class="primary" type="submit">{{ dialog.kind === 'confirm' ? '确认' : '继续' }}</button>
+          <button class="primary" type="submit" :disabled="dialog.kind === 'template' && !dialog.value">{{ dialog.kind === 'confirm' ? '确认' : '继续' }}</button>
         </div>
       </form>
     </div>
   </main>
 </template>
-
-<style scoped>
-.studio-template-dialog { width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; }
-.studio-template-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; padding: 0; border: 0; }
-.template-picker-label { margin-bottom: 10px; font-weight: 600; }
-.studio-template-card { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; }
-.studio-template-card.selected { border-color: #1769e0; background: #1769e00d; box-shadow: inset 0 0 0 1px #1769e0; }
-.studio-template-card input { width: auto; flex: 0 0 auto; margin-top: 3px; }
-.studio-template-content { display: grid; gap: 8px; min-width: 0; font-size: 12px; line-height: 1.5; }
-.studio-template-content strong { font-size: 14px; }
-.studio-template-content small { opacity: .75; }
-.studio-template-apis { display: flex; flex-wrap: wrap; gap: 4px; }
-.studio-template-apis code { padding: 2px 5px; border-radius: 4px; background: #64748b18; overflow-wrap: anywhere; }
-.theme-dark .studio-template-card { border-color: #475569; }
-.theme-dark .studio-template-card.selected { border-color: #7cb7ff; background: #7cb7ff12; }
-@media (max-width: 620px) { .studio-template-list { grid-template-columns: 1fr; } }
-</style>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import validateManifest from "../webwindows-vue/src/developer-studio/manifest/generated-manifest-validator.js";
+import validateManifestV2 from "../webwindows-vue/src/developer-studio/manifest/generated-manifest-v2-validator.js";
 import { createHelloWebWindowsTemplate } from "../webwindows-vue/src/developer-studio/project/hello-template.js";
 
 const read = (path) => fs.readFile(new URL(`../${path}`, import.meta.url), "utf8");
@@ -49,8 +49,11 @@ assert.match(templateScript, /confirmLabel:\s*"开始"/);
 assert.match(templateScript, /cancelLabel:\s*"稍后"/);
 assert.doesNotMatch(templateScript, /(?:^|[^\w$.])(?:window\s*\.\s*)?(?:alert|confirm|prompt)\s*\(/m);
 const sourceManifest = JSON.parse(template.files.find((entry) => entry.path === "manifest.json").content);
-assert.equal(validateManifest(sourceManifest), true, JSON.stringify(validateManifest.errors));
-assert.equal(validateManifest({ ...sourceManifest, version: "not-a-version" }), false);
+assert.equal(sourceManifest.manifestVersion, 2);
+assert.equal(sourceManifest.sdk.apiVersion, "1");
+assert.deepEqual(sourceManifest.permissions, ["ui.dialogs"]);
+assert.equal(validateManifestV2(sourceManifest), true, JSON.stringify(validateManifestV2.errors));
+assert.equal(validateManifestV2({ ...sourceManifest, version: "not-a-version" }), false);
 assert.equal(sourceManifest.catalog, undefined);
 assert.equal(sourceManifest.package, undefined);
 assert.equal(sourceManifest.runtime, undefined);

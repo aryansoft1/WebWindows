@@ -2,10 +2,13 @@ export const DESKSHADOW_TEMPLATE_ID = "deskshadow-editor";
 
 export const deskshadowTemplateDefinition = {
   id: DESKSHADOW_TEMPLATE_ID,
+  category: "media",
+  previewStatus: "reference",
+  permissionIds: ["cloud.files.open", "cloud.files.read-selected", "cloud.files.save", "cloud.files.write-selected"],
   name: "桌影媒体编辑器",
   description: "将在线试用版完整复制为 Studio 项目，包含素材导入、时间线、预览和 MP4 导出源码。",
   apis: ["WebCodecs", "fileDialog.open", "fileDialog.saveBlob", "ai.desktalk-assist"],
-  preview: "WebCodecs 需由浏览器支持；Studio Preview 的云文件与 AI Host 接口仍待接入。"
+  preview: "完整源码参考。云文件服务已接入预览；WebCodecs、模块和 AI Host 仍受当前 Runtime 限制。"
 };
 
 const SAMPLE_ROOT = "/developer-samples/zhuoying-deskshadow/";
@@ -49,6 +52,9 @@ export async function createDeskShadowStudioTemplate() {
   manifest.id = "com.example.deskshadow";
   manifest.name = "桌影媒体编辑器样例";
   manifest.version = "0.1.0";
+  manifest.manifestVersion = 2;
+  manifest.sdk = { apiVersion: "1" };
+  manifest.permissions = [...deskshadowTemplateDefinition.permissionIds];
   delete manifest["com.aryansoft.deskshadow"];
   manifestFile.content = `${JSON.stringify(manifest, null, 2)}\n`;
 

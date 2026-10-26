@@ -1,4 +1,7 @@
 const MANIFEST = {
+  manifestVersion: 2,
+  sdk: { apiVersion: "1" },
+  permissions: ["ui.dialogs"],
   id: "com.example.hello",
   legacyIds: [],
   type: "application",

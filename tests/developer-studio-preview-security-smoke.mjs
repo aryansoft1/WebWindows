@@ -41,8 +41,11 @@ for (const source of [hostPage, hostSource, controllerSource, brokerSource, faca
 
 for (const source of [brokerSource, facadeSource]) {
   assert.doesNotMatch(source, /WebWindowsNative|NativeAdapter|BrowserAdapter|BatteryManager|android|dreama/i);
-  assert.doesNotMatch(source, /device\.(?:network|runtime|display|audio|storage)|fileDialog/);
+  assert.doesNotMatch(source, /device\.(?:network|runtime|display|audio|storage)/);
 }
+assert.doesNotMatch(brokerSource, /fileDialog/);
+assert.match(facadeSource, /launch\.services/);
+assert.match(facadeSource, /Object\.freeze\(\{ device: Object\.freeze\(\{ battery \}\), dialog, fileDialog, appData \}\)/);
 assert.match(brokerSource, /publicApi\?\.device\?\.battery/);
 assert.match(brokerSource, /\.getState\(\)/);
 assert.match(brokerSource, /\.refresh\(\)/);

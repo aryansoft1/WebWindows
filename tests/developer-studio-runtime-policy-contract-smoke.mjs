@@ -26,6 +26,7 @@ assert.equal(contracts.runtimeCompatibility.packageRuntime.limits.maxUnpackedByt
 assert.equal(contracts.runtimeCompatibility.packageRuntime.limits.maxPathCharacters, policy.limits.maxPathCharacters);
 
 const manifest = JSON.stringify({
+  manifestVersion: 2, sdk: { apiVersion: "1" }, permissions: [],
   id: "com.example.contract", type: "application", name: "Contract", version: "1.0.0",
   icon: "icon.svg", entry: "index.html",
   install: { defaultState: "available", source: "repository", uninstallable: true },

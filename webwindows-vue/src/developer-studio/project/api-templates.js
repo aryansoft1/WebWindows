@@ -3,14 +3,20 @@ import { createHelloWebWindowsTemplate } from "./hello-template.js";
 const TEMPLATE_DEFINITIONS = [
   {
     id: "hello",
+    category: "basics",
+    previewStatus: "host-required",
+    permissionIds: ["ui.dialogs"],
     name: "Hello WebWindows",
     description: "最小功能项目，演示 WebWindows 系统确认对话框。",
     apis: ["dialog.confirm"],
-    preview: "系统对话框尚未接入隔离预览",
+    preview: "可在支持系统对话框的 WebWindows 主机中预览。",
     create: createHelloWebWindowsTemplate
   },
   {
     id: "device-dashboard",
+    category: "system",
+    previewStatus: "partial",
+    permissionIds: ["device.battery-status.read"],
     name: "设备能力面板",
     description: "按 capability 检查系统、运行时、网络、电池、显示、音频、存储和电源 API。",
     apis: ["device.*", "device.battery.refresh"],
@@ -19,32 +25,74 @@ const TEMPLATE_DEFINITIONS = [
   },
   {
     id: "cloud-files",
+    category: "data",
+    previewStatus: "host-required",
+    permissionIds: ["cloud.files.open", "cloud.files.read-selected", "cloud.files.save", "cloud.files.write-selected"],
     name: "云文件导入与编辑",
     description: "演示云文件选择、带 revision 读取、并发安全保存和导出。",
     apis: ["fileDialog.open", "readWithRevision", "write", "saveBlob"],
-    preview: "Cloud FileDialog 尚未接入隔离预览",
+    preview: "预览通过主机云文件授权；文件限 16 MiB，仅当前会话所选资源可访问。",
     create: createCloudFilesTemplate
   },
   {
     id: "dialog-form",
+    category: "system",
+    previewStatus: "host-required",
+    permissionIds: ["ui.dialogs"],
     name: "系统对话框表单",
-    description: "演示系统 prompt、confirm、alert 和关闭活动对话框的交互流程。",
-    apis: ["dialog.prompt", "dialog.confirm", "dialog.alert", "dialog.close"],
-    preview: "系统对话框尚未接入隔离预览",
+    description: "演示系统输入、确认和提示对话框的完整交互流程。",
+    apis: ["dialog.prompt", "dialog.confirm", "dialog.alert"],
+    preview: "可在支持系统对话框的 WebWindows 主机中预览。",
     create: createDialogFormTemplate
   },
   {
     id: "graphics-actions",
+    category: "collaboration",
+    previewStatus: "reference",
+    permissionIds: ["app.actions.invoke"],
     name: "Graphics 应用动作",
     description: "演示在受支持的应用会话中新增图形、文本和修改所选对象。",
     apis: ["WebWindowsApplicationActionsV1.invoke", "graphics.layer.addShape", "graphics.layer.addText"],
     preview: "Application Actions 尚未接入 Studio Preview",
     create: createGraphicsActionsTemplate
+  },
+  {
+    id: "app-data",
+    name: "应用数据与偏好",
+    category: "data",
+    description: "使用应用专用存储保存笔记，重新运行后恢复；不同项目的数据互相隔离。",
+    apis: ["appData.get", "appData.set", "appData.remove"],
+    permissionIds: ["app.data.read", "app.data.write"],
+    previewStatus: "ready",
+    preview: "可直接预览；需浏览器 IndexedDB，项目数据配额 1 MiB。",
+    create: createAppDataTemplate
+  },
+  {
+    id: "calculator",
+    name: "计算器应用起点",
+    category: "basics",
+    description: "四则运算与上次结果恢复，演示普通应用如何通过公开存储接口保存状态。",
+    apis: ["appData.get", "appData.set"],
+    permissionIds: ["app.data.read", "app.data.write"],
+    previewStatus: "ready",
+    preview: "可直接预览；计算功能不依赖设备权限。",
+    create: createCalculatorTemplate
+  },
+  {
+    id: "media-player",
+    name: "云文件音频播放器",
+    category: "media",
+    description: "选择云端音频并播放，演示 APlay 类应用的文件授权与浏览器媒体能力。",
+    apis: ["fileDialog.open", "fileDialog.read", "HTMLAudioElement"],
+    permissionIds: ["cloud.files.open", "cloud.files.read-selected"],
+    previewStatus: "host-required",
+    preview: "预览需要主机云文件；文件限 16 MiB，格式支持取决于浏览器。",
+    create: createMediaPlayerTemplate
   }
 ];
 
 export function listDeveloperTemplates() {
-  return TEMPLATE_DEFINITIONS.map(({ create: _create, ...definition }) => ({ ...definition }));
+  return TEMPLATE_DEFINITIONS.map(({ create: _create, ...definition }) => structuredClone(definition));
 }
 
 export function createDeveloperTemplate(templateId) {
@@ -109,6 +157,7 @@ refresh().catch((error) => {
 function createCloudFilesTemplate() {
   return createApiTemplate({
     id: "cloud-files",
+    permissions: ["cloud.files.open", "cloud.files.read-selected", "cloud.files.save", "cloud.files.write-selected"],
     displayName: "云文件导入与编辑",
     description: "通过 WebWindows File Dialog 选择云文件、检查 revision 并保存结果。",
     script: `const statusElement = document.getElementById("status");
@@ -119,7 +168,7 @@ let revision = null;
 
 document.getElementById("open").addEventListener("click", async () => {
   if (!fileApi) {
-    statusElement.textContent = "当前 Studio Preview 尚未接入 Cloud FileDialog；请在支持该 API 的 WebWindows 主机中运行。";
+    statusElement.textContent = "当前运行环境未提供云文件服务；请在支持该 API 的 WebWindows 主机中运行。";
     return;
   }
   try {
@@ -143,7 +192,7 @@ document.getElementById("open").addEventListener("click", async () => {
 
 document.getElementById("save").addEventListener("click", async () => {
   if (!fileApi) {
-    statusElement.textContent = "当前 Studio Preview 尚未接入 Cloud FileDialog。";
+    statusElement.textContent = "当前运行环境未提供云文件服务。";
     return;
   }
   if (!editor.value.length) {
@@ -151,7 +200,7 @@ document.getElementById("save").addEventListener("click", async () => {
     return;
   }
   try {
-    if (resource?.scope === "private" && resource.writeUrl && revision) {
+    if (resource?.scope === "private" && (resource.writeUrl || resource.writable === true) && revision) {
       resource = await fileApi.write(resource, editor.value, {
         overwrite: true,
         expectedRevision: revision || undefined
@@ -178,7 +227,7 @@ document.getElementById("save").addEventListener("click", async () => {
 
 document.getElementById("save-as").addEventListener("click", async () => {
   if (!fileApi) {
-    statusElement.textContent = "当前 Studio Preview 尚未接入 Cloud FileDialog。";
+    statusElement.textContent = "当前运行环境未提供云文件服务。";
     return;
   }
   if (!editor.value.length) {
@@ -210,6 +259,7 @@ document.getElementById("save-as").addEventListener("click", async () => {
 function createDialogFormTemplate() {
   return createApiTemplate({
     id: "dialog-form",
+    permissions: ["ui.dialogs"],
     displayName: "系统对话框表单",
     description: "使用 WebWindows 系统对话框完成输入、确认和反馈。",
     script: `const statusElement = document.getElementById("status");
@@ -217,7 +267,7 @@ const dialogApi = window.WebWindows?.dialog;
 
 document.getElementById("collect").addEventListener("click", async () => {
   if (!dialogApi?.prompt || !dialogApi.confirm || !dialogApi.alert) {
-    statusElement.textContent = "当前 Studio Preview 尚未接入系统对话框 API；请在 WebWindows 主机中运行。";
+    statusElement.textContent = "当前运行环境未提供系统对话框 API；请在 WebWindows 主机中运行。";
     return;
   }
   try {
@@ -243,9 +293,6 @@ document.getElementById("collect").addEventListener("click", async () => {
   }
 });
 
-document.getElementById("close-dialog").addEventListener("click", () => {
-  dialogApi?.close?.();
-});
 `
   });
 }
@@ -296,7 +343,81 @@ document.getElementById("move-selection").addEventListener("click", () => invoke
   });
 }
 
-function createApiTemplate({ id, displayName, description, script, manifestVersion = 1, permissions = [] }) {
+function createAppDataTemplate() {
+  return createApiTemplate({
+    id: "app-data", displayName: "应用数据与偏好", description: "笔记只保存在当前项目的应用数据分区。",
+    permissions: ["app.data.read", "app.data.write"],
+    script: [
+      'const editor = /** @type {HTMLTextAreaElement} */ (document.getElementById("editor"));',
+      'const statusElement = document.getElementById("status");',
+      'const data = window.WebWindows?.appData;',
+      'async function restore() {',
+      '  if (!data) { statusElement.textContent = "当前环境未提供应用数据 API。"; return; }',
+      '  try { const value = await data.get("note"); editor.value = typeof value === "string" ? value : ""; statusElement.textContent = "已恢复当前项目的数据。"; }',
+      '  catch (error) { statusElement.textContent = error.code + " — " + error.message; }',
+      '}',
+      'document.getElementById("save-note").addEventListener("click", async () => {',
+      '  try { if (!data) throw new Error("应用数据 API 不可用"); await data.set("note", editor.value); statusElement.textContent = "已保存。"; }',
+      '  catch (error) { statusElement.textContent = error.message; }',
+      '});',
+      'document.getElementById("remove-note").addEventListener("click", async () => {',
+      '  try { if (!data) return; await data.remove("note"); editor.value = ""; statusElement.textContent = "已删除当前笔记。"; }',
+      '  catch (error) { statusElement.textContent = error.message; }',
+      '});',
+      'restore();'
+    ].join("\n")
+  });
+}
+
+function createCalculatorTemplate() {
+  return createApiTemplate({
+    id: "calculator", displayName: "计算器应用起点", description: "使用公开的应用数据接口恢复上次运算结果。",
+    permissions: ["app.data.read", "app.data.write"],
+    script: [
+      'const left = /** @type {HTMLInputElement} */ (document.getElementById("left"));',
+      'const right = /** @type {HTMLInputElement} */ (document.getElementById("right"));',
+      'const operator = /** @type {HTMLSelectElement} */ (document.getElementById("operator"));',
+      'const output = document.getElementById("result");',
+      'const data = window.WebWindows?.appData;',
+      'document.getElementById("calculate").addEventListener("click", async () => {',
+      '  const a = Number(left.value), b = Number(right.value);',
+      '  if (!left.value || !right.value || !Number.isFinite(a) || !Number.isFinite(b)) { output.textContent = "请输入两个有效数值。"; return; }',
+      '  const value = operator.value === "+" ? a + b : operator.value === "-" ? a - b : operator.value === "*" ? a * b : a / b;',
+      '  if (!Number.isFinite(value)) { output.textContent = "无法完成该运算。"; return; }',
+      '  output.textContent = String(value);',
+      '  try { await data?.set("last-result", value); } catch (error) { output.textContent += "（保存失败：" + error.message + "）"; }',
+      '});',
+      'async function restore() { try { const previous = await data?.get("last-result"); if (typeof previous === "number") output.textContent = "上次结果：" + previous; } catch (error) { output.textContent = error.message; } }',
+      'restore();'
+    ].join("\n")
+  });
+}
+
+function createMediaPlayerTemplate() {
+  return createApiTemplate({
+    id: "media-player", displayName: "云文件音频播放器", description: "只读取用户通过 WebWindows 选择的音频文件。",
+    permissions: ["cloud.files.open", "cloud.files.read-selected"],
+    script: [
+      'const audio = /** @type {HTMLAudioElement} */ (document.getElementById("player"));',
+      'const statusElement = document.getElementById("status");',
+      'const files = window.WebWindows?.fileDialog;',
+      'document.getElementById("open-audio").addEventListener("click", async () => {',
+      '  try {',
+      '    if (!files) throw new Error("当前环境未提供云文件 API。");',
+      '    const resource = await files.open({ title: "选择音频", fileTypes: [{ name: "音频", extensions: ["mp3", "wav", "ogg", "m4a"] }] });',
+      '    if (!resource) return;',
+      '    const blob = await files.read(resource);',
+      '    const reader = new FileReader();',
+      '    reader.onload = () => { audio.src = String(reader.result); statusElement.textContent = resource.name + " · 点击播放开始"; };',
+      '    reader.onerror = () => { statusElement.textContent = "音频读取失败。"; };',
+      '    reader.readAsDataURL(blob);',
+      '  } catch (error) { statusElement.textContent = (error.code || error.name) + " — " + error.message; }',
+      '});'
+    ].join("\n")
+  });
+}
+
+function createApiTemplate({ id, displayName, description, script, manifestVersion = 2, permissions = [] }) {
   const manifest = {
     ...(manifestVersion === 2 ? { manifestVersion: 2, sdk: { apiVersion: "1" }, permissions } : {}),
     id: `com.example.${id}`,
@@ -346,13 +467,16 @@ function createApiTemplate({ id, displayName, description, script, manifestVersi
 }
 
 function templateBody(id) {
+  if (id === "app-data") return '<textarea id="editor" rows="10" aria-label="项目笔记"></textarea><div class="actions"><button id="save-note" type="button">保存笔记</button><button id="remove-note" type="button">删除笔记</button></div><p id="status" role="status">正在恢复…</p>';
+  if (id === "calculator") return '<div class="actions"><input id="left" type="number" aria-label="第一个数"><select id="operator" aria-label="运算符"><option>+</option><option>-</option><option>*</option><option>/</option></select><input id="right" type="number" aria-label="第二个数"><button id="calculate" type="button">计算</button></div><p id="result" role="status">等待输入。</p>';
+  if (id === "media-player") return '<button id="open-audio" type="button">选择云端音频</button><p><audio id="player" controls></audio></p><p id="status" role="status">尚未选择音频。</p>';
   if (id === "device-dashboard") return `<p>逐项检查主机能力；只有当前运行环境实际提供的 API 才会显示数据。</p>
     <button id="refresh" type="button">刷新能力状态</button><pre id="output" aria-live="polite">正在检查…</pre>`;
   if (id === "cloud-files") return `<p>导入云端文本、编辑后并发安全地保存，或另存为新文件。</p>
     <div class="actions"><button id="open" type="button">导入文件</button><button id="save" type="button">保存</button><button id="save-as" type="button">另存为</button></div>
     <textarea id="editor" rows="14" aria-label="文件内容"></textarea><p id="status" role="status">尚未打开文件。</p>`;
   if (id === "dialog-form") return `<p>点击按钮开始一个由系统对话框管理的输入与确认流程。</p>
-    <div class="actions"><button id="collect" type="button">创建记录</button><button id="close-dialog" type="button">关闭活动对话框</button></div><p id="status" role="status">等待操作。</p>`;
+    <div class="actions"><button id="collect" type="button">创建记录</button></div><p id="status" role="status">等待操作。</p>`;
   return `<p>这些动作通过公开的 Application Actions 合约发送给 WebWindows Graphics。</p>
     <div class="actions"><button id="add-shape" type="button">添加矩形</button><button id="add-text" type="button">添加文字</button></div>
     <div class="actions"><button id="move-selection" type="button">移动所选对象</button><button id="delete-selection" type="button">删除所选对象</button></div>

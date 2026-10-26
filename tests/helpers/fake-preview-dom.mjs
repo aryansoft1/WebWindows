@@ -27,16 +27,17 @@ export class FakePreviewDocument {
     this.styles = [];
     this.csp = null;
     this.bootstrap = null;
+    this.bootstraps = [];
     this.head = {
       prepend: (node) => { this.csp = node; },
-      insertBefore: (node) => { this.bootstrap = node; }
+      insertBefore: (node) => { this.bootstrap = node; this.bootstraps.push(node); }
     };
     this.documentElement = {};
     Object.defineProperty(this.documentElement, "outerHTML", {
       get: () => JSON.stringify({
         cspHttpEquiv: this.csp?.httpEquiv || "",
         csp: this.csp?.content || "",
-        bootstrap: this.bootstrap?.textContent || "",
+        bootstrap: this.bootstraps.map((node) => node.textContent).join("\n"),
         scriptSource: this.script?.getAttribute("src"),
         scriptText: this.script?.textContent || "",
         styles: this.styles.map((style) => style.textContent),

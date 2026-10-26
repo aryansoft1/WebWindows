@@ -54,16 +54,18 @@ export async function configureStudioMonaco() {
 }
 
 async function configure() {
-  const [sdkResponse, v1Response, v2Response, permissionsResponse] = await Promise.all([
+  const [sdkResponse, v1Response, v2Response, permissionsResponse, servicesResponse] = await Promise.all([
     fetch("/data/sdk/webwindows-public-api-v1.d.ts", { credentials: "same-origin" }),
     fetch("/data/sdk/manifest-v1.schema.json", { credentials: "same-origin" }),
     fetch("/data/sdk/manifest-v2.schema.json", { credentials: "same-origin" }),
-    fetch("/data/sdk/permissions-v1.json", { credentials: "same-origin" })
+    fetch("/data/sdk/permissions-v1.json", { credentials: "same-origin" }),
+    fetch("/data/sdk/webwindows-function-services-v1.d.ts", { credentials: "same-origin" })
   ]);
   if (!sdkResponse.ok) throw new Error("无法载入 WebWindows Public API 类型定义。");
+  if (!servicesResponse.ok) throw new Error("无法载入 WebWindows Function Services 类型定义。");
   if (!v1Response.ok || !v2Response.ok || !permissionsResponse.ok) throw new Error("无法载入 Manifest 平台契约。");
-  const [sdkText, manifestV1, manifestV2, permissionRegistry] = await Promise.all([
-    sdkResponse.text(), v1Response.json(), v2Response.json(), permissionsResponse.json()
+  const [sdkText, manifestV1, manifestV2, permissionRegistry, servicesText] = await Promise.all([
+    sdkResponse.text(), v1Response.json(), v2Response.json(), permissionsResponse.json(), servicesResponse.text()
   ]);
   manifestContracts = { schemas: { 1: manifestV1, 2: manifestV2 }, permissionRegistry };
 
@@ -155,6 +157,7 @@ async function configure() {
     lib: ["lib.es2022.d.ts", "lib.dom.d.ts"]
   });
   javascriptDefaults.addExtraLib(sdkText, SDK_URI);
+  javascriptDefaults.addExtraLib(servicesText, "file:///webwindows-sdk/function-services-v1.d.ts");
   typescriptDefaults.setEagerModelSync(true);
   typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: false, noSyntaxValidation: false });
   typescriptDefaults.setCompilerOptions({
@@ -164,6 +167,7 @@ async function configure() {
     lib: ["lib.es2022.d.ts", "lib.dom.d.ts"]
   });
   typescriptDefaults.addExtraLib(sdkText, SDK_URI);
+  typescriptDefaults.addExtraLib(servicesText, "file:///webwindows-sdk/function-services-v1.d.ts");
 
   configureManifestSchemaForText("{}");
   return { monaco, manifestSchemas: manifestContracts.schemas };

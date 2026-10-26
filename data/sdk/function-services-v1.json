@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "contract": "webwindows-function-services-v1",
+  "status": "studio-preview-enabled-production-not-integrated",
+  "protocol": "webwindows-capability-broker-v1",
+  "protocolVersion": 1,
+  "defaultDecision": "deny",
+  "runtimeAvailability": {
+    "studioPreview": {
+      "appData": "conditional: IndexedDB is available",
+      "dialogs": "conditional: trusted host Public dialog API is available",
+      "cloudFiles": "conditional: trusted host Public FileDialog and confirmation UI are available"
+    },
+    "productionPackageRuntime": "unsupported-not-integrated",
+    "nativeAdapters": "unspecified; host Public API capability checks apply"
+  },
+  "publicTypes": "data/sdk/webwindows-function-services-v1.d.ts",
+  "limits": {
+    "maximumRequestBytes": 16384,
+    "maximumConcurrentRequests": 4,
+    "maximumRequestsPerMinute": 2400,
+    "maximumResourceBytes": 16777216,
+    "maximumSessionResourceBytes": 33554432,
+    "maximumResourceHandles": 32,
+    "chunkBytes": 8192,
+    "appDataQuotaBytes": 1048576,
+    "maximumDataValueBytes": 8192,
+    "maximumDataKeys": 256,
+    "maximumKeyLength": 128
+  },
+  "identity": {
+    "preview": "trusted Project UUID; never Manifest id or a caller-provided namespace",
+    "production": "requires verified published app identity; not integrated",
+    "resourceHandles": "opaque, session-bound, revoked on stop/reload/expiry",
+    "providerUrlsExposed": false
+  },
+  "methods": [
+    { "id": "dialog.alert", "permission": "ui.dialogs", "target": "dialog.alert", "timeoutMs": 120000 },
+    { "id": "dialog.confirm", "permission": "ui.dialogs", "target": "dialog.confirm", "timeoutMs": 120000 },
+    { "id": "dialog.prompt", "permission": "ui.dialogs", "target": "dialog.prompt", "timeoutMs": 120000 },
+    { "id": "appdata.get", "permission": "app.data.read", "target": "appData.get", "timeoutMs": 5000 },
+    { "id": "appdata.keys", "permission": "app.data.read", "target": "appData.keys", "timeoutMs": 5000 },
+    { "id": "appdata.set", "permission": "app.data.write", "target": "appData.set", "timeoutMs": 5000 },
+    { "id": "appdata.remove", "permission": "app.data.write", "target": "appData.remove", "timeoutMs": 5000 },
+    { "id": "appdata.clear", "permission": "app.data.write", "target": "appData.clear", "timeoutMs": 5000 },
+    { "id": "filedialog.open", "permission": "cloud.files.open", "target": "fileDialog.open", "timeoutMs": 120000 },
+    { "id": "filedialog.save", "permission": "cloud.files.save", "target": "fileDialog.save", "timeoutMs": 120000 },
+    { "id": "filedialog.read", "permission": "cloud.files.read-selected", "target": "fileDialog.readWithRevision", "timeoutMs": 30000 },
+    { "id": "filedialog.readChunk", "permission": "cloud.files.read-selected", "target": "fileDialog.readWithRevision", "timeoutMs": 5000 },
+    { "id": "filedialog.writeStart", "permission": "cloud.files.write-selected", "target": "fileDialog.write", "timeoutMs": 5000 },
+    { "id": "filedialog.writeChunk", "permission": "cloud.files.write-selected", "target": "fileDialog.write", "timeoutMs": 5000 },
+    { "id": "filedialog.writeCommit", "permission": "cloud.files.write-selected", "target": "fileDialog.write", "timeoutMs": 30000 }
+  ],
+  "consent": {
+    "filePickers": "explicit trusted host confirmation followed by public FileDialog UI",
+    "fileReadWrite": "only handles obtained from this session's host picker; revision-aware writes",
+    "appData": "declared permission, own trusted scope only",
+    "dialogs": "declared permission, trusted title prefixed by project name",
+    "sandboxGestureClaims": "ignored"
+  },
+  "unsupported": ["dialog.close", "network-proxy", "device-storage", "ai-host", "large-game-runtime", "production-services"],
+  "notes": [
+    "Battery Broker v1 and its Production feature gate are unchanged.",
+    "File payloads travel in bounded chunks. No server URLs, paths or cookies are returned.",
+    "A host operation already dispatched cannot necessarily be undone; revocation prevents subsequent dispatch and discards late results."
+  ]
+}

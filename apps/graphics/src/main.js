@@ -31,6 +31,13 @@ const imageMessages = {
   jp: { imageAdjustments: "切り抜きと色調", cropX: "切り抜き X（元画像 px）", cropY: "切り抜き Y（元画像 px）", cropWidth: "切り抜き幅", cropHeight: "切り抜き高さ", brightness: "明るさ（%）", contrast: "コントラスト（%）", saturation: "彩度（%）" }
 };
 
+const toolMessages = {
+  zh: { crop: "裁切", cropDragHint: "在图片上拖动，选出要保留的区域。", applyCrop: "应用裁切", cropSelectImage: "请先选择一张图片。", cropApplied: "裁切已应用", rotateLeft: "向左旋转 90°", rotateRight: "向右旋转 90°", flipHorizontal: "水平翻转", flipVertical: "垂直翻转", resetImageEdits: "重置裁切和色彩", imageEditsReset: "裁切和色彩已重置", toolOptions: "工具选项", strokeWidth: "线条粗细", shapeFill: "形状填充", fillAndOutline: "填充和描边", outlineOnly: "仅描边", solidFill: "纯色填充" },
+  tw: { crop: "裁切", cropDragHint: "在影像上拖曳，選取要保留的區域。", applyCrop: "套用裁切", cropSelectImage: "請先選取一張影像。", cropApplied: "已套用裁切", rotateLeft: "向左旋轉 90°", rotateRight: "向右旋轉 90°", flipHorizontal: "水平翻轉", flipVertical: "垂直翻轉", resetImageEdits: "重設裁切與色彩", imageEditsReset: "已重設裁切與色彩", toolOptions: "工具選項", strokeWidth: "線條粗細", shapeFill: "形狀填滿", fillAndOutline: "填滿與描邊", outlineOnly: "僅描邊", solidFill: "純色填滿" },
+  en: { crop: "Crop", cropDragHint: "Drag over the image to keep that area.", applyCrop: "Apply crop", cropSelectImage: "Select an image first.", cropApplied: "Crop applied", rotateLeft: "Rotate left 90°", rotateRight: "Rotate right 90°", flipHorizontal: "Flip horizontal", flipVertical: "Flip vertical", resetImageEdits: "Reset crop and color", imageEditsReset: "Crop and color reset", toolOptions: "Tool options", strokeWidth: "Line width", shapeFill: "Shape fill", fillAndOutline: "Fill and outline", outlineOnly: "Outline only", solidFill: "Solid fill" },
+  jp: { crop: "切り抜き", cropDragHint: "画像上をドラッグして残す範囲を選択します。", applyCrop: "切り抜きを適用", cropSelectImage: "先に画像を選択してください。", cropApplied: "切り抜きを適用しました", rotateLeft: "左へ 90° 回転", rotateRight: "右へ 90° 回転", flipHorizontal: "左右反転", flipVertical: "上下反転", resetImageEdits: "切り抜きと色調をリセット", imageEditsReset: "切り抜きと色調をリセットしました", toolOptions: "ツール設定", strokeWidth: "線の太さ", shapeFill: "図形の塗り", fillAndOutline: "塗りと輪郭線", outlineOnly: "輪郭線のみ", solidFill: "塗りつぶし" }
+};
+
 const cloudMessages = {
   zh: { conflict: "云文件在打开后已更改。当前编辑保留在本机，请再次保存并选择新文件。" },
   tw: { conflict: "雲端檔案在開啟後已變更。目前編輯內容保留在本機，請再次儲存並選擇新檔案。" },
@@ -44,11 +51,15 @@ const stageContainer = $("#stageContainer");
 const stage = new GraphicsStage(stageContainer, {
   fill: () => $("#fillColor").value,
   stroke: () => $("#strokeColor").value,
+  strokeWidth: () => Number($("#toolStrokeWidth").value),
+  fillEnabled: () => $("#shapeFillMode").value !== "outline",
+  outlineEnabled: () => $("#shapeFillMode").value !== "solid",
   onSelect: (id, layerId) => selectObject(id, layerId),
   onDraw: (object) => addObject(object),
   onText: (x, y) => addTextAt(x, y),
   onMove: (id, x, y) => updateObject(id, { x, y }),
   onTransform: (id, transform) => updateObject(id, transform),
+  onCropSelection: (selection) => { $("#applyCropButton").disabled = !selection; },
   onZoom: (zoom) => { $("#zoomLabel").textContent = `${Math.round(zoom * 100)}%`; }
 });
 
@@ -69,7 +80,7 @@ const imageDimensionsCache = new Map();
 
 function t(key, values = {}) {
   const shared = { xPosition: "X", yPosition: "Y" };
-  let result = imageMessages[language]?.[key] || messages[language]?.[key] || imageMessages.en[key] || messages.en[key] || shared[key] || key;
+  let result = toolMessages[language]?.[key] || imageMessages[language]?.[key] || messages[language]?.[key] || toolMessages.en[key] || imageMessages.en[key] || messages.en[key] || shared[key] || key;
   Object.entries(values).forEach(([name, value]) => { result = result.replaceAll(`{${name}}`, String(value)); });
   return result;
 }
@@ -206,6 +217,9 @@ function updateHistoryButtons() {
 }
 
 function setSelection(id, layerId) {
+  const candidate = id && documentModel?.layers.flatMap((layer) => layer.objects)
+    .find((object) => object.id === id);
+  if (app.dataset.tool === "crop" && candidate?.kind !== "image") handleTool("select");
   selectedId = id;
   if (layerId) selectedLayerId = layerId;
   stage.setSelection(selectedId, selectedLayerId);
@@ -226,8 +240,10 @@ function addObject(shape) {
     id: makeId(shape.kind),
     fill: shape.fill || (shape.kind === "line" || shape.kind === "brush" ? stroke : $("#fillColor").value),
     stroke,
-    strokeWidth: shape.strokeWidth ?? (shape.kind === "brush" ? 4 : 2),
-    fillEnabled: shape.fillEnabled ?? true,
+    strokeWidth: shape.strokeWidth ?? (shape.kind === "rect" || shape.kind === "ellipse"
+      ? ($("#shapeFillMode").value === "solid" ? 0 : Number($("#toolStrokeWidth").value))
+      : Number($("#toolStrokeWidth").value)),
+    fillEnabled: shape.fillEnabled ?? (["rect", "ellipse"].includes(shape.kind) && $("#shapeFillMode").value !== "outline"),
     ...(shape.kind === "line" && !Array.isArray(shape.points) ? { points: [0, 0, shape.width, shape.height] } : {})
   };
   mutateDocument((next) => {
@@ -384,15 +400,19 @@ function getImageDimensions(source) {
 
 function updateInspector() {
   const found = selectedObject();
+  const cropTool = $("[data-tool='crop']");
+  cropTool.disabled = !found || found.object.kind !== "image" || found.layer.locked;
   const inputs = [$("#propX"), $("#propY"), $("#propWidth"), $("#propHeight")];
   inputs.forEach((input) => { input.disabled = !found || found.layer.locked; });
   $("[data-action='apply-properties']").disabled = !found || found.layer.locked;
   const imagePanel = $("#imageAdjustments");
   const imageInputs = [...imagePanel.querySelectorAll("input")];
   const applyImageButton = imagePanel.querySelector("[data-action='apply-image-adjustments']");
+  const imageTransformButtons = [...imagePanel.querySelectorAll(".image-transform-actions button, .reset-image-edits")];
   if (!found) {
     inputs.forEach((input) => { input.value = ""; });
     imagePanel.hidden = true;
+    imageTransformButtons.forEach((button) => { button.disabled = true; });
     $("#selectionHint").textContent = t("noSelection");
     return;
   }
@@ -404,7 +424,10 @@ function updateInspector() {
   $("#propHeight").value = size.height;
   $("#selectionHint").textContent = `${object.kind} · ${layer.name}${layer.locked ? ` · ${t("lock")}` : ""}`;
   imagePanel.hidden = object.kind !== "image";
-  if (object.kind !== "image") return;
+  if (object.kind !== "image") {
+    imageTransformButtons.forEach((button) => { button.disabled = true; });
+    return;
+  }
 
   const fillImageControls = (dimensions) => {
     const current = selectedObject();
@@ -428,9 +451,11 @@ function updateInspector() {
     $("#imageSaturation").value = adjustments.saturation;
     imageInputs.forEach((input) => { input.disabled = current.layer.locked; });
     applyImageButton.disabled = current.layer.locked;
+    imageTransformButtons.forEach((button) => { button.disabled = current.layer.locked; });
   };
   imageInputs.forEach((input) => { input.disabled = true; });
   applyImageButton.disabled = true;
+  imageTransformButtons.forEach((button) => { button.disabled = true; });
   getImageDimensions(object.src).then(fillImageControls).catch((error) => {
     if (selectedId === object.id) reportError(error);
   });
@@ -457,6 +482,88 @@ function applyImageAdjustments() {
   changes.width = found.object.width * nextCrop.width / currentCrop.width;
   changes.height = found.object.height * nextCrop.height / currentCrop.height;
   updateObject(found.object.id, changes);
+  return true;
+}
+
+function applyImageCrop() {
+  const selection = stage.getCropSelection();
+  const found = selectedObject();
+  if (!selection || !found || found.object.id !== selection.objectId) return false;
+  if (found.layer.locked) { showToast(t("layerLocked")); return false; }
+  handleTool("select");
+  updateObject(found.object.id, {
+    x: selection.x, y: selection.y, width: selection.width, height: selection.height,
+    sourceWidth: selection.sourceWidth, sourceHeight: selection.sourceHeight,
+    cropX: selection.cropX, cropY: selection.cropY,
+    cropWidth: selection.cropWidth, cropHeight: selection.cropHeight
+  });
+  showToast(t("cropApplied"));
+  return true;
+}
+
+function imageCenter(object) {
+  const rotation = (object.rotation || 0) * Math.PI / 180;
+  const scaleX = object.scaleX || 1;
+  const scaleY = object.scaleY || 1;
+  return {
+    x: object.x + Math.cos(rotation) * object.width * scaleX / 2 - Math.sin(rotation) * object.height * scaleY / 2,
+    y: object.y + Math.sin(rotation) * object.width * scaleX / 2 + Math.cos(rotation) * object.height * scaleY / 2
+  };
+}
+
+function keepImageCenter(object, changes) {
+  const next = { ...object, ...changes };
+  const center = imageCenter(object);
+  const rotation = (next.rotation || 0) * Math.PI / 180;
+  const scaleX = next.scaleX || 1;
+  const scaleY = next.scaleY || 1;
+  return {
+    ...changes,
+    x: center.x - Math.cos(rotation) * next.width * scaleX / 2 + Math.sin(rotation) * next.height * scaleY / 2,
+    y: center.y - Math.sin(rotation) * next.width * scaleX / 2 - Math.cos(rotation) * next.height * scaleY / 2
+  };
+}
+
+function selectedImage() {
+  const found = selectedObject();
+  if (!found || found.object.kind !== "image") { showToast(t("cropSelectImage")); return null; }
+  if (found.layer.locked) { showToast(t("layerLocked")); return null; }
+  return found;
+}
+
+function rotateSelectedImage(direction) {
+  const found = selectedImage();
+  if (!found) return false;
+  const rotation = ((found.object.rotation || 0) + direction * 90) % 360;
+  updateObject(found.object.id, keepImageCenter(found.object, { rotation }));
+  return true;
+}
+
+function flipSelectedImage(axis) {
+  const found = selectedImage();
+  if (!found) return false;
+  const scaleX = found.object.scaleX || 1;
+  const scaleY = found.object.scaleY || 1;
+  const changes = axis === "horizontal" ? { scaleX: -scaleX } : { scaleY: -scaleY };
+  updateObject(found.object.id, keepImageCenter(found.object, changes));
+  return true;
+}
+
+async function resetImageEdits() {
+  const found = selectedImage();
+  if (!found) return false;
+  const dimensions = await getImageDimensions(found.object.src);
+  const currentCrop = resolveImageCrop(found.object, dimensions.width, dimensions.height);
+  const changes = keepImageCenter(found.object, {
+    width: found.object.width * dimensions.width / currentCrop.width,
+    height: found.object.height * dimensions.height / currentCrop.height,
+    sourceWidth: dimensions.width,
+    sourceHeight: dimensions.height,
+    cropX: 0, cropY: 0, cropWidth: dimensions.width, cropHeight: dimensions.height,
+    brightness: 100, contrast: 100, saturation: 100
+  });
+  updateObject(found.object.id, changes);
+  showToast(t("imageEditsReset"));
   return true;
 }
 
@@ -642,8 +749,19 @@ function createNewDocument() {
 }
 
 function handleTool(tool) {
+  if (tool === "crop" && !selectedImageForTool()) return;
+  app.dataset.tool = tool;
   document.querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("active", button.dataset.tool === tool));
+  $("#cropActions").hidden = tool !== "crop";
+  $("#applyCropButton").disabled = true;
   stage.setTool(tool);
+}
+
+function selectedImageForTool() {
+  const found = selectedObject();
+  if (!found || found.object.kind !== "image") { showToast(t("cropSelectImage")); return false; }
+  if (found.layer.locked) { showToast(t("layerLocked")); return false; }
+  return true;
 }
 
 function handleAction(action) {
@@ -657,6 +775,13 @@ function handleAction(action) {
     "save-cloud": saveCloud,
     export: exportCanvas,
     "add-image": addCloudImage,
+    "apply-crop": applyImageCrop,
+    "cancel-crop": () => handleTool("select"),
+    "rotate-left": () => rotateSelectedImage(-1),
+    "rotate-right": () => rotateSelectedImage(1),
+    "flip-horizontal": () => flipSelectedImage("horizontal"),
+    "flip-vertical": () => flipSelectedImage("vertical"),
+    "reset-image-edits": resetImageEdits,
     undo,
     redo,
     "zoom-in": () => stage.setZoom(stage.zoom * 1.2),
@@ -693,6 +818,9 @@ function installEvents() {
     if (tool) handleTool(tool);
   });
   $("#languageSelect").addEventListener("change", (event) => { language = event.target.value; translateInterface(); });
+  $("#toolStrokeWidth").addEventListener("input", (event) => {
+    $("#strokeWidthValue").textContent = event.target.value;
+  });
   $("#newDocumentForm").addEventListener("submit", (event) => { event.preventDefault(); createNewDocument(); });
   window.addEventListener("keydown", (event) => {
     if (!currentDocument()) return;

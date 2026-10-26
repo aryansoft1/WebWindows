@@ -63,6 +63,7 @@
       <main class="workspace">
         <nav class="toolbox" aria-label="Drawing tools" data-i18n-aria="drawingTools">
           <button data-tool="select" class="active" data-i18n-title="select" title="Select" aria-label="Select"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="filled-icon" d="M5 3.5 18.2 12l-6.15 1.25 3.4 5.9-3.2 1.85-3.4-5.9L5 20.1z"/></svg></button>
+          <button data-tool="crop" data-i18n-title="crop" title="Crop" aria-label="Crop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v13a3 3 0 0 0 3 3h11M3 7h13a3 3 0 0 1 3 3v11M7 7l10 10"/></svg></button>
           <button data-tool="rect" data-i18n-title="rectangle" title="Rectangle" aria-label="Rectangle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5.5" width="15" height="13" rx="1.25"/></svg></button>
           <button data-tool="ellipse" data-i18n-title="ellipse" title="Ellipse" aria-label="Ellipse"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6.5"/></svg></button>
           <button data-tool="line" data-i18n-title="line" title="Line" aria-label="Line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 14-14"/><circle cx="5" cy="19" r="1.25"/><circle cx="19" cy="5" r="1.25"/></svg></button>
@@ -80,6 +81,11 @@
 
         <section class="canvas-area" aria-label="Canvas workspace" data-i18n-aria="canvasWorkspace">
           <div class="canvas-toolbar">
+            <div id="cropActions" class="crop-actions" hidden>
+              <span data-i18n="cropDragHint">Drag over the image to keep that area.</span>
+              <button id="applyCropButton" data-action="apply-crop" class="primary" data-i18n="applyCrop" disabled>Apply crop</button>
+              <button data-action="cancel-crop" data-i18n="cancel">Cancel</button>
+            </div>
             <div class="zoom-controls">
               <button data-action="zoom-out" aria-label="Zoom out" data-i18n-aria="zoomOut">−</button>
               <span id="zoomLabel">100%</span>
@@ -118,6 +124,11 @@
             <button data-action="apply-properties" class="apply-properties" data-i18n="apply">Apply</button>
             <p id="selectionHint" class="selection-hint" aria-live="polite"></p>
           </section>
+          <section class="panel-section tool-options">
+            <h2 data-i18n="toolOptions">Tool options</h2>
+            <label class="stroke-width-control"><span><span data-i18n="strokeWidth">Line width</span><output id="strokeWidthValue">4</output></span><input id="toolStrokeWidth" type="range" min="1" max="48" value="4"></label>
+            <label class="shape-fill-control"><span data-i18n="shapeFill">Shape fill</span><select id="shapeFillMode"><option value="fill-outline" data-i18n="fillAndOutline">Fill and outline</option><option value="outline" data-i18n="outlineOnly">Outline only</option><option value="solid" data-i18n="solidFill">Solid fill</option></select></label>
+          </section>
           <section id="imageAdjustments" class="panel-section image-adjustments" hidden>
             <h2 data-i18n="imageAdjustments">Crop and color</h2>
             <div class="property-grid">
@@ -129,7 +140,16 @@
               <label><span data-i18n="contrast">Contrast (%)</span><input id="imageContrast" type="number" min="0" max="200" step="1"></label>
               <label><span data-i18n="saturation">Saturation (%)</span><input id="imageSaturation" type="number" min="0" max="300" step="1"></label>
             </div>
-            <button data-action="apply-image-adjustments" class="apply-properties" data-i18n="apply">Apply</button>
+            <div class="image-transform-actions" aria-label="Image transform tools">
+              <button data-action="rotate-left" data-i18n-title="rotateLeft" title="Rotate left 90°">↶ 90°</button>
+              <button data-action="rotate-right" data-i18n-title="rotateRight" title="Rotate right 90°">↷ 90°</button>
+              <button data-action="flip-horizontal" data-i18n-title="flipHorizontal" title="Flip horizontal">↔</button>
+              <button data-action="flip-vertical" data-i18n-title="flipVertical" title="Flip vertical">↕</button>
+            </div>
+            <div class="image-edit-actions">
+              <button data-action="apply-image-adjustments" class="apply-properties" data-i18n="apply">Apply</button>
+              <button data-action="reset-image-edits" class="reset-image-edits" data-i18n="resetImageEdits">Reset crop and color</button>
+            </div>
           </section>
         </aside>
       </main>

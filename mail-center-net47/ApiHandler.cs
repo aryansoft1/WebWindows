@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Web;
+using System.Web.Script.Serialization;
 using MailKit;
 using MailKit.Net.Pop3;
 using MailKit.Net.Imap;
@@ -19,7 +22,7 @@ namespace WebWindows.MailCenter
    c.Response.ContentType="application/json; charset=utf-8"; var action=(c.Request["action"]??"health").ToLowerInvariant();
    if(action=="health"){ var health=AccountStore.HealthStatus(); Ok(c,"\"service\":\"WebWindows Mail Center\",\"mailKitVersion\":\""+typeof(IMailService).Assembly.GetName().Version+"\",\"configured\":"+(health=="ready"?"true":"false")+",\"configurationStatus\":\""+Esc(health)+"\""); return; }
    if(c.Request.HttpMethod!="POST"||c.Request.Headers["X-WebWindows-Mail-Center"]!="1"){Fail(c,403,"invalid mail center request");return;}
-   var owner=c.Request.Cookies["webwindows_user"]==null?"":c.Request.Cookies["webwindows_user"].Value;
+   var owner=GetOwner(c);
    if(String.IsNullOrWhiteSpace(owner)){ Fail(c,401,"login required"); return; }
    try {
     if(action=="account-save") { Save(c,owner); return; }
@@ -108,6 +111,29 @@ namespace WebWindows.MailCenter
   static void Move(HttpContext c,string owner){var account=AccountStore.Get(owner,c.Request.Form["accountId"]??"");UniqueId uid;var from=c.Request.Form["fromFolder"]??"inbox";var target=c.Request.Form["toFolder"]??"trash";if(account==null||!UniqueId.TryParse(c.Request.Form["uid"]??"",out uid)){Fail(c,400,"invalid move request");return;}using(var client=new ImapClient()){ConnectImap(client,account);var source=MailFolder(client,from);var destination=MailFolder(client,target);source.Open(FolderAccess.ReadWrite);source.MoveTo(uid,destination);client.Disconnect(true);}Ok(c,"\"moved\":true");}
   static void Ok(HttpContext c,string extra){c.Response.Write("{\"ok\":true,"+extra+"}");}
   static void Fail(HttpContext c,int status,string text){c.Response.StatusCode=status;c.Response.Write("{\"ok\":false,\"error\":\""+Esc(text)+"\"}");}
+  static string GetOwner(HttpContext context){
+   var webRequest=(HttpWebRequest)WebRequest.Create(new Uri(context.Request.Url,"/api/session.asp"));
+   webRequest.Method="GET";webRequest.Accept="application/json";webRequest.Timeout=10000;webRequest.ReadWriteTimeout=10000;
+   webRequest.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+   var sessionCookies=new CookieContainer();
+   foreach(var name in context.Request.Cookies.AllKeys){
+    if(String.IsNullOrWhiteSpace(name)||!name.StartsWith("ASPSESSIONID",StringComparison.OrdinalIgnoreCase))continue;
+    var cookie=context.Request.Cookies[name];
+    if(cookie!=null&&!String.IsNullOrWhiteSpace(cookie.Value))sessionCookies.Add(new Cookie(name,cookie.Value,"/",context.Request.Url.DnsSafeHost));
+   }
+   if(sessionCookies.Count==0)return "";
+   webRequest.CookieContainer=sessionCookies;
+   try{
+    using(var response=(HttpWebResponse)webRequest.GetResponse())
+    using(var reader=new StreamReader(response.GetResponseStream())){
+     var status=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(reader.ReadToEnd());
+     object authenticatedValue,userValue,usernameValue;
+     if(status==null||!status.TryGetValue("authenticated",out authenticatedValue)||!(authenticatedValue is bool)||!(bool)authenticatedValue||!status.TryGetValue("user",out userValue))return "";
+     var user=userValue as Dictionary<string,object>;
+     return user!=null&&user.TryGetValue("username",out usernameValue)?Convert.ToString(usernameValue):"";
+    }
+   }catch(WebException){return "";}
+  }
   static string Esc(string s){return (s??"").Replace("\\","\\\\").Replace("\"","\\\"").Replace("\r"," ").Replace("\n"," ");}
  }
 }

@@ -27,6 +27,11 @@ for (const action of ['account-save', 'account-delete', 'accounts', 'test-mailbo
 assert.match(client, /loadRemoteAccounts\(true\)/, 'saved accounts must bypass the initial empty-account cache');
 assert.match(client, /!selectedAddress\.remote/, 'local legacy addresses must be removable without a remote API call');
 assert.match(handler, /X-WebWindows-Mail-Center/, 'mail-center mutation header guard is missing');
+assert.match(handler, /var owner=GetOwner\(c\)/, 'mail-center must resolve the authenticated server session');
+assert.match(handler, /static string GetOwner\(HttpContext context\)/, 'mail-center must validate the WebWindows server session');
+assert.match(handler, /\/api\/session\.asp/, 'mail-center must validate the WebWindows login with the server session endpoint');
+assert.match(handler, /StartsWith\("ASPSESSIONID"/, 'mail-center must forward the classic ASP session cookie');
+assert.match(handler, /status\.TryGetValue\("authenticated"/, 'mail-center must reject unauthenticated server sessions');
 assert.match(handler, /provider!="qq"&&provider!="gmail"&&provider!="custom"/, 'API must accept custom mail providers while rejecting unknown providers');
 assert.match(handler, /client\.Connect\(account\.ImapHost,account\.ImapPort,SocketOptions\(account\.ImapSecurity\)\)/, 'IMAP connections must use per-account settings');
 assert.match(handler, /client\.Connect\(account\.SmtpHost,account\.SmtpPort,SocketOptions\(account\.SmtpSecurity\)\)/, 'SMTP connections must use per-account settings');

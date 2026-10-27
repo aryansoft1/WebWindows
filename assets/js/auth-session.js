@@ -8,6 +8,28 @@
   var refreshPromise = null;
   var lastCheckedAt = 0;
 
+  function trimObsoleteAspSessionCookies() {
+    try {
+      // Classic ASP changes the ASPSESSIONID cookie name when its session
+      // namespace is regenerated (for example after an application recycle).
+      // Keep the newest visible ASP session cookie and expire older names at
+      // the observed root path; do not touch login, preference, or app cookies.
+      var names = String(document.cookie || "").split(";").map(function (part) {
+        return part.slice(0, part.indexOf("=")).trim();
+      }).filter(function (name) {
+        return /^ASPSESSIONID[A-Z0-9]+$/i.test(name);
+      });
+      if (names.length < 2) return;
+
+      var secure = location.protocol === "https:" ? "; Secure" : "";
+      for (var i = 0; i < names.length - 1; i++) {
+        document.cookie = names[i] + "=; Max-Age=0; Path=/; SameSite=Lax" + secure;
+      }
+    } catch (_) {
+      // Cookie access may be restricted; session/auth behavior stays unchanged.
+    }
+  }
+
   function elements() {
     return {
       name: document.getElementById("login-username"),
@@ -140,14 +162,27 @@
   });
   window.logout = logout;
 
-  window.addEventListener("webwindows:login", function () { refresh({ force: true }); });
-  window.addEventListener("focus", function () { refresh(); });
+  window.addEventListener("webwindows:login", function () {
+    trimObsoleteAspSessionCookies();
+    refresh({ force: true });
+  });
+  window.addEventListener("focus", function () {
+    trimObsoleteAspSessionCookies();
+    refresh();
+  });
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible") refresh();
+    if (document.visibilityState === "visible") {
+      trimObsoleteAspSessionCookies();
+      refresh();
+    }
   });
 
+  trimObsoleteAspSessionCookies();
   clearBrowserIdentity();
   render("checking", null);
   refresh({ force: true });
-  window.setInterval(function () { refresh({ force: true }); }, 60000);
+  window.setInterval(function () {
+    trimObsoleteAspSessionCookies();
+    refresh({ force: true });
+  }, 60000);
 })();

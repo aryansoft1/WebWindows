@@ -46,18 +46,7 @@ for (const relativePath of files) {
   const stats = await fs.stat(fullPath);
   let bytes = await fs.readFile(fullPath);
 
-  if (relativePath === "js/i18n.js") {
-    let text = bytes.toString("utf8");
-    text = replaceRequired(
-      text,
-      "No clips: place clips on the timeline or import media",
-      "No clips: place clips on the timeline or add media",
-      1,
-      relativePath
-    );
-    text = replaceRequired(text, '"Import Media"', '"Add Media"', 1, relativePath);
-    bytes = Buffer.from(text, "utf8");
-  } else if (relativePath === "js/ai.js") {
+  if (relativePath === "js/ai.js") {
     bytes = Buffer.from(replaceRequired(bytes.toString("utf8"), "ZY.export", 'ZY["export"]', 3, relativePath), "utf8");
   } else if (relativePath === "js/export.js") {
     bytes = Buffer.from(replaceRequired(bytes.toString("utf8"), "ZY.export", 'ZY["export"]', 9, relativePath), "utf8");

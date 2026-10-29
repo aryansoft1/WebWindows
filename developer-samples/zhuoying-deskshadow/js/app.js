@@ -585,13 +585,7 @@
   /* ---------------- 启动 ---------------- */
 
   function boot() {
-    /* 语言偏好恢复（独立键，不入工程） */
-    var lang = "zh";
-    try { lang = localStorage.getItem("ww.deskshadow.lang") || "zh"; } catch (e) {}
-    ZY.i18n.setLang(lang);
-    var langSel = document.getElementById("lang");
-    langSel.value = ZY.i18n.getLang();
-    langSel.addEventListener("change", function () { ZY.i18n.setLang(langSel.value); });
+    ZY.i18n.setLang();
 
     envInfo = detectEnvironment();
     loadPersisted();

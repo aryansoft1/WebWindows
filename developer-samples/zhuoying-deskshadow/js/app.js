@@ -1,6 +1,6 @@
 /* 桌影 app.js：全局命名空间、能力探测、工程数据状态与持久化、顶栏动作。
- * 运行环境硬约束：无 ES Module、无外链；window.WebWindows 可能不存在，
- * 所有宿主 API 调用一律先能力探测，探测失败走普通浏览器降级路径。 */
+ * 工程脚本使用经典脚本；window.WebWindows 可能不存在。
+ * 宿主 API 先能力探测，文件操作统一经 WebWindows 文件对话框，缺失时明确提示。 */
 (function () {
   "use strict";
   var ZY = (window.ZY = window.ZY || {});
@@ -315,15 +315,10 @@
   }
 
   function newProject() {
-    project = defaultProject();
-    session.mediaUrls = {};
-    ui.playhead = 0;
-    var v = ZY.player.videoEl();
-    if (v) v.removeAttribute("src");
-    ui.selection = null;
-    persist();
-    rerenderAll();
-    statusMessage("已新建工程");
+    try {
+      replaceProject(defaultProject(), []);
+      statusMessage("已新建工程");
+    } catch (error) { statusMessage(error.message, true); }
   }
 
   /* 打开工程：通过 WebWindows 云文件对话框选择并读取工程文件。 */
@@ -343,7 +338,9 @@
     }).then(async function (resource) {
       if (!resource || project !== owner) return;
       var blob = await api.read(resource);
-      loaded(JSON.parse(await blob.text()));
+      var data = JSON.parse(await blob.text());
+      if (project !== owner) return;
+      replaceProject(data, []);
       statusMessage("工程已载入：" + project.name + (resource.name ? "（" + resource.name + "）" : ""));
     }).catch(function (error) {
       statusMessage("打开工程失败：" + (error && error.message || error), true);
@@ -368,6 +365,30 @@
     ui.playhead = 0;
     if (ZY.clips) ZY.clips.render();
     ZY.timeline.render();
+  }
+
+  /* 切换模板/工程时释放旧的会话媒体与解码器，再挂载新来源。 */
+  function replaceProject(data, sources) {
+    if (!data || data.format !== "webwindows.zhuoying.project" || data.formatVersion !== 1 || !Array.isArray(data.clips) || !Array.isArray(data.media) || !Array.isArray(data.captions)) throw new Error("工程结构无效。");
+    if (ZY.export && ZY.export.state.active) throw new Error("请等待导出完成再切换工程。");
+    ZY.player.pause();
+    Object.keys(session.mediaPipelines || {}).forEach(function (id) {
+      try { session.mediaPipelines[id].pipeline.destroy(); } catch (_) {}
+    });
+    Object.keys(session.mediaUrls).forEach(function (id) { URL.revokeObjectURL(session.mediaUrls[id]); });
+    session.mediaPipelines = {};
+    session.mediaProviders = {};
+    mediaImportProject = null;
+    mediaImportQueue = Promise.resolve();
+    loaded(data);
+    (sources || []).forEach(function (source) {
+      session.mediaUrls[source.id] = URL.createObjectURL(source.blob);
+      session.mediaProviders[source.id] = ZY.pipeline.makeSliceProvider(source.blob);
+    });
+    persist();
+    rerenderAll();
+    ZY.player.seekTo(0);
+    updateStatusfields();
   }
 
   /* 保存工程：使用 WebWindows 云文件对话框选择私人云资料保存位置。 */
@@ -537,6 +558,7 @@
     ZY.timeline.render();
     if (ZY.clips) ZY.clips.render();
     if (ZY.export) ZY.export.render();
+    if (ZY.templates) ZY.templates.refresh();
   }
 
   function updateStatusfields() {
@@ -587,6 +609,7 @@
     ZY.clips.init();
     ZY.ai.init();
     ZY.export.init();
+    if (ZY.templates) ZY.templates.init();
 
     rerenderAll();
     updateStatusfields();
@@ -604,6 +627,7 @@
   ZY.ui = ui;
   Object.defineProperty(ZY, "FPS", { value: FPS });
   ZY.state = {
+    replaceProject: replaceProject,
     persist: persist,
     setSelection: setSelection,
     selectedClip: selectedClip,

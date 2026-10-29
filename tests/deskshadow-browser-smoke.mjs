@@ -214,6 +214,177 @@ try {
   assert.ok(decoded.firstColor.slice(0, 3).some(value => value > 30), `export first frame should contain the imported video: ${JSON.stringify(decoded)}`);
   assert.ok(decoded.middleColor.slice(0, 3).some(value => value > 30), `export middle frame should contain the imported video: ${JSON.stringify(decoded)}`);
 
+  const library = page.locator("#template-library");
+  await page.locator("#btn-templates").click();
+  assert.equal(await library.isVisible(), true, "The template library should open inside DeskShadow");
+  const templateCards = library.locator("button[data-template-id]:visible");
+  const templateCount = await templateCards.count();
+  assert.ok(templateCount >= 60, `The library should show at least 60 templates, found ${templateCount}`);
+  const firstTemplate = await page.evaluate(() => JSON.parse(JSON.stringify(ZY.templateCatalog[0])));
+  await page.locator("#template-search").fill(firstTemplate.name);
+  assert.ok(await templateCards.count() > 0 && await templateCards.count() < templateCount, "Searching should narrow the template library");
+  assert.ok((await page.locator("#template-results-count").innerText()).includes(String(await templateCards.count())), "The library should show the filtered result count");
+  await library.locator(`.zy-template-card:has(button[data-template-id="${firstTemplate.id}"]) button.zy-template-star`).click();
+  await page.locator("#template-search").fill("");
+  await page.locator("#template-favorites").click();
+  assert.equal(await templateCards.count(), 1, "Favorites should retain only the explicitly starred template");
+  assert.equal(await templateCards.first().getAttribute("data-template-id"), firstTemplate.id, "The favorites filter should show the starred template");
+  await page.locator("#template-favorites").click();
+  assert.equal(await templateCards.count(), templateCount, "Disabling the favorites filter should restore the full library");
+  const allRatiosValue = await page.locator("#template-ratio").evaluate((select) => Array.from(select.options).find((option) => !["16:9", "9:16", "1:1", "4:5"].includes(option.value))?.value);
+  assert.notEqual(allRatiosValue, undefined, "The aspect ratio filter should include all templates");
+  await page.locator("#template-ratio").selectOption(firstTemplate.aspectRatio);
+  const filteredTemplateIds = await templateCards.evaluateAll((cards) => cards.map((card) => card.dataset.templateId));
+  assert.ok(filteredTemplateIds.length > 0 && filteredTemplateIds.length < templateCount, "Aspect ratio filtering should narrow the template library");
+  assert.equal(await page.evaluate((ids) => ids.every((id) => ZY.templateCatalog.find((item) => item.id === id).aspectRatio === ZY.templateCatalog[0].aspectRatio), filteredTemplateIds), true, "Every filtered card should match its requested aspect ratio");
+  await page.locator("#template-ratio").selectOption(allRatiosValue);
+  await library.locator(`button[data-template-id="${firstTemplate.id}"]`).click();
+  await page.locator("#template-apply").click();
+  assert.equal(await page.locator("#template-confirm-apply").isVisible(), true, "Replacing an existing edit should require the library's explicit confirmation");
+  await page.locator("#template-confirm-apply").click();
+  await page.waitForFunction((id) => ZY.project.data.settings.templateId === id && ZY.project.data.settings.templateMode === "template", firstTemplate.id);
+  if (await library.isVisible()) await page.keyboard.press("Escape");
+  const appliedTemplate = await page.evaluate(() => JSON.parse(JSON.stringify(ZY.project.data)));
+  assert.equal(appliedTemplate.settings.aspectRatio, firstTemplate.aspectRatio, "Applying a template should configure the project aspect ratio");
+  assert.equal(appliedTemplate.clips.length, firstTemplate.scenes.length, "Applying a template should create all storyboard slots");
+  assert.equal(appliedTemplate.captions.length, firstTemplate.scenes.length, "Applying a template should create editable sample captions");
+  assert.ok(appliedTemplate.clips.every((clip) => clip.track === "video" && clip.mediaId === null), "Template mode should expose editable slots awaiting user media");
+  assert.deepEqual(appliedTemplate.captions.map((caption) => caption.text), firstTemplate.scenes.map((scene) => scene.caption), "Template captions should reflect the selected storyboard");
+
+  await page.locator(`.zy-clip-video[data-id="${appliedTemplate.clips[0].id}"]`).click();
+  assert.equal(await page.locator("[data-act='replace-media']").isVisible(), true, "An editable template slot should expose cloud media replacement");
+  await page.evaluate((bytes) => {
+    window.__deskshadowCloudDialog.nextResource = { name: "too-short.mp4", mimeType: "video/mp4", blob: new Blob([new Uint8Array(bytes)], { type: "video/mp4" }) };
+  }, Array.from(fixture));
+  await page.locator("[data-act='replace-media']").click();
+  await page.waitForFunction(() => document.getElementById("status-host").textContent.includes("短于分镜"));
+  assert.equal(await page.evaluate(() => ZY.project.data.clips[0].mediaId), null, "A short source must not silently change template timing or replace its media");
+  await page.locator('input[data-f="duration"]').fill("0.5");
+  await page.locator('input[data-f="duration"]').press("Tab");
+  const slotBefore = await page.evaluate(() => {
+    const clip = ZY.project.data.clips[0];
+    return { id: clip.id, start: clip.start, duration: clip.duration, filter: clip.filter, transitionOut: clip.transitionOut };
+  });
+  await page.evaluate((bytes) => {
+    window.__deskshadowCloudDialog.nextResource = {
+      name: "replacement-moving-block.mp4",
+      mimeType: "video/mp4",
+      blob: new Blob([new Uint8Array(bytes)], { type: "video/mp4" })
+    };
+  }, Array.from(fixture));
+  await page.locator("[data-act='replace-media']").click();
+  await page.waitForFunction(() => !!ZY.project.data.clips[0].mediaId);
+  const replacedSlot = await page.evaluate(() => ({ clip: JSON.parse(JSON.stringify(ZY.project.data.clips[0])), media: JSON.parse(JSON.stringify(ZY.project.data.media)), options: window.__deskshadowCloudDialog.openCalls.at(-1) }));
+  for (const field of ["id", "start", "duration", "filter", "transitionOut"]) {
+    assert.equal(replacedSlot.clip[field], slotBefore[field], `Replacing a scene should preserve its ${field}`);
+  }
+  assert.ok(replacedSlot.media.some((media) => media.id === replacedSlot.clip.mediaId), "Replacing a slot should register its selected media");
+  assert.equal(replacedSlot.options.purpose, "deskshadow-template-replace", "Replacing a template slot should use the WebWindows cloud picker");
+
+  await page.locator("#btn-templates").click();
+  await page.locator("#template-search").fill("");
+  await page.locator("#template-ratio").selectOption(allRatiosValue);
+  await page.locator("#template-recent").click();
+  assert.equal(await library.locator(`button[data-template-id="${firstTemplate.id}"]`).isVisible(), true, "Recently used templates should include the just-applied storyboard");
+  await page.locator("#template-recent").click();
+  await library.locator(`button[data-template-id="${firstTemplate.id}"]`).click();
+  await page.locator("#template-sample").click();
+  await page.locator("#template-confirm-apply").click();
+  await page.waitForFunction((id) => {
+    const data = ZY.project.data;
+    return data.settings.templateId === id && data.settings.templateMode === "sample" && data.media.length > 0 &&
+      data.clips.filter((clip) => clip.track === "video").every((clip) => !!clip.mediaId && !!ZY.session.mediaUrls[clip.mediaId]) &&
+      data.media.every((media) => !!ZY.session.mediaProviders?.[media.id] && typeof ZY.session.mediaProviders[media.id].readRange === "function");
+  }, firstTemplate.id, { timeout: 60000 });
+  if (await library.isVisible()) await page.keyboard.press("Escape");
+  const sampleMedia = await page.evaluate(async () => {
+    const data = ZY.project.data;
+    const headers = await Promise.all(data.media.map(async (media) => {
+      const provider = ZY.session.mediaProviders[media.id];
+      const bytes = new Uint8Array(await provider.readRange(0, Math.min(provider.size, 32)));
+      return { size: provider.size, bytes: Array.from(bytes) };
+    }));
+    const media = data.media.find((item) => item.id === data.clips.find((clip) => clip.track === "video").mediaId);
+    const blob = await (await fetch(ZY.session.mediaUrls[media.id])).blob();
+    const video = document.createElement("video");
+    const url = URL.createObjectURL(blob);
+    try {
+      video.muted = true;
+      await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = () => reject(new Error("Template sample MP4 cannot decode.")); video.src = url; video.load(); });
+      await new Promise((resolve) => { video.onseeked = resolve; video.currentTime = Math.min(0.1, video.duration / 2); });
+      const canvas = document.createElement("canvas"); canvas.width = 32; canvas.height = 32;
+      const ctx = canvas.getContext("2d"); ctx.drawImage(video, 0, 0, 32, 32);
+      return { duration: video.duration, width: video.videoWidth, height: video.videoHeight, pixels: Array.from(ctx.getImageData(0, 0, 32, 32).data), headers };
+    } finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); }
+  });
+  assert.ok(sampleMedia.headers.every((header) => header.size > 32 && Buffer.from(header.bytes).toString("ascii", 4, 8) === "ftyp"), "Every generated sample resource should contain readable MP4 bytes");
+  assert.ok(Math.abs(sampleMedia.duration - firstTemplate.scenes[0].duration) < 0.15, "Sample media should provide the complete first scene duration");
+  assert.ok(sampleMedia.width > 0 && sampleMedia.height > 0, "Sample projects should contain decodable video dimensions");
+  assert.ok(sampleMedia.pixels.some((value, index) => index % 4 !== 3 && value > 45), "Sample video should contain a visible scene rather than an empty placeholder");
+  const sampleEdit = await page.evaluate(() => ({ clipId: ZY.project.data.clips[0].id, duration: ZY.project.data.clips[0].duration - 0.25, captionId: ZY.project.data.captions[0].id }));
+  await page.locator(`.zy-clip-video[data-id="${sampleEdit.clipId}"]`).click();
+  await page.locator('input[data-f="duration"]').fill(String(sampleEdit.duration));
+  await page.locator('input[data-f="duration"]').press("Tab");
+  await page.locator('input[name="zy-filter"][value="warm"]').check();
+  await page.locator(`.zy-caption-card[data-id="${sampleEdit.captionId}"]`).dblclick();
+  await page.locator('textarea[data-f="text"]').fill("这段字幕由用户编辑，应在恢复后保留");
+  await page.locator("[data-act='save-cap']").click();
+  const savesBeforeSample = await page.evaluate(() => window.__deskshadowCloudDialog.saves.length);
+  await page.locator("#btn-save").click();
+  await page.waitForFunction((count) => window.__deskshadowCloudDialog.saves.length > count, savesBeforeSample);
+  const savedSampleText = await page.evaluate(() => window.__deskshadowCloudDialog.saves.at(-1).blob.text());
+  assert.equal(JSON.parse(savedSampleText).settings.templateMode, "sample", "Sample project saving should retain its regeneration metadata");
+  assert.equal(JSON.parse(savedSampleText).settings.templateId, firstTemplate.id, "Sample project saving should retain its template identity");
+  assert.doesNotMatch(savedSampleText, /blob:/, "Saved sample projects must not leak invalid session-only object URLs");
+  await page.evaluate((text) => {
+    window.__deskshadowCloudDialog.nextResource = {
+      name: "edited-sample.zhuoying.json",
+      mimeType: "application/json",
+      blob: new Blob([text], { type: "application/json" })
+    };
+  }, savedSampleText);
+  await page.locator("#btn-open").click();
+  await page.waitForFunction((id) => ZY.project.data.settings.templateId === id && Object.keys(ZY.session.mediaUrls).length === 0, firstTemplate.id);
+  assert.equal(await page.locator("#template-restore").isVisible(), true, "Reopened samples should offer to regenerate their missing session media");
+  await page.locator("#template-restore").click();
+  await page.waitForFunction(() => ZY.project.data.clips.filter((clip) => clip.track === "video").every((clip) => !!clip.mediaId && !!ZY.session.mediaUrls[clip.mediaId] && typeof ZY.session.mediaProviders?.[clip.mediaId]?.readRange === "function"), undefined, { timeout: 60000 });
+  const restoredProject = await page.evaluate(() => JSON.parse(JSON.stringify(ZY.project.data)));
+  const editedSampleProject = JSON.parse(savedSampleText);
+  assert.deepEqual(restoredProject.clips, editedSampleProject.clips, "Restoring generated visuals must preserve the user's edited timing, filters, and scene identities");
+  assert.deepEqual(restoredProject.captions, editedSampleProject.captions, "Restoring generated visuals must preserve the user's edited caption copy");
+  assert.deepEqual(restoredProject.settings, editedSampleProject.settings, "Restoring a sample should retain its saved project settings");
+  assert.deepEqual(restoredProject.media, editedSampleProject.media, "Restoring a sample should reconnect its saved media identities");
+  assert.equal(await page.locator("#template-restore").isVisible(), false, "The restore action should clear once every sample resource is attached");
+  assert.equal(await page.locator('input[type="file"]').count(), 0, "Template application and media replacement must use WebWindows interfaces");
+
+  const templateExport = await page.evaluate(async () => {
+    // A short two-scene portrait export exercises generated media, a real cut,
+    // transition compositing and captions without rendering a full long video.
+    const data = ZY.project.data;
+    data.clips = data.clips.slice(0, 2);
+    data.captions = data.captions.slice(0, 2);
+    data.clips.forEach((clip, index) => { clip.start = index * 0.3; clip.duration = 0.3; });
+    data.captions.forEach((caption, index) => { caption.start = index * 0.3; caption.end = (index + 1) * 0.3; });
+    data.clips[0].transitionOut = "crossfade";
+    data.clips[1].transitionOut = "none";
+    const result = await ZY.export.run({ aspect: "9:16" });
+    if (!result?.blob) throw new Error("Template sample export did not produce a video.");
+    const url = URL.createObjectURL(result.blob);
+    const video = document.createElement("video");
+    try {
+      await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = () => reject(new Error("Exported template sample cannot decode.")); video.src = url; video.load(); });
+      await new Promise((resolve) => { video.onseeked = resolve; video.currentTime = 0.4; });
+      const canvas = document.createElement("canvas"); canvas.width = 32; canvas.height = 32;
+      const ctx = canvas.getContext("2d"); ctx.drawImage(video, 0, 0, 32, 32);
+      return { size: result.blob.size, width: video.videoWidth, height: video.videoHeight, duration: video.duration, pixels: Array.from(ctx.getImageData(0, 0, 32, 32).data) };
+    } finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); }
+  });
+  assert.ok(templateExport.size > 0, "A generated multi-scene sample should export real MP4 bytes");
+  assert.equal(templateExport.width, 720, "Portrait template export should use its declared width");
+  assert.equal(templateExport.height, 1280, "Portrait template export should use its declared height");
+  assert.ok(Math.abs(templateExport.duration - 0.6) < 0.1, "Sample export should honor edited scene timing");
+  assert.ok(templateExport.pixels.some((value, index) => index % 4 !== 3 && value > 45), "The second exported scene should contain the generated visual");
+
   await page.evaluate(() => { delete window.WebWindows.fileDialog; });
   await page.locator("#btn-import").click();
   await page.waitForFunction(() => document.getElementById("status-host").textContent.includes("未就绪"));
@@ -222,7 +393,7 @@ try {
   assert.deepEqual(externalRequests, [], "the offline package should not request external resources");
   assert.deepEqual(pageErrors, [], "the page should not raise uncaught JavaScript errors");
   await context.close();
-  console.log(`deskshadow-browser-smoke: WebWindows project open/save + cloud media import → timeline → preview → duration/filter edit → cloud-saved playable MP4 (${output.length} bytes); no native picker fallback; offline resources and pageerror=0 passed`);
+  console.log(`deskshadow-browser-smoke: WebWindows project open/save + cloud media import → timeline → preview → duration/filter edit → cloud-saved playable MP4 (${output.length} bytes); ${templateCount} templates, searchable library, safe apply, cloud slot replacement and decodable sample video; no native picker fallback; offline resources and pageerror=0 passed`);
 } finally {
   clearTimeout(startupTimer);
   if (browser) await browser.close();

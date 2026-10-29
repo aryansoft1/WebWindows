@@ -6,7 +6,7 @@ export const deskshadowTemplateDefinition = {
   previewStatus: "reference",
   permissionIds: ["cloud.files.open", "cloud.files.read-selected", "cloud.files.save", "cloud.files.write-selected"],
   name: "桌影媒体编辑器",
-  description: "将在线试用版完整复制为 Studio 项目，包含素材导入、时间线、预览和 MP4 导出源码。",
+  description: "将在线试用版完整复制为 Studio 项目，包含剪辑模板库、程序生成样例、素材替换、时间线与 MP4 导出源码。",
   apis: ["WebCodecs", "fileDialog.open", "fileDialog.saveBlob", "ai.desktalk-assist"],
   preview: "完整源码参考。云文件服务已接入预览；WebCodecs、模块和 AI Host 仍受当前 Runtime 限制。"
 };
@@ -16,6 +16,7 @@ const SAMPLE_FILES = [
   "icon.svg",
   "index.html",
   "manifest.json",
+  "TEMPLATES.md",
   "js/ai.js",
   "js/app.js",
   "js/clips.js",
@@ -23,11 +24,15 @@ const SAMPLE_FILES = [
   "js/i18n.js",
   "js/media-pipeline.js",
   "js/player.js",
+  "js/template-catalog.js",
+  "js/sample-media.js",
+  "js/templates.js",
   "js/SOURCE-mp4box.txt",
   "js/timeline.js",
   "js/vendor/LICENSE-mp4box.txt",
   "js/vendor/mp4box.all.min.js",
-  "styles/app.css"
+  "styles/app.css",
+  "styles/templates.css"
 ];
 
 export async function createDeskShadowStudioTemplate() {

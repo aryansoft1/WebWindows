@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>桌影 DeskShadow</title>
   <link rel="stylesheet" href="./styles/app.css">
+  <link rel="stylesheet" href="./styles/templates.css">
 </head>
 <body>
   <!-- 顶栏：新建/打开/保存工程（WebWindows 云文件对话框）· 导入素材 · 诊断 · 桌讯 AI 助手（占位） -->
@@ -15,6 +16,7 @@
     </div>
     <div class="zy-toolbar">
       <button id="btn-new" data-i18n>新建工程</button>
+      <button id="btn-templates" class="zy-template-launch" data-i18n>模板与样例</button>
       <button id="btn-open" data-i18n>打开工程</button>
       <button id="btn-save" data-i18n>保存工程</button>
       <span class="zy-sep"></span>
@@ -35,6 +37,11 @@
   <main class="zy-grid">
     <!-- 中央舞台：预览播放器 + 三轨时间线（纯 DOM 渲染） -->
     <section class="zy-stage">
+      <div class="zy-template-banner" id="template-project-banner" hidden>
+        <div><strong id="template-project-title"></strong><span id="template-project-note"></span></div>
+        <button id="template-restore" hidden>恢复样例画面</button>
+        <button id="template-open-library">浏览模板</button>
+      </div>
       <div class="zy-preview-box">
         <div class="zy-frame" id="zy-frame">
           <video id="zy-video" playsinline preload="metadata"></video>
@@ -108,6 +115,33 @@
     </aside>
   </main>
 
+  <dialog id="template-library" class="zy-template-dialog" aria-labelledby="template-library-title">
+    <div class="zy-template-shell">
+      <header class="zy-template-header">
+        <div><span class="zy-template-eyebrow">DESKSHADOW / CREATIVE LIBRARY</span><h2 id="template-library-title">模板与样例</h2><p>先选一个故事结构，再把它变成你的作品。</p></div>
+        <button id="template-close" aria-label="关闭模板库">×</button>
+      </header>
+      <div class="zy-template-filters">
+        <input id="template-search" type="search" placeholder="搜索场景、主题、镜头…" aria-label="搜索模板">
+        <select id="template-ratio" aria-label="按画幅筛选"><option value="">全部画幅</option><option>9:16</option><option>16:9</option><option>1:1</option><option>4:5</option></select>
+        <button id="template-favorites" aria-pressed="false">★ 收藏</button><button id="template-recent" aria-pressed="false">最近使用</button>
+        <span id="template-results-count" aria-live="polite"></span>
+      </div>
+      <nav id="template-categories" class="zy-template-categories" aria-label="模板分类"></nav>
+      <div class="zy-template-content">
+        <section id="template-grid" class="zy-template-grid" aria-label="可选模板"></section>
+        <aside class="zy-template-detail" aria-label="模板分镜详情">
+          <span id="template-detail-category" class="zy-template-eyebrow"></span><h3 id="template-detail-name"></h3><p id="template-detail-description"></p>
+          <ol id="template-storyboard" class="zy-template-storyboard"></ol>
+          <div class="zy-template-actions"><button id="template-apply">套用模板</button><button id="template-sample">载入样例</button><button id="template-save">保存模板工程</button></div>
+          <p class="zy-template-footnote">套用后可编辑每个分镜、字幕、滤镜和转场。样例使用程序生成画面，不含配音与音乐。保存到云资料，单文件上限 15 MiB。</p>
+          <div id="template-confirm" class="zy-template-confirm" hidden><p id="template-confirm-note"></p><button id="template-confirm-apply">确认替换当前工程</button><button id="template-cancel-apply">返回</button></div>
+        </aside>
+      </div>
+      <p id="template-library-status" class="zy-template-status" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+
   <!-- 底部抽屉：诊断 / AI（互斥展开） -->
   <section class="zy-drawer" id="drawer-diag" hidden>
     <div class="zy-drawer-head">
@@ -139,5 +173,8 @@
   <script src="./js/player.js"></script>
   <script src="./js/ai.js"></script>
   <script src="./js/export.js"></script>
+  <script src="./js/template-catalog.js"></script>
+  <script src="./js/sample-media.js"></script>
+  <script src="./js/templates.js"></script>
 </body>
 </html>

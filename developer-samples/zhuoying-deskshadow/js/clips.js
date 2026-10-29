@@ -41,6 +41,8 @@
         '<div class="zy-field"><label>音量</label><input type="range" min="0" max="1.5" step="0.05" data-f="volume"><span data-ro="volume"></span></div>' +
         '<div class="zy-hint">V1 只存单值音量；音量曲线（关键帧）属 V2+。</div>' +
         '<div class="zy-field"><label>媒质</label><span data-ro="media"></span></div>' +
+        '<p class="zy-template-slot-note" data-ro="slot-note" hidden></p>' +
+        '<button data-act="replace-media">替换素材</button> ' +
         '<button data-act="remove-clip">删除片段</button>'
       : '<div class="zy-empty-hint">未选中片段：单击时间线的视频/音频片段。</div>';
 
@@ -81,6 +83,11 @@
     media.textContent = clip.mediaId
       ? (findMedia(clip.mediaId).name + "（时长 " + (findMedia(clip.mediaId).duration === null ? "未知" : findMedia(clip.mediaId).duration + "s") + "）")
       : "空片段（媒质未挂载）";
+    var slotNote = clipBody.querySelector('[data-ro="slot-note"]');
+    if (clip.templateSlot) { slotNote.hidden = false; slotNote.textContent = clip.templateSlot.title + "：" + clip.templateSlot.note; }
+    var replace = clipBody.querySelector('[data-act="replace-media"]');
+    replace.disabled = !ZY.templates;
+    replace.addEventListener("click", function () { if (ZY.templates) ZY.templates.replaceClip(clip.id); });
     clipBody.querySelector('[data-act="remove-clip"]').addEventListener("click", function () {
       ZY.state.removeClip(clip.id);
     });

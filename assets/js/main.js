@@ -214,15 +214,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // -------------------------------------
     // 6) 桌面壁纸
-    // 从 localStorage 读取保存的路径
+    // 新用户和未保存壁纸的设备使用 WebWindows 默认壁纸；已有选择继续保留。
+    const defaultWallpaperPath = "assets/wallpapers/wall1.jpg";
     const savedPath = localStorage.getItem("selectedWallpaper");
+    const wallpaperPath = savedPath || defaultWallpaperPath;
 
-    // 检查路径是否存在，并且全局函数 setWallpaperByPath 已经可用
-    if (savedPath && window.setWallpaperByPath) {
+    if (!savedPath) {
+        localStorage.setItem("selectedWallpaper", defaultWallpaperPath);
+        console.log("[Wallpaper] 未找到已保存的壁纸，使用默认壁纸:", defaultWallpaperPath);
+    } else {
         console.log("[Wallpaper] 发现已保存的壁纸，正在加载:", savedPath);
+    }
 
-        // 关键步骤：调用全局函数来设置壁纸
-        window.setWallpaperByPath(savedPath);
+    if (window.setWallpaperByPath) {
+        window.setWallpaperByPath(wallpaperPath);
+
+        // 保存的自定义壁纸若已失效，则回退到默认壁纸，避免桌面显示空白。
+        const wallpaperProbe = new Image();
+        wallpaperProbe.onerror = () => {
+            if (localStorage.getItem("selectedWallpaper") !== wallpaperPath) return;
+
+            if (wallpaperPath !== defaultWallpaperPath) {
+                localStorage.setItem("selectedWallpaper", defaultWallpaperPath);
+                window.setWallpaperByPath(defaultWallpaperPath);
+            }
+            console.warn("[Wallpaper] 壁纸无法加载，已回退到默认壁纸:", wallpaperPath);
+        };
+        wallpaperProbe.src = wallpaperPath;
     }
     // -------------------------------------
   });

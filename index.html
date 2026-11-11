@@ -12,10 +12,11 @@
     <link rel="stylesheet" href="assets/css/main.css?v=20261005-calendar-year-picker-1">
     <link href="assets/css/context_menu.css?v=20261007-power-menu-brand-icons-1" rel="stylesheet" />
     <link rel="stylesheet" href="assets/css/desktalk.css?v=20260818-presence-layout-5">
+    <link rel="stylesheet" href="assets/css/remote-center.css?v=20261027-remote-center-1">
     <link rel="stylesheet" href="assets/css/disaster-alerts.css?v=20261006-alerts-3">
     <link rel="stylesheet" href="assets/css/company-business-folder.css?v=20261009-company-folder-1">
     <link rel="stylesheet" href="assets/css/keyboard.css?v=20261012-webwindows-default-ime-1">
-    <link rel="stylesheet" href="dist-weather/weather-widget.css?v=20261005-weather-geometry-1">
+    <link rel="stylesheet" href="dist-weather/weather-widget.css?v=20261031-weather-touch-geometry-2">
     <!-- Markdown 解析 + 安全清洗 + 代码高亮（CDN） -->
     <link href="/assets/vendor/highlight.js/11.9.0/styles/github.min.css" rel="stylesheet"/>
     <!-- 引入预编译后的 WeatherTimeWidget 组件 -->
@@ -35,10 +36,16 @@
     <script defer src="assets/js/document-windows.js?v=20261026-document-windows-1"></script>
     <script defer src="assets/js/document-taskbar.js?v=20261026-document-windows-1"></script>
     <script defer src="assets/js/taskbar-experience.js?v=20261026-document-windows-1"></script>
-    <script src="dist-weather/weather-widget.umd.js?v=20261005-weather-geometry-1"></script>
+    <script src="dist-weather/weather-widget.umd.js?v=20261031-weather-touch-geometry-2"></script>
     <script defer src="cloud/browser/file-selection.js?v=20261012-coordinate-core-1"></script>
-    <script defer src="dist-window/window-manager-widget.js?v=20261020-system-dialogs-1"></script>
+    <script defer src="dist-window/window-manager-widget.js?v=20261031-weather-touch-geometry-2"></script>
     <script defer src="assets/js/app-registry.js?v=20261026-document-windows-1"></script>
+    <script defer src="assets/js/remote/remote-sdk.js?v=20261027-remote-center-1"></script>
+    <script defer src="assets/js/remote/remote-adapter.js?v=20261027-remote-center-1"></script>
+    <script defer src="assets/js/remote/webwindows-adapter.js?v=20261027-remote-center-1"></script>
+    <script defer src="assets/js/remote/remote-transport.js?v=20261027-remote-center-1"></script>
+    <script defer src="assets/js/remote/remote-viewer.js?v=20261027-remote-center-1"></script>
+    <script defer src="assets/js/remote/remote-agent.js?v=20261027-remote-center-1"></script>
     <script defer src="assets/js/file-types.js?v=20260930-filetypes-1"></script>
     <script defer src="assets/js/startup-manager.js?v=20260923-startup-1"></script>
     <script defer src="assets/js/function-sync.js?v=20260808-device-api-1"></script>
@@ -58,6 +65,11 @@
     <script defer="True" src="assets/js/snap_drag.js"></script>
     <script src="/assets/vendor/marked/12.0.2/marked.min.js"></script>
     <script src="/assets/vendor/dompurify/3.1.6/purify.min.js"></script>
+    <link rel="stylesheet" href="assets/css/planner.css?v=20261109-planner-1">
+    <script defer src="assets/js/planner-i18n.js?v=20261109-planner-1"></script>
+    <script defer src="assets/js/planner-store.js?v=20261109-planner-1"></script>
+    <script defer src="assets/js/planner-date-picker.js?v=20261109-planner-1"></script>
+    <script defer src="assets/js/planner.js?v=20261109-planner-1"></script>
 </head>
 <body>
 <header>
@@ -698,6 +710,7 @@
 <script src="assets/js/ai-file-tools.js?v=20260811-file-tool-1"></script>
 <script src="assets/js/desktalk.js?v=20261026-custom-mail-1"></script>
     <script src="assets/js/tw.js?v=20261025-language-residuals-1"></script>
+    <script src="assets/js/remote/i18n-remote.js?v=20261027-remote-center-1"></script>
     <script src="assets/js/i18n-shell.js?v=20261024-language-completeness-1"></script>
     <script src="assets/js/disaster-alerts.js?v=20261006-alerts-3"></script>
 <script src="assets/js/company-business-folder.js?v=20261012-coordinate-core-1"></script>

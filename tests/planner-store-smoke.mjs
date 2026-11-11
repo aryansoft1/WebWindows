@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { IDBFactory } from 'fake-indexeddb';
+
+const source = readFileSync(new URL('../assets/js/planner-store.js', import.meta.url), 'utf8');
+const window = { WebWindows: {}, crypto: { randomUUID: (() => { let id = 0; return () => `id-${++id}`; })() } };
+vm.runInNewContext(source, { window, Map, Set, Intl, Date, Object, JSON, Math, Number, String, Promise });
+const api = window.WebWindows.PlannerStore;
+const plain = value => JSON.parse(JSON.stringify(value));
+assert.equal(api.resolveLocal('2026-03-08', '02:30', 'America/New_York').kind, 'invalid', 'spring DST gap is rejected');
+assert.equal(api.resolveLocal('2026-11-01', '01:30', 'America/New_York').kind, 'ambiguous', 'autumn DST fold exposes both times');
+assert.deepEqual(plain(api.resolveLocal('2026-11-09', '10:00', 'Asia/Tokyo')), { kind: 'unique', instants: ['2026-11-09T01:00:00.000Z'] });
+assert.equal(api.resolveLocal('2032-02-29', '00:00', 'Asia/Tokyo').kind, 'unique');
+assert.equal(api.resolveLocal('2031-02-29', '00:00', 'Asia/Tokyo').kind, 'invalid');
+assert.equal(api.dateKey('2026-11-08T23:30:00Z', 'Asia/Tokyo'), '2026-11-09');
+
+const values = new Map();
+const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+let now = Date.parse('2026-11-09T00:44:00Z');
+const indexedDB = new IDBFactory();
+const delivered = [], errors = [];
+const options = { scope: 'smoke-user', storage, indexedDB, now: () => now, onDue: (event, meta) => delivered.push({ event, meta }), onError: error => errors.push(error.code) };
+const store = api.createStore(options);
+assert.deepEqual(plain(store.getPreferences()), { enabled: true, sound: false });
+assert.equal(store.list().length, 0, 'production store does not create sample events');
+const meeting = store.create({ title: '产品方案评审', startAt: '2026-11-09T01:00:00Z', endAt: '2026-11-09T02:00:00Z', timeZone: 'Asia/Tokyo', reminderMinutesBefore: 15, note: '原样保留' });
+assert.equal((await store.check()).length, 0, 'before reminder time');
+now += 60000;
+const secondTab = api.createStore(options);
+await Promise.all([store.check(), secondTab.check()]);
+assert.equal(delivered.length, 1, 'IndexedDB transaction elects exactly one tab');
+assert.equal(delivered[0].meta.late, false);
+await api.createStore(options).check();
+assert.equal(delivered.length, 1, 'refresh does not repeat the same reminder');
+store.snooze(meeting.id, 10);
+assert.equal(store.list()[0].startAt, meeting.startAt, 'snooze does not change event time');
+now += 10 * 60000;
+await store.check();
+assert.equal(delivered.length, 2, 'snoozed reminder fires at new reminder time');
+store.dismiss(meeting.id);
+await secondTab.check();
+assert.equal(delivered.length, 2, 'dismiss applies across tabs');
+
+store.update(meeting.id, { startAt: '2026-11-09T01:30:00Z', endAt: '2026-11-09T02:30:00Z' });
+now = Date.parse('2026-11-09T01:14:00Z');
+await store.check();
+assert.equal(delivered.length, 2, 'editing cancels the old schedule');
+now += 60000;
+store.setPreferences({ enabled: false, sound: true });
+await store.check();
+assert.equal(delivered.length, 2, 'global reminder switch suppresses delivery');
+store.setPreferences({ enabled: true });
+await store.check();
+assert.equal(delivered.length, 3, 'updated revision can deliver once');
+assert.equal(api.createStore({ ...options, scope: 'another-user' }).list().length, 0, 'local users are partitioned');
+
+const ended = store.create({ title: '过去安排', startAt: '2026-11-08T01:00:00Z', endAt: '2026-11-08T02:00:00Z', timeZone: 'Asia/Tokyo', reminderMinutesBefore: 15 });
+await store.check();
+assert.equal(delivered.length, 3, 'ended events do not ring after return');
+const late = store.create({ title: '休眠期间开始', startAt: '2026-11-09T01:10:00Z', endAt: '2026-11-09T03:00:00Z', timeZone: 'Asia/Tokyo', reminderMinutesBefore: 15 });
+await store.check();
+assert.equal(delivered.at(-1).event.id, late.id);
+assert.equal(delivered.at(-1).meta.late, true, 'late resume carries a silent-reminder hint');
+store.remove(late.id);
+store.remove(ended.id);
+assert.equal(store.list().length, 1);
+
+// Web Locks path also persists its claim before notifying other tabs.
+let lockChain = Promise.resolve();
+const locks = { request: (_name, _options, action) => { const result = lockChain.then(action); lockChain = result.catch(() => {}); return result; } };
+const lockOptions = { ...options, scope: 'lock-user', locks, indexedDB: undefined };
+const locked = api.createStore(lockOptions), lockedTab = api.createStore(lockOptions);
+locked.create({ title: 'Web Locks', startAt: '2026-11-09T01:30:00Z', endAt: '2026-11-09T02:30:00Z', timeZone: 'Asia/Tokyo', reminderMinutesBefore: 15 });
+const before = delivered.length;
+await Promise.all([locked.check(), lockedTab.check()]);
+assert.equal(delivered.length, before + 1);
+
+let releaseLock;
+const waitingLocks = { request: (_name, _options, action) => new Promise(resolve => { releaseLock = () => resolve(action()); }) };
+const cancelled = api.createStore({ ...options, scope: 'cancelled', locks: waitingLocks });
+cancelled.create({ title: 'Cancelled session', startAt: '2026-11-09T01:30:00Z', endAt: '2026-11-09T02:30:00Z', timeZone: 'Asia/Tokyo', reminderMinutesBefore: 15 });
+const cancellationCount = delivered.length;
+const pendingCheck = cancelled.check();
+cancelled.stop();
+releaseLock();
+await pendingCheck;
+assert.equal(delivered.length, cancellationCount, 'stopping a user session cancels in-flight reminder delivery');
+
+const broken = api.createStore({ ...options, scope: 'broken' });
+values.set(broken.keys.events, '{not-json');
+assert.throws(() => broken.create({ title: 'x', startAt: meeting.startAt, endAt: meeting.endAt, timeZone: 'UTC', reminderMinutesBefore: 0 }), error => error.code === 'corrupt-storage');
+assert.equal(values.get(broken.keys.events), '{not-json', 'damaged data is preserved');
+assert.deepEqual(errors, []);
+
+// Fake timers establish that startup schedules and stop removes the timer, without waiting.
+const timers = new Map(); let timerId = 0;
+const timed = api.createStore({ ...options, scope: 'timed', setTimeout: (fn, delay) => { timers.set(++timerId, { fn, delay }); return timerId; }, clearTimeout: id => timers.delete(id) });
+await timed.start();
+assert.equal(timers.size, 1);
+assert.ok([...timers.values()][0].delay <= 60000);
+timed.stop();
+assert.equal(timers.size, 0);
+const unsupported = api.createStore({ ...options, scope: 'unsupported', indexedDB: null, onError: () => {}, setTimeout: (fn, delay) => { timers.set(++timerId, { fn, delay }); return timerId; }, clearTimeout: id => timers.delete(id) });
+unsupported.create({ title: 'No coordination', startAt: '2026-11-09T01:30:00Z', endAt: '2026-11-09T02:30:00Z', timeZone: 'Asia/Tokyo', reminderMinutesBefore: 15 });
+await unsupported.start();
+assert.equal(unsupported.getError().code, 'reminder-coordination-unavailable');
+assert.equal([...timers.values()][0].delay, 60000, 'unsupported coordination backs off instead of repeatedly scanning');
+unsupported.stop();
+values.clear();
+console.log('PASS planner store: local user data, DST gap/fold, exact/snoozed/late reminders, both atomic multi-tab claims, editing/removal, refresh dedupe, damaged storage and fake timers.');

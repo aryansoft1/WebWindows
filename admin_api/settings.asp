@@ -1,9 +1,8 @@
 <%@LANGUAGE="VBSCRIPT" CODEPAGE="65001"%>
 <!--#include file="../inc/conn.asp"-->
+<!--#include file="../inc/json-charset.asp"-->
 <!--#include file="../inc/admin-security.asp"-->
 <%
-Response.ContentType = "application/json"
-Response.Charset = "UTF-8"
 Response.CodePage = 65001
 Dim action, method, cmd, rs, json, adminId
 action = LCase(Trim(CStr(Request("action"))))
@@ -60,7 +59,7 @@ If action = "save" And method = "POST" Then
   Set cmd.ActiveConnection = conn
   cmd.CommandType = 1
   cmd.CommandText = "UPDATE webwindows_users SET nickname=? WHERE id=? AND username='admin'"
-  cmd.Parameters.Append cmd.CreateParameter("nickname", 200, 1, 100, nickname)
+  cmd.Parameters.Append cmd.CreateParameter("nickname", 201, 1, 100, nickname)
   cmd.Parameters.Append cmd.CreateParameter("id", 3, 1, , adminId)
   cmd.Execute
   Set cmd = Nothing
@@ -70,7 +69,7 @@ If action = "save" And method = "POST" Then
   cmd.CommandText = "INSERT INTO webwindows_admin_settings(setting_key,setting_value) VALUES (?,?) " & _
     "ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)"
   cmd.Parameters.Append cmd.CreateParameter("key", 200, 1, 64, "system_name")
-  cmd.Parameters.Append cmd.CreateParameter("value", 200, 1, 1000, systemName)
+  cmd.Parameters.Append cmd.CreateParameter("value", 201, 1, 1000, systemName)
   cmd.Execute
   Set cmd = Nothing
   Set cmd = Server.CreateObject("ADODB.Command")
@@ -108,7 +107,7 @@ If action = "password" And method = "POST" Then
   cmd.CommandType = 1
   cmd.CommandText = "SELECT id FROM webwindows_users WHERE id=? AND username='admin' AND password=MD5(?) LIMIT 1"
   cmd.Parameters.Append cmd.CreateParameter("id", 3, 1, , adminId)
-  cmd.Parameters.Append cmd.CreateParameter("password", 200, 1, 128, oldPassword)
+  cmd.Parameters.Append cmd.CreateParameter("password", 201, 1, 128, oldPassword)
   Set rs = cmd.Execute
   If rs.EOF Then AdminSecurityFail 400, "OLD_PASSWORD_INVALID", "旧密码不正确。", "valid", "same-origin"
   rs.Close
@@ -117,7 +116,7 @@ If action = "password" And method = "POST" Then
   Set cmd.ActiveConnection = conn
   cmd.CommandType = 1
   cmd.CommandText = "UPDATE webwindows_users SET password=MD5(?) WHERE id=? AND username='admin'"
-  cmd.Parameters.Append cmd.CreateParameter("password", 200, 1, 128, newPassword)
+  cmd.Parameters.Append cmd.CreateParameter("password", 201, 1, 128, newPassword)
   cmd.Parameters.Append cmd.CreateParameter("id", 3, 1, , adminId)
   cmd.Execute
   AdminSecurityAudit "admin-password", "success", "valid", AdminSecurityOriginCategory()

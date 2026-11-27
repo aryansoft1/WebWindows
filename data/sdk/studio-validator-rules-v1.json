@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "contract": "webwindows-studio-validator-rules-v1",
-  "validatorVersion": "1.1.0",
+  "validatorVersion": "1.0.0",
   "rules": [
     { "ruleId": "WWM001", "category": "manifest", "defaultSeverity": "error", "title": "Manifest JSON" },
     { "ruleId": "WWM002", "category": "manifest", "defaultSeverity": "error", "title": "Manifest Schema" },
@@ -13,8 +13,6 @@
     { "ruleId": "WWM008", "category": "manifest", "defaultSeverity": "error", "title": "Forbidden permission declaration" },
     { "ruleId": "WWM009", "category": "manifest", "defaultSeverity": "error", "title": "Unsupported SDK API version" },
     { "ruleId": "WWM010", "category": "manifest", "defaultSeverity": "warning", "title": "API permission declaration required" },
-    { "ruleId": "WWM011", "category": "manifest", "defaultSeverity": "error", "title": "Manifest v2 required for new applications" },
-    { "ruleId": "WWM012", "category": "manifest", "defaultSeverity": "error", "title": "System-only Manifest values are forbidden" },
     { "ruleId": "WWP001", "category": "package", "defaultSeverity": "error", "title": "Root manifest" },
     { "ruleId": "WWP002", "category": "package", "defaultSeverity": "error", "title": "Safe normalized path" },
     { "ruleId": "WWP003", "category": "package", "defaultSeverity": "error", "title": "File count" },

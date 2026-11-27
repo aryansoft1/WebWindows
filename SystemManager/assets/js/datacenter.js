@@ -50,6 +50,9 @@
       const row = document.createElement("tr");
       addCell(row, center.name || "");
       addCell(row, center.api_url || "");
+      addCell(row, (center.function_repository_enabled ? "可分配" : "未启用") +
+        (center.repository_key ? " · " + center.repository_key : "") +
+        (center.function_repository_url ? " · " + center.function_repository_url : ""));
       addCell(row, `${center.enabled ? "已启用" : "已停用"} · ${center.user_quota_mb} MB${center.api_key_configured ? " · Key 已配置" : ""}`);
       addCell(row, `${center.status || "未检测"}${center.last_check_time ? ` · ${center.last_check_time}` : ""}${center.last_check_detail ? ` · ${center.last_check_detail}` : ""}`);
       const actions = addCell(row, "");
@@ -70,6 +73,8 @@
     field("centerDescription").value = center?.description || "";
     field("centerQuota").value = center?.user_quota_mb || 1024;
     field("centerEnabled").value = center?.enabled === false ? "0" : "1";
+    field("centerFunctionRepositoryUrl").value = center?.function_repository_url || "";
+    field("centerFunctionRepositoryEnabled").checked = center?.function_repository_enabled === true;
     field("dataCenterModal").classList.remove("hidden");
   }
   function edit(center) { open(center); }
@@ -84,7 +89,9 @@
         api_key: field("centerApiKey").value,
         description: field("centerDescription").value.trim(),
         user_quota_mb: field("centerQuota").value,
-        enabled: field("centerEnabled").value
+        enabled: field("centerEnabled").value,
+        function_repository_enabled: field("centerFunctionRepositoryEnabled").checked ? "1" : "0",
+        function_repository_url: field("centerFunctionRepositoryUrl").value.trim()
       });
       close();
       await load();

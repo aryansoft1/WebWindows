@@ -2258,22 +2258,6 @@ function closeSettingsSheet(){
     return fetch(MAIL_CENTER_API, { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/x-www-form-urlencoded','X-WebWindows-Mail-Center':'1'}, body:new URLSearchParams(data).toString() })
       .then(function(response){ return response.json().then(function(json){ if(!response.ok || !json.ok) throw new Error(json.error || '讯址中心请求失败'); return json; }); });
   }
-  function mailboxConnectionErrorText(code){
-    var messages={
-      'login required':'请先登录 WebWindows。',
-      invalid_mailbox:'邮箱地址格式不正确，请检查后重试。',
-      invalid_credential:'请输入邮箱密码或客户端授权码。',
-      provider_not_supported:'暂时无法自动识别此邮箱服务商；可展开高级设置，或稍后再试。',
-      invalid_server_settings:'高级设置中的邮箱连接信息无效。',
-      receive_auth_failed:'邮箱服务拒绝了登录信息。请核对邮箱密码或客户端授权码，并确认邮箱允许邮件客户端登录。',
-      send_auth_failed:'收信连接正常，但邮箱未允许发信。请检查邮箱授权信息或发信权限。',
-      receive_unavailable:'暂时无法连接邮箱收件服务，请稍后重试。',
-      send_unavailable:'收信连接正常，但暂时无法连接邮箱发信服务。',
-      receive_failed:'暂时无法连接邮箱收件服务，请稍后重试。',
-      send_failed:'暂时无法连接邮箱发信服务，请稍后重试。'
-    };
-    return messages[code]||'暂时未能连接邮箱。请核对邮箱密码或客户端授权码；若仍失败，请检查邮箱是否允许邮件客户端登录。';
-  }
 
   function getMessages(){
     try {
@@ -2353,7 +2337,7 @@ function closeSettingsSheet(){
       var remove = document.createElement('button'); remove.type = 'button'; remove.dataset.addressAction = 'remove'; remove.dataset.addressId = address.id; setText(remove, '移除'); controls.appendChild(remove); row.appendChild(controls); list.appendChild(row);
     });
     var center = document.getElementById('mailbox-center-status');
-    if (center) setText(center, addresses.length ? '已添加 ' + addresses.length + ' 个邮箱。' : '尚未配置邮箱。添加并连接后即可收信和发信。');
+  if (center) setText(center, addresses.length ? '已登记 ' + addresses.length + ' 个邮件服务器讯址。' : '尚未配置讯址；添加后可通过 IMAP 收信、SMTP 发信。');
   }
   function checkMailCenter(){
     var center = document.getElementById('mailbox-center-status');
@@ -2363,11 +2347,11 @@ function closeSettingsSheet(){
     fetch(MAIL_CENTER_API + '?action=health', { credentials: 'same-origin' })
       .then(function(response){ if (!response.ok) throw new Error('status unavailable'); return response.json(); })
       .then(function(status){
-        if (status.ok && status.configured) setText(center, '邮箱服务已就绪，可以添加并管理邮箱。');
-        else if (status.ok) setText(center, '邮箱服务尚未完成设置，请联系管理员。');
-        else setText(center, '邮箱服务正在启动，请稍后重试。');
+        if (status.ok && status.configured) setText(center, '讯址中心就绪：MailKit ' + (status.mailKitVersion || '') + '；支持预设及自定义 IMAP/SMTP 服务器。');
+        else if (status.ok) setText(center, '讯址中心已部署，但尚未完成数据库、数据表或加密密钥配置（' + (status.configurationStatus || 'unknown') + '）。');
+        else setText(center, '讯址中心正在启动，请稍后重试。');
       })
-      .catch(function(){ setText(center, '邮箱服务暂不可用，请稍后重试或联系管理员。'); });
+      .catch(function(){ setText(center, '讯址中心尚未部署或不可访问；请先完成 MailKit 部署。'); });
   }
   function render(){
     renderSummary();
@@ -2497,89 +2481,56 @@ function closeSettingsSheet(){
     if (!to || !body) { status.style.color = '#b42318'; setText(status, '请填写收件人和正文。'); return; }
     var account=selectedRemoteAccount();
     if(!account){ status.style.color='#b42318'; setText(status,'请先在讯址设置中添加并保存讯址。'); return; }
-    status.style.color='#667085'; setText(status,'正在发送邮件…');
-    mailCenter('send',{accountId:account.id,to:to,subject:subject,body:body}).then(function(){form.reset();status.style.color='#067647';setText(status,'邮件已发送。');remoteFolderRequestedAt[account.id+':sent']=0;loadRemoteFolder('sent',true);render(); }).catch(function(error){status.style.color='#b42318';setText(status,'邮件未能发送。'+mailboxConnectionErrorText(error.message));});
+    status.style.color='#667085'; setText(status,'正在通过讯址中心邮送…');
+    mailCenter('send',{accountId:account.id,to:to,subject:subject,body:body}).then(function(){form.reset();status.style.color='#067647';setText(status,'邮件已通过 SMTP 邮送。');remoteFolderRequestedAt[account.id+':sent']=0;loadRemoteFolder('sent',true);render(); }).catch(function(error){status.style.color='#b42318';setText(status,'邮送失败：'+error.message);});
   });
   var addressForm = document.getElementById('mailbox-address-form');
+  var providerSelect=document.getElementById('mailbox-address-provider');
   var customServerConfig=document.getElementById('mailbox-custom-server-config');
-  var mailboxAddressInput=document.getElementById('mailbox-address-value');
-  var mailboxAddressHint=document.getElementById('mailbox-address-hint');
-  var manualServerEdited=false;
-  function detectMailboxPreset(address){
-    var domain=(address.split('@').pop()||'').trim().toLowerCase();
+  function applyMailServerPreset(){
+    if(!providerSelect) return;
+    var p=providerSelect.value;
     var presets={
-      'qq.com':{name:'QQ 邮箱',imapHost:'imap.qq.com',smtpHost:'smtp.qq.com',smtpPort:'465',smtpSecurity:'ssl'},
-      'gmail.com':{name:'Gmail',imapHost:'imap.gmail.com',smtpHost:'smtp.gmail.com',smtpPort:'465',smtpSecurity:'ssl'},
-      'googlemail.com':{name:'Gmail',imapHost:'imap.gmail.com',smtpHost:'smtp.gmail.com',smtpPort:'465',smtpSecurity:'ssl'},
-      '163.com':{name:'163 邮箱',imapHost:'imap.163.com',smtpHost:'smtp.163.com',smtpPort:'465',smtpSecurity:'ssl'},
-      '126.com':{name:'126 邮箱',imapHost:'imap.126.com',smtpHost:'smtp.126.com',smtpPort:'465',smtpSecurity:'ssl'},
-      'yeah.net':{name:'Yeah 邮箱',imapHost:'imap.yeah.net',smtpHost:'smtp.yeah.net',smtpPort:'465',smtpSecurity:'ssl'},
-      'outlook.com':{name:'Outlook 邮箱',imapHost:'outlook.office365.com',smtpHost:'smtp-mail.outlook.com',smtpPort:'587',smtpSecurity:'starttls'},
-      'hotmail.com':{name:'Outlook 邮箱',imapHost:'outlook.office365.com',smtpHost:'smtp-mail.outlook.com',smtpPort:'587',smtpSecurity:'starttls'},
-      'live.com':{name:'Outlook 邮箱',imapHost:'outlook.office365.com',smtpHost:'smtp-mail.outlook.com',smtpPort:'587',smtpSecurity:'starttls'},
-      'yahoo.com':{name:'Yahoo 邮箱',imapHost:'imap.mail.yahoo.com',smtpHost:'smtp.mail.yahoo.com',smtpPort:'465',smtpSecurity:'ssl'},
-      'icloud.com':{name:'iCloud 邮箱',imapHost:'imap.mail.me.com',smtpHost:'smtp.mail.me.com',smtpPort:'587',smtpSecurity:'starttls'},
-      'zoho.com':{name:'Zoho 邮箱',imapHost:'imap.zoho.com',smtpHost:'smtp.zoho.com',smtpPort:'465',smtpSecurity:'ssl'}
+      qq:{imapHost:'imap.qq.com',imapPort:'993',imapSecurity:'ssl',smtpHost:'smtp.qq.com',smtpPort:'465',smtpSecurity:'ssl'},
+      gmail:{imapHost:'imap.gmail.com',imapPort:'993',imapSecurity:'ssl',smtpHost:'smtp.gmail.com',smtpPort:'465',smtpSecurity:'ssl'},
+      custom:{imapHost:'imap.163.com',imapPort:'993',imapSecurity:'ssl',smtpHost:'smtp.163.com',smtpPort:'465',smtpSecurity:'ssl'}
     };
-    if(presets[domain]) return presets[domain];
-    if(domain && /^[a-z0-9.-]+$/.test(domain)) return {name:'此邮箱服务商',imapHost:'imap.'+domain,smtpHost:'smtp.'+domain,smtpPort:'465',smtpSecurity:'ssl'};
-    return null;
-  }
-  function updateMailboxHint(){
-    if(!mailboxAddressHint||!mailboxAddressInput) return;
-    var preset=detectMailboxPreset(mailboxAddressInput.value.trim());
-    mailboxAddressHint.textContent=preset
-      ? '已识别为 '+preset.name+'；讯筒会自动配置连接。若服务商要求，请填写邮箱客户端授权码。'
-      : '输入邮箱后，讯筒会自动识别服务商。部分邮箱需要先在邮箱安全设置中允许邮件客户端登录。';
-  }
-  function fillManualServerPreset(){
-    if(manualServerEdited) return;
-    var preset=detectMailboxPreset(mailboxAddressInput?mailboxAddressInput.value.trim():'');
-    if(!preset) return;
+    var preset=presets[p]||presets.custom;
     document.getElementById('mailbox-imap-host').value=preset.imapHost;
-    document.getElementById('mailbox-imap-port').value='993';
-    document.getElementById('mailbox-imap-security').value='ssl';
+    document.getElementById('mailbox-imap-port').value=preset.imapPort;
+    document.getElementById('mailbox-imap-security').value=preset.imapSecurity;
     document.getElementById('mailbox-smtp-host').value=preset.smtpHost;
     document.getElementById('mailbox-smtp-port').value=preset.smtpPort;
     document.getElementById('mailbox-smtp-security').value=preset.smtpSecurity;
+    if(customServerConfig) customServerConfig.style.display=p==='custom'?'flex':'none';
   }
-  ['mailbox-imap-host','mailbox-imap-port','mailbox-imap-security','mailbox-smtp-host','mailbox-smtp-port','mailbox-smtp-security'].forEach(function(id){var field=document.getElementById(id);if(field)field.addEventListener('input',function(){manualServerEdited=true;});});
-  if(mailboxAddressInput) mailboxAddressInput.addEventListener('input',function(){updateMailboxHint();fillManualServerPreset();});
-  if(customServerConfig) customServerConfig.addEventListener('toggle',function(){if(customServerConfig.open) fillManualServerPreset();});
-  updateMailboxHint();
-  fillManualServerPreset();
+  if(providerSelect){providerSelect.addEventListener('change',applyMailServerPreset);applyMailServerPreset();}
   if (addressForm) addressForm.addEventListener('submit', function(event){
     event.preventDefault();
     var name = document.getElementById('mailbox-address-name').value.trim();
     var address = document.getElementById('mailbox-address-value').value.trim().toLowerCase();
-    var manualSettings=!!(customServerConfig&&customServerConfig.open);
-    var provider=manualSettings?'custom':'auto';
+    var provider = document.getElementById('mailbox-address-provider').value;
+    var imapHost=document.getElementById('mailbox-imap-host').value.trim(), imapPort=document.getElementById('mailbox-imap-port').value || '993', imapSecurity=document.getElementById('mailbox-imap-security').value;
+    var smtpHost=document.getElementById('mailbox-smtp-host').value.trim(), smtpPort=document.getElementById('mailbox-smtp-port').value || '465', smtpSecurity=document.getElementById('mailbox-smtp-security').value;
     var password = document.getElementById('mailbox-address-password').value;
     var status = document.getElementById('mailbox-address-status');
     var saved = false;
-    var connectionVerified = false;
     if (!address || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { status.style.color = '#b42318'; setText(status, '请输入有效的邮箱地址。'); return; }
-    if (!password) { status.style.color = '#b42318'; setText(status, '请输入邮箱密码或客户端授权码。'); return; }
-    var payload={provider:provider,displayName:name||address,email:address,appPassword:password};
-    if(manualSettings){
-      var imapHost=document.getElementById('mailbox-imap-host').value.trim(), imapPort=document.getElementById('mailbox-imap-port').value || '993', imapSecurity=document.getElementById('mailbox-imap-security').value;
-      var smtpHost=document.getElementById('mailbox-smtp-host').value.trim(), smtpPort=document.getElementById('mailbox-smtp-port').value || '465', smtpSecurity=document.getElementById('mailbox-smtp-security').value;
+    var addresses = getAddresses();
+    if (!password) { status.style.color = '#b42318'; setText(status, '请输入邮箱授权码。'); return; }
+    if(provider==='custom'){
       var hostPattern=/^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
       var imapPortNumber=Number(imapPort),smtpPortNumber=Number(smtpPort);
-      if(!hostPattern.test(imapHost)||!hostPattern.test(smtpHost)){status.style.color='#b42318';setText(status,'高级设置中的邮箱服务地址无效。');return;}
-      if(!Number.isInteger(imapPortNumber)||imapPortNumber<1||imapPortNumber>65535||!Number.isInteger(smtpPortNumber)||smtpPortNumber<1||smtpPortNumber>65535){status.style.color='#b42318';setText(status,'高级设置中的端口号无效。');return;}
-      payload.imapHost=imapHost;payload.imapPort=String(imapPortNumber);payload.imapSecurity=imapSecurity;
-      payload.smtpHost=smtpHost;payload.smtpPort=String(smtpPortNumber);payload.smtpSecurity=smtpSecurity;
+      if(!hostPattern.test(imapHost)||!hostPattern.test(smtpHost)){status.style.color='#b42318';setText(status,'请填写有效的 IMAP 与 SMTP 主机名。');return;}
+      if(!Number.isInteger(imapPortNumber)||imapPortNumber<1||imapPortNumber>65535||!Number.isInteger(smtpPortNumber)||smtpPortNumber<1||smtpPortNumber>65535){status.style.color='#b42318';setText(status,'IMAP 与 SMTP 端口必须为 1–65535 的整数。');return;}
+      imapPort=String(imapPortNumber);smtpPort=String(smtpPortNumber);
     }
-    var submitButton=addressForm.querySelector('button[type="submit"]');
-    if(submitButton){submitButton.disabled=true;submitButton.textContent='正在连接…';}
-    status.style.color = '#667085'; setText(status, '正在连接邮箱并检查收信、发信；不会发送测试邮件…');
-    mailCenter('test-connection',payload)
-      .then(function(result){connectionVerified=true;setText(status,'连接正常，正在保存邮箱…');return mailCenter('account-save',payload).then(function(){saved=true;return result;});})
-      .then(function(result){return loadRemoteAccounts(true).then(function(accounts){if(!accounts.some(function(a){return a.address===address;})) throw new Error('saved_but_unavailable');return result;});})
-      .then(function(result){addressForm.reset();manualServerEdited=false;if(customServerConfig)customServerConfig.open=false;updateMailboxHint();fillManualServerPreset();status.style.color='#067647';setText(status,'邮箱已连接，可以收信和发信（收件箱当前 '+result.messageCount+' 封）。');render();})
-      .catch(function(error){status.style.color='#b42318';setText(status,saved?'邮箱连接正常，但保存状态暂未同步，请稍后刷新。':connectionVerified?'邮箱连接正常，但暂时无法保存，请稍后重试或联系管理员。':mailboxConnectionErrorText(error.message));})
-      .finally(function(){if(submitButton){submitButton.disabled=false;submitButton.textContent='连接邮箱';}});
+    status.style.color = '#667085'; setText(status, '正在加密保存并验证 IMAP 与 SMTP 登录（不会发送邮件）…');
+    mailCenter('account-save', { provider:provider, displayName:name || address, email:address, appPassword:password, imapHost:imapHost, imapPort:imapPort, imapSecurity:imapSecurity, smtpHost:smtpHost, smtpPort:smtpPort, smtpSecurity:smtpSecurity })
+      .then(function(){ saved = true; return loadRemoteAccounts(true); })
+      .then(function(accounts){ var account=accounts.filter(function(a){return a.address===address;})[0]; if(!account) throw new Error('讯址保存后无法读取'); return mailCenter('test-mailbox',{accountId:account.id}); })
+      .then(function(result){ addressForm.reset(); applyMailServerPreset(); status.style.color='#067647'; setText(status,'讯址已加密保存，IMAP 与 SMTP 登录验证通过（收件箱当前 ' + result.messageCount + ' 封）。'); render(); })
+      .catch(function(error){ status.style.color='#b42318'; setText(status,(saved ? '讯址已保存，但连接验证失败：' : '讯址未保存：') + error.message + (saved ? '。请检查授权码、主机名、端口及加密方式。' : '')); });
   });
   initialMessages(); render(); showTab('manage');
   window.addEventListener('webwindows:auth-state', function(event){

@@ -47,6 +47,12 @@ Select Case extension
   Case "ogv": mimeType = "video/ogg"
   Case "mkv": mimeType = "video/x-matroska"
   Case "zip": mimeType = "application/zip"
+  Case "7z": mimeType = "application/x-7z-compressed"
+  Case "rar": mimeType = "application/vnd.rar"
+  Case "tar": mimeType = "application/x-tar"
+  Case "gz", "tgz": mimeType = "application/gzip"
+  Case "bz2": mimeType = "application/x-bzip2"
+  Case "xz": mimeType = "application/x-xz"
 End Select
 Set fso = Nothing
 

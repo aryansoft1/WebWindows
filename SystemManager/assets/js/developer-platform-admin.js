@@ -7,6 +7,8 @@
   const RELEASE_ID_PLACEHOLDER = "__WEBWINDOWS_SERVER_RELEASE_ID__";
   let developers = [];
   let submissions = [];
+  let dataCenters = [];
+  let pendingPublishSubmission = null;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -78,6 +80,7 @@
       const row = document.createElement("tr");
       const identity = document.createElement("td");
       identity.append(element("strong", "", developer.displayName), element("small", "", `ID ${developer.id}`));
+      identity.appendChild(element("small", "", developer.companyName || "个人开发者"));
       row.appendChild(identity);
       row.appendChild(element("td", "", developer.username || `用户 ${developer.userId}`));
       row.appendChild(element("td", "", developer.keyPrefix ? `${developer.keyPrefix}…` : "尚未生成"));
@@ -181,8 +184,7 @@
     return entry;
   }
 
-  async function publishSubmission(submission) {
-    if (!window.confirm(`将 ${submission.appId} ${submission.version} 发布到功能仓库吗？`)) return;
+  async function commitSubmissionPublication(submission, dataCenterKey) {
     setStatus("正在合并 Manifest 并发布功能目录……");
     const catalogPayload = await request(CATALOG_API, "", null, CATALOG_HEADERS);
     const catalog = structuredClone(catalogPayload.catalog);
@@ -229,6 +231,16 @@
       network: "none",
       sameOrigin: false
     };
+    manifest.publisher = {
+      type: "developer",
+      publisherId: String(submission.developerId),
+      authorName: "__WEBWINDOWS_SERVER_PUBLISHER_NAME__",
+      companyName: "__WEBWINDOWS_SERVER_COMPANY_NAME__"
+    };
+    manifest.hosting = {
+      dataCenterKey: dataCenterKey || "main",
+      deliveryMode: dataCenterKey && dataCenterKey !== "main" ? "data-center" : "main-origin"
+    };
     const index = catalog.apps.findIndex((app) => app.id === manifest.id);
     if (index >= 0) catalog.apps[index] = manifest;
     else catalog.apps.push(manifest);
@@ -243,9 +255,38 @@
     body.set("note", `开发者提交：${submission.appId} ${submission.version}`);
     body.set("catalogJson", JSON.stringify(catalog));
     body.set("submissionId", submission.id);
+    body.set("dataCenterKey", dataCenterKey || "main");
     await request(API_URL, "publish-release", { method: "POST", body });
     await loadPlatform();
     setStatus(`${submission.appId} ${submission.version} 已发布。`, "success");
+  }
+
+  function publishSubmission(submission) {
+    pendingPublishSubmission = submission;
+    document.getElementById("releasePlacementTitle").textContent =
+      submission.appId + " " + submission.version + " · " +
+      (submission.developerName || submission.username || "开发者") + " · " +
+      (submission.companyName || "个人开发者");
+    document.getElementById("releaseDataCenter").value = "main";
+    document.getElementById("releasePlacementDialog").showModal();
+  }
+
+  async function loadDataCenters() {
+    try {
+      const response = await window.WebWindowsAdminSecurity.read("/admin_api/getDatacenters.asp", "system-manager");
+      dataCenters = await response.json();
+      const select = document.getElementById("releaseDataCenter");
+      const options = [new Option("主站（保留主站下载）", "main")];
+      dataCenters.filter((center) => center.enabled && center.function_repository_enabled &&
+        center.repository_key && center.function_repository_url && center.api_key_configured)
+        .forEach((center) => options.push(new Option(
+          center.name + " · " + center.repository_key + "（发布时同步功能包）",
+          center.repository_key
+        )));
+      select.replaceChildren(...options);
+    } catch (_) {
+      dataCenters = [];
+    }
   }
 
   async function changeReleaseStatus(submission, status) {
@@ -283,7 +324,8 @@
       const appCell = document.createElement("td");
       appCell.append(element("strong", "", submission.appId), element("small", "", submission.version));
       row.appendChild(appCell);
-      row.appendChild(element("td", "", submission.developerName || submission.username));
+      row.appendChild(element("td", "", (submission.developerName || submission.username) +
+        " · " + (submission.companyName || "个人开发者")));
       const integrityCell = document.createElement("td");
       integrityCell.append(
         element("strong", submission.packageReady ? "package-ready" : "package-missing",
@@ -300,6 +342,11 @@
         element("small", "", submission.reviewDecision
           ? `Approved: ${submission.reviewDecision.approvedPermissions.join(", ") || "none"}; Denied: ${submission.reviewDecision.deniedPermissions.join(", ") || "none"}`
           : "Review approved ≠ Runtime enabled"),
+        ...(submission.publishedRelease
+          ? [element("small", "", "资源归属：" +
+              (submission.publishedRelease.dataCenterKey === "main"
+                ? "主站" : submission.publishedRelease.dataCenterKey || "主站"))]
+          : []),
         element("small", "", submission.publishedRelease
           ? `Release ${submission.publishedRelease.publishedReleaseId}: ${submission.publishedRelease.releaseStatus}`
           : "Published release: none"),
@@ -351,7 +398,8 @@
     try {
       const [developerPayload, submissionPayload] = await Promise.all([
         request(API_URL, "developers"),
-        request(API_URL, "submissions")
+        request(API_URL, "submissions"),
+        loadDataCenters()
       ]);
       developers = developerPayload.developers || [];
       submissions = submissionPayload.submissions || [];
@@ -365,6 +413,19 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("refreshPlatform").addEventListener("click", loadPlatform);
+    document.getElementById("confirmReleasePublication").addEventListener("click", async (event) => {
+      event.preventDefault();
+      if (!pendingPublishSubmission) return;
+      const submission = pendingPublishSubmission;
+      pendingPublishSubmission = null;
+      const dataCenterKey = document.getElementById("releaseDataCenter").value || "main";
+      document.getElementById("releasePlacementDialog").close();
+      try {
+        await commitSubmissionPublication(submission, dataCenterKey);
+      } catch (error) {
+        setStatus(error.message || "功能发布失败。", "error");
+      }
+    });
     loadPlatform();
   });
 })();

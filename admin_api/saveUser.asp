@@ -73,19 +73,19 @@ If userId = 0 Then
   cmd.CommandText = "INSERT INTO webwindows_users " & _
     "(username,password,nickname,avatar,email,data_center_id,expired_at) " & _
     "VALUES (?,MD5(?),?,?,?,?,NULL)"
-  cmd.Parameters.Append cmd.CreateParameter("username", 200, 1, 50, username)
-  cmd.Parameters.Append cmd.CreateParameter("password", 200, 1, 128, password)
+  cmd.Parameters.Append cmd.CreateParameter("username", 201, 1, 50, username)
+  cmd.Parameters.Append cmd.CreateParameter("password", 201, 1, 128, password)
 ElseIf password <> "" Then
   cmd.CommandText = "UPDATE webwindows_users SET username=?,password=MD5(?)," & _
     "nickname=?,avatar=?,email=?,data_center_id=?,expired_at=NULL WHERE id=?"
-  cmd.Parameters.Append cmd.CreateParameter("username", 200, 1, 50, username)
-  cmd.Parameters.Append cmd.CreateParameter("password", 200, 1, 128, password)
+  cmd.Parameters.Append cmd.CreateParameter("username", 201, 1, 50, username)
+  cmd.Parameters.Append cmd.CreateParameter("password", 201, 1, 128, password)
 Else
   cmd.CommandText = "UPDATE webwindows_users SET username=?,nickname=?,avatar=?," & _
     "email=?,data_center_id=?,expired_at=NULL WHERE id=?"
-  cmd.Parameters.Append cmd.CreateParameter("username", 200, 1, 50, username)
+  cmd.Parameters.Append cmd.CreateParameter("username", 201, 1, 50, username)
 End If
-cmd.Parameters.Append cmd.CreateParameter("nickname", 200, 1, 100, nickname)
+cmd.Parameters.Append cmd.CreateParameter("nickname", 201, 1, 100, nickname)
 cmd.Parameters.Append cmd.CreateParameter("avatar", 200, 1, 500, avatar)
 cmd.Parameters.Append cmd.CreateParameter("email", 200, 1, 255, email)
 cmd.Parameters.Append cmd.CreateParameter("center", 3, 1, , centerId)

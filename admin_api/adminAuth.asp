@@ -9,9 +9,23 @@ Response.CacheControl = "no-cache"
 Response.AddHeader "Pragma", "no-cache"
 Response.AddHeader "X-Content-Type-Options", "nosniff"
 
+' 不赌 IsNull：会话失效时 Session("username") 交给这里的是判不出的空值，
+' CStr 会抛「无效使用 Null」，?action=status 整页 500，后台连会话都建立不起来。
+' 任何转不成字符串的取值一律降级为空串。
 Function JsonText(ByVal value)
-  Dim text
-  If IsNull(value) Then text = "" Else text = CStr(value)
+  Dim text, convertedCode
+  text = ""
+  If Not IsNull(value) And Not IsEmpty(value) Then
+    If VarType(value) <> vbObject Then
+      On Error Resume Next
+      Err.Clear
+      text = CStr(value)
+      convertedCode = Err.Number
+      Err.Clear
+      On Error GoTo 0
+      If convertedCode <> 0 Then text = ""
+    End If
+  End If
   text = Replace(text, "\", "\\")
   text = Replace(text, Chr(34), "\" & Chr(34))
   text = Replace(text, vbCrLf, "\n")

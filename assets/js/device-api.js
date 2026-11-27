@@ -319,6 +319,16 @@
   }
 
   function applyVisualBrightness() {
+    const nativeBacklight = adapter?.native === true &&
+      adapter.runtimeInfo?.capabilities?.display === true &&
+      typeof adapter.bridge?.getScreenBrightness === "function" &&
+      typeof adapter.bridge?.setScreenBrightness === "function";
+    if (nativeBacklight) {
+      document.documentElement?.style?.setProperty("--webwindows-visual-brightness", "1");
+      document.body?.classList?.remove("webwindows-visual-brightness");
+      document.body?.style?.removeProperty("filter");
+      return;
+    }
     document.documentElement?.style?.setProperty("--webwindows-visual-brightness", String(brightness));
     if (!document.body) return;
     document.body.classList?.add("webwindows-visual-brightness");

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Remote Center">
+  <defs>
+    <linearGradient id="rcScreen" x1="8" y1="8" x2="56" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3ea0ff"/>
+      <stop offset="1" stop-color="#0078d7"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="12" width="52" height="34" rx="5" fill="url(#rcScreen)"/>
+  <rect x="10" y="16" width="44" height="26" rx="3" fill="#0b2a45" opacity=".55"/>
+  <rect x="24" y="50" width="16" height="3" rx="1.5" fill="#0078d7" opacity=".7"/>
+  <path d="M30 24.5l14 6.2-5.6 1.9 3.4 5.6-3.1 1.9-3.4-5.7-4 4.2z" fill="#ffffff"/>
+  <circle cx="16.5" cy="21.5" r="2" fill="#ffffff" opacity=".85"/>
+  <circle cx="22.5" cy="21.5" r="2" fill="#ffffff" opacity=".55"/>
+  <circle cx="28.5" cy="21.5" r="2" fill="#ffffff" opacity=".35"/>
+</svg>

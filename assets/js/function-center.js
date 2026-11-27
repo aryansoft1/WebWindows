@@ -48,6 +48,8 @@
   let pendingRemoval = null;
   let removing = false;
   let detailTarget = null;
+  let ratingSummaries = {};
+  let ratingSummariesLoaded = false;
 
   function canClearUserData(app) {
     return app?.id === "com.aryansoft.webwindows.exodus" &&
@@ -162,6 +164,139 @@
     }
     if (app.type === "system") return "WebWindows 内置系统功能。";
     return "可关联到当前使用者的 WebWindows 功能。";
+  }
+
+  function publisherFor(app) {
+    const publisher = app.publisher && typeof app.publisher === "object" ? app.publisher : {};
+    const system = app.type === "system" || app.install?.uninstallable === false;
+    return {
+      authorName: String(publisher.authorName || (system ? "admin" : "个人开发者")),
+      companyName: String(publisher.companyName || (system ? "亚原软件" : "个人开发者"))
+    };
+  }
+
+  function ratingFor(app) {
+    return ratingSummaries[app.id] || app.rating || { average: 0, count: 0 };
+  }
+
+  function ratingLabel(app) {
+    const rating = ratingFor(app);
+    const count = Number(rating.count) || 0;
+    const average = Number(rating.average) || 0;
+    return count ? `★ ${average.toFixed(1)}（${count}）` : "暂无评分";
+  }
+
+  async function loadRatingSummaries(appIds) {
+    const summaries = {};
+    for (let offset = 0; offset < appIds.length; offset += 100) {
+      const query = new URLSearchParams({ appIds: appIds.slice(offset, offset + 100).join(",") });
+      const response = await fetch(`api/function-reviews.asp?${query}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "X-WebWindows-Request": "function-review" }
+      });
+      if (!response.ok) throw new Error(`评分读取失败（${response.status}）。`);
+      const payload = await response.json();
+      if (!payload?.ok) throw new Error(payload?.message || "评分读取失败。");
+      Object.assign(summaries, payload.summaries || {});
+    }
+    ratingSummaries = summaries;
+  }
+
+  function showStars(value) {
+    const stars = Math.max(0, Math.min(5, Math.round(Number(value) || 0)));
+    return `${"★".repeat(stars)}${"☆".repeat(5 - stars)}`;
+  }
+
+  function hasWebWindowsSession() {
+    try {
+      return Boolean(JSON.parse(hostWindow().sessionStorage.getItem("webwindows_user") || "null"));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function loadReviewDetails(app, refreshCatalog = false) {
+    const summary = document.getElementById("functionReviewSummary");
+    const list = document.getElementById("functionReviewList");
+    const form = document.getElementById("functionReviewForm");
+    const loginHint = document.getElementById("functionReviewLoginHint");
+    const status = document.getElementById("functionReviewStatus");
+    const query = new URLSearchParams({ appId: app.id });
+    status.textContent = "正在读取评价……";
+    list.replaceChildren();
+    try {
+      const response = await fetch(`api/function-reviews.asp?${query}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "X-WebWindows-Request": "function-review" }
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload?.ok) throw new Error(payload?.message || "评价读取失败。");
+      ratingSummaries[app.id] = payload.summary || { average: 0, count: 0 };
+      summary.textContent = Number(payload.summary?.count)
+        ? `${showStars(payload.summary.average)} ${Number(payload.summary.average).toFixed(1)} · ${payload.summary.count} 条评价`
+        : "暂无评分和评价";
+      const signedIn = hasWebWindowsSession();
+      form.hidden = !signedIn;
+      loginHint.hidden = signedIn;
+      if (payload.myReview) {
+        document.getElementById("functionReviewRating").value = String(payload.myReview.rating);
+        document.getElementById("functionReviewText").value = payload.myReview.comment || "";
+      } else {
+        document.getElementById("functionReviewRating").value = "5";
+        document.getElementById("functionReviewText").value = "";
+      }
+      const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+      if (!reviews.length) list.appendChild(element("p", "review-empty", "还没有用户评价。"));
+      reviews.forEach((review) => {
+        const item = element("article", "review-item");
+        const heading = element("div", "review-heading");
+        heading.append(element("strong", "", showStars(review.rating)),
+          element("span", "", review.author || "WebWindows 用户"),
+          element("time", "", review.updatedAt || ""));
+        item.append(heading, element("p", "", review.comment || "（未填写文字评价）"));
+        list.appendChild(item);
+      });
+      status.textContent = "";
+      if (refreshCatalog) await renderCatalog();
+    } catch (error) {
+      status.textContent = error.message || "评价服务暂不可用。";
+      summary.textContent = "评分暂不可用";
+      form.hidden = true;
+      loginHint.hidden = !hasWebWindowsSession();
+    }
+  }
+
+  async function submitReview(event) {
+    event.preventDefault();
+    const app = detailTarget;
+    if (!app) return;
+    const button = document.getElementById("submitFunctionReview");
+    const status = document.getElementById("functionReviewStatus");
+    const body = new URLSearchParams({
+      appId: app.id,
+      rating: document.getElementById("functionReviewRating").value,
+      comment: document.getElementById("functionReviewText").value
+    });
+    button.disabled = true;
+    status.textContent = "正在提交评价……";
+    try {
+      const response = await fetch("api/function-reviews.asp", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "X-WebWindows-Request": "function-review" },
+        body
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload?.ok) throw new Error(payload?.message || "评价提交失败。");
+      status.textContent = "评价已保存。每个账户可以更新自己的评价。";
+      await loadReviewDetails(app, true);
+    } catch (error) {
+      status.textContent = error.message || "评价提交失败。";
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function categoryLabel(app) {
@@ -302,6 +437,10 @@
     const official = system || app.install?.source === "preinstalled" || app.sourceType === "system";
     if (official) chips.push(element("span", "system", "官方"));
     chips.push(element("span", "", `版本 ${app.version || "1.0.0"}`));
+    const publisher = publisherFor(app);
+    chips.push(element("span", "publisher-chip", `作者 ${publisher.authorName}`));
+    chips.push(element("span", "publisher-chip", `公司 ${publisher.companyName}`));
+    chips.push(element("span", "rating-chip", ratingLabel(app)));
     if (app.category === "games") chips.push(element("span", "category-games", "游戏"));
     const extensions = fileExtensions(app);
     if (extensions.length) {
@@ -355,6 +494,11 @@
     const description = element("p", "catalog-card-desc");
     setOptionalText(description, descriptionFor(app));
     card.appendChild(description);
+
+    const publisher = publisherFor(app);
+    card.appendChild(element("p", "catalog-card-publisher",
+      `作者：${publisher.authorName} · 所属公司：${publisher.companyName}`));
+    card.appendChild(element("p", "catalog-card-rating", ratingLabel(app)));
 
     const metadata = element("div", "catalog-card-meta");
     buildMetaChips(app, association).forEach((chip) => metadata.appendChild(chip));
@@ -437,6 +581,11 @@
       app,
       association: await api.getInstallation(app)
     })));
+    if (!ratingSummariesLoaded) {
+      ratingSummariesLoaded = true;
+      try { await loadRatingSummaries(catalog.map((app) => app.id)); }
+      catch (error) { console.warn("[FunctionCenter] 评分暂不可用。", error); }
+    }
     updateSummary(records);
     renderRepositoryState();
     renderScopeLabel();
@@ -445,7 +594,8 @@
     const search = document.getElementById("functionCenterSearch").value
       .trim().toLowerCase();
     const filtered = records.filter(({ app, association }) => {
-      const searchable = `${app.name} ${app.id} ${fileExtensions(app).join(" ")}`.toLowerCase();
+      const publisher = publisherFor(app);
+      const searchable = `${app.name} ${app.id} ${publisher.authorName} ${publisher.companyName} ${fileExtensions(app).join(" ")}`.toLowerCase();
       return (!search || searchable.includes(search)) && matchesView(app, association);
     });
 
@@ -548,10 +698,15 @@
     const facts = document.getElementById("functionDetailFacts");
     const permissionLabels = (Array.isArray(app.permissions) ? app.permissions : [])
       .map((permission) => PERMISSION_LABEL[permission] || permission);
+    const publisher = publisherFor(app);
+    const rating = ratingFor(app);
     const factNodes = [
       ["版本", `v${app.version || "1.0.0"}`],
       ["分类", categoryLabel(app)],
       ["状态", installStateLabel(app, association)],
+      ["作者", publisher.authorName],
+      ["所属公司", publisher.companyName],
+      ["评分", Number(rating.count) ? `${Number(rating.average).toFixed(1)} / 5（${rating.count}）` : "暂无评分"],
       ...(permissionLabels.length ? [["权限", permissionLabels.join("、")]] : [])
     ].map(([label, value]) => {
       const box = element("div");
@@ -578,6 +733,7 @@
 
     const dialog = document.getElementById("functionDetailDialog");
     if (typeof dialog.showModal === "function") dialog.showModal();
+    loadReviewDetails(app);
   }
 
   function closeDetailDialog() {
@@ -592,6 +748,7 @@
       try {
         setStatus("正在刷新服务器功能仓库……");
         await registry()?.reload?.();
+        ratingSummariesLoaded = false;
         await renderCatalog();
       } catch (error) {
         setStatus(error.message || "功能仓库刷新失败。", true);
@@ -604,6 +761,7 @@
       renderCatalog().catch((error) => setStatus(error.message, true));
     });
     document.getElementById("functionDetailClose").addEventListener("click", closeDetailDialog);
+    document.getElementById("functionReviewForm").addEventListener("submit", submitReview);
     document.getElementById("functionDetailDialog").addEventListener("click", (event) => {
       if (event.target === event.currentTarget) closeDetailDialog();
     });

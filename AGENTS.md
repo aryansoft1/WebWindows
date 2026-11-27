@@ -29,6 +29,14 @@ Default budget: one implementation pass, one targeted test pass, one necessary r
 
 Do not run broad audits, unrelated tests, full builds, repeated `git status`/`git diff`, or repeated production checks for a scoped change.
 
+## 2.1 Test data cleanup
+
+- Before running an approved test, identify the test data and generated artifacts it can create.
+- Every test run must clean up the data and artifacts it created after the run, whether the test passes or fails. Prefer test-specific temporary directories and cleanup in a `finally` block.
+- For browser, device, database, or service tests, use disposable test records/identities and remove only records created by that run.
+- Never delete user data, production backups, verified production baselines, shared fixtures, or files whose ownership is uncertain. If a test cannot safely clean its own data, report the exact residue and ask before removing it.
+- Do not leave screenshots, logs, downloaded payloads, caches, or temporary test records in the workspace unless the user asked to retain them. Clean up known test residue from prior approved runs when safely attributable.
+
 ## 3. Git and worktree safety
 
 - At task start, perform at most one local, read-only status/baseline check.
@@ -98,6 +106,13 @@ Do not repeat preflight, upload, or production verification when no relevant sta
 - Do not use a skill, browser, GUI automation, or external documentation unless the task requires it.
 - When no new information can be obtained, stop calling tools.
 
+## 7.1 Task file locations
+
+- Never create task files, test outputs, screenshots, logs, downloaded payloads, or temporary worktrees under `C:\`.
+- For WebWindows, use the canonical workspace `E:\Work\aryansoft-ai\YayuanWebsite_Win11` and keep task-generated files inside that workspace or its designated temporary directory.
+- For other projects, use that project's configured writable workspace. If it is unavailable, stop and request the correct workspace instead of falling back to `C:\` or another project's directory.
+- If a task-created file is found under `C:\`, move it into the corresponding project's workspace and report its new full path. Do not move user data or files whose task ownership is unclear; report them for direction.
+
 ## 8. OpenCode handoff
 
 Read or update `docs/HANDOFF_TASK_QUEUE.md` only when a task is actually handed to or resumed from OpenCode. Do not update it after every ordinary Codex milestone.
@@ -128,3 +143,18 @@ Keep the final report short and include only:
 - unfinished work or material risk.
 
 Core rule: when the requested result is stable and another tool call would only reproduce the same state, stop.
+
+## 10. Canonical workspace and production recovery
+
+- Use `E:\Work\aryansoft-ai\YayuanWebsite_Win11` as the canonical default WebWindows workspace. Do not create or switch to a C: drive worktree unless the user explicitly requests one.
+- Treat the live production version as the baseline for production-facing changes. Before each upload, keep a recoverable backup of every file being replaced; if verification finds a regression, restore that file from its matching pre-upload backup before retrying.
+- Never overwrite production (or production backups, baselines, and deployment manifests) with local files until the local change has been backed up against the current live version. When a task touches a file that differs from production, reconcile against the live version first; the live version always wins unless the user explicitly confirms the replacement.
+- Before any upload or release, re-read the task's current file list and re-check that each file to upload is exactly the current task's output. Do not reuse stale upload lists from earlier tasks or silently include unrelated working-tree changes.
+
+## 11. Production, task branches, and current-state records
+
+- Production runtime bytes are the content baseline. A newer date, chat update, branch name, or manifest version alone is not proof of newer deployed code. Read `docs/PRODUCTION_ALIGNMENT_2026-11-26.md` for the recorded reconciliation scope and exceptions.
+- For a new modification: retrieve the scoped live files, compare and preserve production-only fixes, implement on a task branch, commit a reproducible candidate, then upload only when requested and verify once. Record the deployed file scope and commit; merge verified task changes into `main` without dropping unrelated changes.
+- Merge same-file changes by intent and hunk. Never replace a current production file with an older task's whole-file copy. Preserve unshipped changes separately; do not call them deployed.
+- A repository cleanup must not rebuild, overwrite, delete, or reset compilation projects or dependency locks. Deployed `dist-*` and `bin` artifacts may be synchronized from verified production bytes without recompiling the protected projects.
+- Keep current-state Markdown separate from dated historical evidence. Do not rewrite historical reports to imply newer deployment, and do not invent a release number merely to make labels match.

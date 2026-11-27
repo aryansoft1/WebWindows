@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>功能仓库管理</title>
   <link rel="stylesheet" href="assets/css/function-catalog-admin.css?v=20260729-1">
-  <script defer src="assets/js/function-catalog-admin.js?v=20260830-1"></script>
+  <script defer src="assets/js/function-catalog-admin.js?v=20261029-distribution-1"></script>
 </head>
 <body>
   <main class="admin-shell">
@@ -50,6 +50,7 @@
               <th>功能</th>
               <th>类型</th>
               <th>版本</th>
+              <th>资源归属</th>
               <th>入口</th>
               <th>状态</th>
               <th>操作</th>
@@ -102,6 +103,16 @@
         </label>
         <label class="wide">图标地址
           <input id="functionIcon" required placeholder="assets/icons/example.png">
+        </label>
+        <label>作者
+          <input id="publisherAuthorName" maxlength="120" value="admin">
+        </label>
+        <label>所属公司
+          <input id="publisherCompanyName" maxlength="160" value="亚原软件">
+        </label>
+        <label class="wide">资源归属数据中心
+          <select id="functionDataCenter"><option value="main">主站（系统与兼容功能）</option></select>
+          <small>此目录编辑器管理系统及兼容功能，仍由主站提供。只有开发者中心发布的 ZIP 版本可选择并同步到功能资源节点。</small>
         </label>
         <label>分类
           <input id="functionCategory" placeholder="office">

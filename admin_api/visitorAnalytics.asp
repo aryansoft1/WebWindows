@@ -1,10 +1,9 @@
 <%@LANGUAGE="VBScript" CODEPAGE="65001"%>
 <!--#include file="../inc/conn.asp"-->
+<!--#include file="../inc/json-charset.asp"-->
 <!--#include file="../inc/admin-security.asp"-->
 <!--#include file="../inc/visitor-geo.asp"-->
 <%
-Response.ContentType = "application/json"
-Response.Charset = "utf-8"
 Response.CodePage = 65001
 Response.CacheControl = "no-store"
 Response.AddHeader "X-Content-Type-Options", "nosniff"

@@ -16,8 +16,9 @@
 </head>
 <body>
   <main>
-    <h1>联系我们</h1>
+    <h1>问题反馈</h1>
     <p>请提交使用问题或建议。提交后会生成咨询编号。</p>
+    <p id="feedbackContext" class="hint" hidden></p>
     <form id="feedbackForm">
       <label for="submitter">称呼</label><input id="submitter" name="submitter" maxlength="100" required>
       <label for="contact">联系方式</label><input id="contact" name="contact" maxlength="255" required>
@@ -31,6 +32,20 @@
     <p id="feedbackStatus" role="status"></p>
   </main>
   <script>
+    // 使用向导会把当前文章的标题带过来，用户不必重述问题。
+    (() => {
+      const params = new URL(location.href).searchParams;
+      const from = params.get("from") || "";
+      const title = (params.get("title") || "").slice(0, 120);
+      if (!from && !title) return;
+      const context = document.getElementById("feedbackContext");
+      context.textContent = title ? `来自使用向导：${title}` : "来自使用向导。";
+      context.hidden = false;
+      const subject = document.getElementById("subject");
+      if (!subject.value) subject.value = title ? `使用向导：${title} 没能解决我的问题` : "";
+      const body = document.getElementById("body");
+      if (!body.value && from) body.value = `使用向导章节：${from}\n\n我卡在：`;
+    })();
     document.getElementById("feedbackForm").addEventListener("submit", async event => {
       event.preventDefault();
       const form = event.currentTarget;

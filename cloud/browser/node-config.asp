@@ -9,6 +9,10 @@ Const CLOUD_NODE_NAME = "WebWindows 主云资源节点"
 Const CLOUD_PUBLIC_ROOT_NAME = "Public"
 Const CLOUD_LEGACY_PUBLIC_ROOT_NAME = "公共区域"
 
+' UTF-8 paths arrive as percent-encoded query values. Session.CodePage controls
+' how Classic ASP decodes Request values as well as dynamic response strings.
+Session.CodePage = 65001
+
 Function CloudPublicRoot()
   Dim fso, canonicalPath, legacyPath
   canonicalPath = Server.MapPath("/cloud/file/" & CLOUD_PUBLIC_ROOT_NAME)
@@ -220,6 +224,14 @@ Function CloudDisplayFileName(ByVal physicalName, ByVal language)
     extension = Mid(CStr(physicalName), InStrRev(CStr(physicalName), "."))
   End If
 
+  ' These public examples were uploaded through an FTP endpoint that stored
+  ' their UTF-8 bytes as GBK text. Keep the real path intact, but display their
+  ' intended Unicode names throughout the cloud picker and APlay.
+  Select Case key
+    Case "鐖遍潤.mp3": CloudDisplayFileName = "爱静.mp3": Exit Function
+    Case "鐖遍潤.srt": CloudDisplayFileName = "爱静.srt": Exit Function
+  End Select
+
   If normalizedLanguage = "en" Then
     CloudDisplayFileName = CStr(physicalName)
     Exit Function
@@ -363,7 +375,14 @@ Function CloudJson(ByVal value)
 End Function
 
 Function CloudHtml(ByVal value)
-  CloudHtml = Server.HTMLEncode(CStr(value))
+  Dim text
+  text = CStr(value)
+  text = Replace(text, "&", "&amp;")
+  text = Replace(text, "<", "&lt;")
+  text = Replace(text, ">", "&gt;")
+  text = Replace(text, """", "&quot;")
+  text = Replace(text, "'", "&#39;")
+  CloudHtml = text
 End Function
 
 Sub CloudJsonError(ByVal statusCode, ByVal code, ByVal message)

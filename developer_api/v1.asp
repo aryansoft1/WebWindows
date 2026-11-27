@@ -234,7 +234,7 @@ Function DeveloperBySession()
   Set cmd = Server.CreateObject("ADODB.Command")
   With cmd
     .ActiveConnection = conn
-    .CommandText = "SELECT id,user_id,display_name,status,api_key_prefix,created_at " & _
+    .CommandText = "SELECT id,user_id,display_name,company_name,status,api_key_prefix,created_at " & _
       "FROM webwindows_developers WHERE user_id=? LIMIT 1"
     .CommandType = 1
     .Parameters.Append .CreateParameter(, 3, 1, , SessionUserId())
@@ -288,6 +288,7 @@ ElseIf action = "profile" And method = "GET" Then
   Else
     Response.Write "{""ok"":true,""developer"":{""id"":" & CLng(profileRs("id")) & _
       ",""displayName"":""" & JsonText(profileRs("display_name")) & _
+      """,""companyName"":""" & JsonText(profileRs("company_name")) & _
       """,""status"":""" & JsonText(profileRs("status")) & _
       """,""keyPrefix"":""" & JsonText(profileRs("api_key_prefix")) & _
       """,""createdAt"":""" & JsonText(profileRs("created_at")) & """}}"
@@ -297,22 +298,52 @@ ElseIf action = "profile" And method = "GET" Then
 
 ElseIf action = "enroll" And method = "POST" Then
   If SessionUserId() = 0 Then Fail 401, "LOGIN_REQUIRED", "请先登录 WebWindows。"
-  Dim displayName, enrollCmd
+  Dim displayName, companyName, enrollCmd
   displayName = Left(Trim(CStr(Request.Form("displayName"))), 120)
+  companyName = Left(Trim(CStr(Request.Form("companyName"))), 160)
   If displayName = "" Then displayName = Trim(CStr(Session("nickname")))
   If displayName = "" Then displayName = Trim(CStr(Session("username")))
   Set enrollCmd = Server.CreateObject("ADODB.Command")
   With enrollCmd
     .ActiveConnection = conn
-    .CommandText = "INSERT INTO webwindows_developers(user_id,display_name,status) VALUES (?,?,'pending') " & _
-      "ON DUPLICATE KEY UPDATE display_name=VALUES(display_name)"
+    .CommandText = "INSERT INTO webwindows_developers(user_id,display_name,company_name,status) VALUES (?,?,?,'pending') " & _
+      "ON DUPLICATE KEY UPDATE display_name=VALUES(display_name),company_name=VALUES(company_name)"
     .CommandType = 1
     .Parameters.Append .CreateParameter(, 3, 1, , SessionUserId())
     .Parameters.Append .CreateParameter(, 200, 1, 120, displayName)
+    .Parameters.Append .CreateParameter(, 200, 1, 160, companyName)
     .Execute
   End With
   Set enrollCmd = Nothing
   Response.Write "{""ok"":true,""status"":""pending"",""message"":""开发者申请已提交。""}"
+
+ElseIf action = "profile" And method = "POST" Then
+  If SessionUserId() = 0 Then Fail 401, "LOGIN_REQUIRED", "请先登录 WebWindows。"
+  Dim displayNameUpdate, companyNameUpdate, profileCmd, profileExistsRs
+  displayNameUpdate = Left(Trim(CStr(Request.Form("displayName"))), 120)
+  companyNameUpdate = Left(Trim(CStr(Request.Form("companyName"))), 160)
+  If displayNameUpdate = "" Then Fail 400, "DISPLAY_NAME_REQUIRED", "作者或团队名称不能为空。"
+  Set profileExistsRs = DeveloperBySession()
+  If profileExistsRs.EOF Then
+    profileExistsRs.Close
+    Set profileExistsRs = Nothing
+    Fail 404, "DEVELOPER_NOT_FOUND", "请先申请开发者资格。"
+  End If
+  profileExistsRs.Close
+  Set profileExistsRs = Nothing
+  Set profileCmd = Server.CreateObject("ADODB.Command")
+  With profileCmd
+    .ActiveConnection = conn
+    .CommandText = "UPDATE webwindows_developers SET display_name=?,company_name=? WHERE user_id=?"
+    .CommandType = 1
+    .Parameters.Append .CreateParameter(, 200, 1, 120, displayNameUpdate)
+    .Parameters.Append .CreateParameter(, 200, 1, 160, companyNameUpdate)
+    .Parameters.Append .CreateParameter(, 3, 1, , SessionUserId())
+    .Execute
+  End With
+  Set profileCmd = Nothing
+  Response.Write "{""ok"":true,""displayName"":""" & JsonText(displayNameUpdate) & _
+    """,""companyName"":""" & JsonText(companyNameUpdate) & """}"
 
 ElseIf action = "rotate-key" And method = "POST" Then
   If SessionUserId() = 0 Then Fail 401, "LOGIN_REQUIRED", "请先登录 WebWindows。"
@@ -614,6 +645,58 @@ ElseIf action = "upload-package" And method = "POST" Then
     ",""packageSize"":" & totalBytes & ",""packageSha256"":""" & actualIntegrity & _
     """,""validationStatus"":""validated"",""validationReport"":" & validationReport & _
     ",""quarantine"":true,""message"":""功能包已通过受信任服务器验证并进入隔离审核区。""}"
+
+ElseIf action = "my-apps" And method = "GET" Then
+  If SessionUserId() = 0 Then Fail 401, "LOGIN_REQUIRED", "请先登录 WebWindows。"
+  Dim appsProfileRs, appsDeveloperId, appsCmd, appsRs, appsJson, appsFirst, appsDataCenterKey
+  Set appsProfileRs = DeveloperBySession()
+  If appsProfileRs.EOF Then
+    appsProfileRs.Close
+    Response.Write "{""ok"":true,""developer"":null,""submissions"":[]}"
+  Else
+    appsDeveloperId = CLng(appsProfileRs("id"))
+    appsProfileRs.Close
+    Set appsProfileRs = Nothing
+    Set appsCmd = Server.CreateObject("ADODB.Command")
+    With appsCmd
+      .ActiveConnection = conn
+      .CommandText = "SELECT s.id,s.app_id,s.app_version,s.status,s.review_note,s.validation_status," & _
+        "s.created_at,pr.published_release_id,COALESCE(re.release_status,pr.release_status) AS effective_release_status," & _
+        "pr.data_center_key " & _
+        "FROM webwindows_function_submissions s " & _
+        "LEFT JOIN webwindows_published_releases pr ON pr.id=(" & _
+        "SELECT MAX(pr2.id) FROM webwindows_published_releases pr2 WHERE pr2.submission_id=s.id) " & _
+        "LEFT JOIN webwindows_published_release_events re ON re.id=(" & _
+        "SELECT MAX(re2.id) FROM webwindows_published_release_events re2 WHERE re2.published_release_id=pr.id) " & _
+        "WHERE s.developer_id=? ORDER BY s.app_id,s.id DESC LIMIT 200"
+      .CommandType = 1
+      .Parameters.Append .CreateParameter(, 3, 1, , appsDeveloperId)
+      Set appsRs = .Execute
+    End With
+    appsJson = "{""ok"":true,""submissions"":[": appsFirst = True
+    Do Until appsRs.EOF
+      If Not appsFirst Then appsJson = appsJson & ","
+      appsFirst = False
+      appsDataCenterKey = "main"
+      If Not IsNull(appsRs("data_center_key")) And CStr(appsRs("data_center_key")) <> "" Then _
+        appsDataCenterKey = CStr(appsRs("data_center_key"))
+      appsJson = appsJson & "{""id"":" & CLng(appsRs("id")) & _
+        ",""appId"":""" & JsonText(appsRs("app_id")) & _
+        """,""version"":""" & JsonText(appsRs("app_version")) & _
+        """,""status"":""" & JsonText(appsRs("status")) & _
+        """,""reviewNote"":""" & JsonText(appsRs("review_note")) & _
+        """,""validationStatus"":""" & JsonText(appsRs("validation_status")) & _
+        """,""createdAt"":""" & JsonText(appsRs("created_at")) & _
+        """,""publishedReleaseId"":""" & JsonText(appsRs("published_release_id")) & _
+        """,""releaseStatus"":""" & JsonText(appsRs("effective_release_status")) & _
+        """,""dataCenterKey"":""" & JsonText(appsDataCenterKey) & """}"
+      appsRs.MoveNext
+    Loop
+    appsRs.Close
+    Set appsRs = Nothing
+    Set appsCmd = Nothing
+    Response.Write appsJson & "]}"
+  End If
 
 ElseIf action = "submissions" And method = "GET" Then
   apiKey = Trim(CStr(Request.ServerVariables("HTTP_X_WEBWINDOWS_DEVELOPER_KEY")))

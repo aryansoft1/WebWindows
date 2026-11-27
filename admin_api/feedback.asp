@@ -1,9 +1,8 @@
 <%@LANGUAGE="VBSCRIPT" CODEPAGE="65001"%>
 <!--#include file="../inc/conn.asp"-->
+<!--#include file="../inc/json-charset.asp"-->
 <!--#include file="../inc/admin-security.asp"-->
 <%
-Response.ContentType = "application/json"
-Response.Charset = "UTF-8"
 Response.CodePage = 65001
 Dim action, method, statusFilter, urgencyFilter, sql, cmd, rs, json, idText, feedbackId
 action = LCase(Trim(CStr(Request("action"))))
@@ -89,7 +88,8 @@ If action = "detail" And method = "GET" Then
     """,""subject"":""" & AdminSecurityJson(rs("subject")) & _
     """,""urgency"":""" & AdminSecurityJson(rs("urgency")) & _
     """,""rating"":" & detailRating & _
-    ",""status"":""" & AdminSecurityJson(rs("status")) & """,""messages":["
+    ",""status"":""" & AdminSecurityJson(rs("status")) & _
+    "," & AdminSecurityJson("messages") & ":["
   rs.Close
   Set cmd = Nothing
   Set cmd = Server.CreateObject("ADODB.Command")

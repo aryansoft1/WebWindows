@@ -16,12 +16,14 @@
       <button onclick="openDataCenterForm()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">➕ 新建数据中心</button>
     </div>
     <p id="dataCenterStatus" role="status" class="mb-3 text-gray-600">正在加载数据中心…</p>
+    <p class="mb-3 rounded bg-amber-50 p-3 text-amber-900">功能资源节点用于承载第三方功能 ZIP。发布时主站会先同步并校验功能包，安装时浏览器再从该节点直取；主站保留回退副本。内置系统功能和个人云文件暂不迁移。</p>
 
   <table class="w-full border-collapse text-sm text-left">
   <thead>
     <tr>
       <th class="p-2 border">名称</th>
       <th class="p-2 border">接口地址</th>
+      <th class="p-2 border">功能资源节点</th>
       <th class="p-2 border">启用 / 基础容量</th>
       <th class="p-2 border">接通情况</th>
       <th class="p-2 border">操作</th>
@@ -43,12 +45,16 @@
         <label class="block mb-2">接口地址</label>
         <input type="url" id="centerURL" class="w-full border rounded px-3 py-1 mb-3" required />
 
-        <label class="block mb-2">API Key（留空保持原值）</label>
+        <label class="block mb-2">数据中心 API Key（用于功能包同步；留空保持原值）</label>
         <input type="password" id="centerApiKey" autocomplete="new-password" class="w-full border rounded px-3 py-1 mb-3" />
         <label class="block mb-2">描述</label>
         <textarea id="centerDescription" class="w-full border rounded px-3 py-1 mb-3" maxlength="1000"></textarea>
         <label class="block mb-2">每用户基础容量（MB）</label>
         <input type="number" id="centerQuota" min="1" max="1048576" value="1024" class="w-full border rounded px-3 py-1 mb-3" required />
+        <label class="block mb-2">功能包仓库 API 地址</label>
+        <input type="url" id="centerFunctionRepositoryUrl" class="w-full border rounded px-3 py-1 mb-1" placeholder="https://node.example.com/api/function-repository.asp" />
+        <p class="mb-3 text-xs text-gray-600">目标节点需部署接收接口、配置相同 API Key 和仓库存储目录。请使用 HTTPS。</p>
+        <label class="mb-3 flex items-center gap-2"><input type="checkbox" id="centerFunctionRepositoryEnabled" class="w-auto">可作为功能资源节点</label>
       <div class="mb-3">
         <label class="block text-sm font-medium text-gray-700">启用状态</label>
         <select id="centerEnabled" class="mt-1 block w-full border rounded px-3 py-2 bg-gray-100 text-gray-700">
@@ -67,6 +73,6 @@
   </div>
 
 
-  <script src="assets/js/datacenter.js"></script>
+  <script src="assets/js/datacenter.js?v=20261028-marketplace-2"></script>
 </body>
 </html>

@@ -1,9 +1,8 @@
 <%@LANGUAGE="VBSCRIPT" CODEPAGE="65001"%>
 <!--#include file="../inc/conn.asp"-->
+<!--#include file="../inc/json-charset.asp"-->
 <!--#include file="../inc/admin-security.asp"-->
 <%
-Response.ContentType = "application/json"
-Response.Charset = "UTF-8"
 Response.CodePage = 65001
 Dim action, method, cmd, rs, json, contentId
 action = LCase(Trim(CStr(Request("action"))))
@@ -109,7 +108,7 @@ If action = "save-draft" And method = "POST" Then
   Else
     cmd.CommandText = "UPDATE webwindows_developer_content SET title=?,body=?,sample_url=? WHERE id=? AND status='draft'"
   End If
-  cmd.Parameters.Append cmd.CreateParameter("title", 200, 1, 200, title)
+  cmd.Parameters.Append cmd.CreateParameter("title", 201, 1, 200, title)
   cmd.Parameters.Append cmd.CreateParameter("body", 201, 1, Len(body), body)
   cmd.Parameters.Append cmd.CreateParameter("sample", 200, 1, 500, sampleUrl)
   If contentId > 0 Then cmd.Parameters.Append cmd.CreateParameter("id", 3, 1, , contentId)
@@ -190,7 +189,7 @@ If (action = "publish" Or action = "unpublish" Or action = "rollback") And metho
       cmd.Parameters.Append cmd.CreateParameter("type", 200, 1, 20, sourceType)
       cmd.Parameters.Append cmd.CreateParameter("slug", 200, 1, 80, sourceSlug)
       cmd.Parameters.Append cmd.CreateParameter("version", 3, 1, , rollbackVersion)
-      cmd.Parameters.Append cmd.CreateParameter("title", 200, 1, 200, sourceTitle)
+      cmd.Parameters.Append cmd.CreateParameter("title", 201, 1, 200, sourceTitle)
       cmd.Parameters.Append cmd.CreateParameter("body", 201, 1, Len(sourceBody), sourceBody)
       cmd.Parameters.Append cmd.CreateParameter("sample", 200, 1, 500, sourceUrl)
       cmd.Execute

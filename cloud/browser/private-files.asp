@@ -96,13 +96,19 @@ End Function
 Function SupportedPrivateFile(ByVal extension)
   Dim value
   value = LCase(CStr(extension))
-  SupportedPrivateFile = (InStr(1, ",xlsx,xls,csv,docx,doc,pptx,ppt,pdf,png,jpg,jpeg,gif,webp,json,md,txt,zip,", _
+  SupportedPrivateFile = (InStr(1, ",xlsx,xls,csv,docx,doc,pptx,ppt,pdf,png,jpg,jpeg,gif,webp,json,md,txt,zip,7z,rar,tar,gz,tgz,bz2,xz,mp3,wav,ogg,oga,m4a,aac,flac,opus,mp4,webm,mov,m4v,ogv,mkv,", _
     "," & value & ",", vbTextCompare) > 0)
 End Function
 
 Function FileMime(ByVal extension)
   Select Case LCase(CStr(extension))
     Case "zip": FileMime = "application/zip"
+    Case "7z": FileMime = "application/x-7z-compressed"
+    Case "rar": FileMime = "application/vnd.rar"
+    Case "tar": FileMime = "application/x-tar"
+    Case "gz", "tgz": FileMime = "application/gzip"
+    Case "bz2": FileMime = "application/x-bzip2"
+    Case "xz": FileMime = "application/x-xz"
     Case "xlsx": FileMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     Case "xls": FileMime = "application/vnd.ms-excel"
     Case "csv": FileMime = "text/csv"
@@ -118,6 +124,18 @@ Function FileMime(ByVal extension)
     Case "json": FileMime = "application/json"
     Case "md": FileMime = "text/markdown"
     Case "txt": FileMime = "text/plain"
+    Case "mp3": FileMime = "audio/mpeg"
+    Case "wav": FileMime = "audio/wav"
+    Case "ogg", "oga": FileMime = "audio/ogg"
+    Case "m4a": FileMime = "audio/mp4"
+    Case "aac": FileMime = "audio/aac"
+    Case "flac": FileMime = "audio/flac"
+    Case "opus": FileMime = "audio/opus"
+    Case "mp4", "m4v": FileMime = "video/mp4"
+    Case "webm": FileMime = "video/webm"
+    Case "mov": FileMime = "video/quicktime"
+    Case "ogv": FileMime = "video/ogg"
+    Case "mkv": FileMime = "video/x-matroska"
     Case Else: FileMime = "application/octet-stream"
   End Select
 End Function
@@ -188,7 +206,8 @@ End If
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>我的私人文件</title>
-  <script src="file-selection.js?v=20260928-selection-3"></script>
+  <script src="/assets/js/webwindows-message.js?v=20261020-system-dialogs-1"></script>
+<script src="file-selection.js?v=20260928-selection-3"></script>
   <script src="open-with.js?v=20260930-openwith-1"></script>
   <script src="../../assets/js/locale-region.js?v=20260802-1"></script>
   <script defer src="../../assets/js/tw.js?v=20260802-device-experience-3"></script>
@@ -196,6 +215,7 @@ End If
   <script defer src="../../assets/js/file-search.js?v=20260809-search-1"></script>
   <script defer src="search-ui.js?v=20260809-search-1"></script>
   <link rel="stylesheet" href="file-search.css?v=20260809-search-1">
+  <link rel="stylesheet" href="archive-manager.css?v=20261024-archive-ui-polish-1">
   <style>
     :root{font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:#1f2937;background:#f5f7fb}
     *{box-sizing:border-box}body{margin:0}.top{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;background:#fff;border-bottom:1px solid #dbe3ec}
@@ -267,6 +287,7 @@ End If
         Next
       End If
     %>
+    <% If Not pickerMode Then %><button type="button" id="ww-create-archive" title="将选中的私人文件创建为 ZIP 压缩包">创建 ZIP 压缩包</button><% End If %>
   </nav>
   <main class="files">
     <%
@@ -297,9 +318,9 @@ End If
           ElseIf extension = "pptx" Or extension = "ppt" Then
             fileClass = "presentation"
             fileGlyph = "P"
-          ElseIf extension = "zip" Then
+          ElseIf InStr(1, ",zip,7z,rar,tar,gz,tgz,bz2,xz,", "," & extension & ",", vbTextCompare) > 0 Then
             fileClass = "archive"
-            fileGlyph = "ZIP"
+            fileGlyph = UCase(extension)
           ElseIf extension = "png" Or extension = "jpg" Or extension = "jpeg" Or _
                  extension = "gif" Or extension = "webp" Then
             fileClass = "image"
@@ -477,7 +498,7 @@ End If
           pickerAction === "open" && selections.length === 0;
       }
 
-      function confirmPicker() {
+      async function confirmPicker() {
         if (pickerAction === "save") {
           const input = document.getElementById("private-picker-name");
           const name = String(input.value || "").trim();
@@ -497,7 +518,7 @@ End If
           }
           const existing = Array.from(document.querySelectorAll("[data-file]"))
             .find(item => item.dataset.name.toLowerCase() === name.toLowerCase());
-          if (existing && !confirm(`“${name}”已经存在，是否替换？`)) return;
+          if (existing && !await window.WebWindows.dialog.confirm(`“${name}”已经存在，是否替换？`)) return;
           const path = currentPath ? `${currentPath}/${name}` : name;
           const writeUrl = new URL(api, location.href);
           sendPicker("webwindows:cloud-resource-selected", [{
@@ -638,6 +659,10 @@ End If
       }
 
       async function openPrivateFile(item) {
+        if (window.WebWindowsArchive?.isArchiveName(item.dataset.name)) {
+          await window.WebWindowsArchive.open(item);
+          return;
+        }
         const built = buildPrivateResource(item);
         // Unknown types show the “无法打开” dialog instead of failing silently.
         if (window.WebWindowsOpenWith) {
@@ -766,7 +791,7 @@ End If
           return;
         }
         if (action === "delete") {
-          if (!confirm(`删除空文件夹“${targetFolder.querySelector(".name").textContent}”？`)) return;
+          if (!await window.WebWindows.dialog.confirm(`删除空文件夹“${targetFolder.querySelector(".name").textContent}”？`)) return;
           try {
             await postOperation("delete-folder", { path: targetFolder.dataset.folder });
             location.reload();
@@ -806,6 +831,8 @@ End If
       document.addEventListener("contextmenu", event => event.preventDefault());
     })();
   </script>
+  <% If Not pickerMode Then %><script src="vendor/jszip/jszip.min.js?v=20261023-archive-1"></script><% End If %>
+  <script type="module" src="archive-manager.mjs?v=20261024-archive-ui-polish-1"></script>
 <%
 Set folder = Nothing
 Set fso = Nothing

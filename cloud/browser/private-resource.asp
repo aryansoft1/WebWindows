@@ -248,7 +248,7 @@ Function AllowedCloudFile(ByVal fileName)
   Set fso = Server.CreateObject("Scripting.FileSystemObject")
   extension = LCase(fso.GetExtensionName(fileName))
   Set fso = Nothing
-  AllowedCloudFile = (InStr(1, ",xlsx,xls,csv,docx,doc,pptx,ppt,pdf,png,jpg,jpeg,gif,webp,json,md,txt,zip,mp3,wav,ogg,oga,m4a,aac,flac,opus,mp4,webm,mov,m4v,ogv,mkv,", _
+  AllowedCloudFile = (InStr(1, ",xlsx,xls,csv,docx,doc,pptx,ppt,pdf,png,jpg,jpeg,gif,webp,json,md,txt,zip,7z,rar,tar,gz,tgz,bz2,xz,mp3,wav,ogg,oga,m4a,aac,flac,opus,mp4,webm,mov,m4v,ogv,mkv,", _
     "," & extension & ",", vbTextCompare) > 0)
 End Function
 

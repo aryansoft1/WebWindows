@@ -14,6 +14,7 @@
   let revision = null;
   let editingId = null;
   let dirty = false;
+  let dataCenters = [];
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -66,9 +67,24 @@
     return apiRequest(API_URL);
   }
 
+  async function loadDataCenters() {
+    try {
+      const response = await window.WebWindowsAdminSecurity.read("/admin_api/getDatacenters.asp", "system-manager");
+      dataCenters = await response.json();
+      const select = document.getElementById("functionDataCenter");
+      select.replaceChildren(new Option("主站（系统与兼容功能）", "main"));
+    } catch (_) {
+      dataCenters = [];
+      document.getElementById("functionDataCenter").replaceChildren(
+        new Option("主站（系统与兼容功能）", "main")
+      );
+    }
+  }
+
   async function loadCatalog() {
     setStatus("正在读取当前发布目录……");
     try {
+      if (!dataCenters.length) await loadDataCenters();
       const payload = await ensureSeededCatalog(await apiRequest(API_URL));
       if (!payload.catalog || payload.catalog.schemaVersion !== 1 ||
           !Array.isArray(payload.catalog.apps)) {
@@ -122,6 +138,15 @@
 
   function catalogStatus(app) {
     return app.catalog?.status === "disabled" ? "disabled" : "published";
+  }
+
+  function hostingLabel(app) {
+    const key = app.hosting?.dataCenterKey || "main";
+    if (key === "main") return "主站";
+    const center = dataCenters.find((item) => item.repository_key === key);
+    const releasePackage = sourceTypeOf(app) === "developer-release" && app.releaseBinding === "verified";
+    const label = releasePackage ? "功能包分发节点" : "历史登记；系统功能暂不分发";
+    return center ? center.name + " · " + key + "（" + label + "）" : key + "（" + (releasePackage ? label : "历史登记；本期不分发") + "）";
   }
 
   function updateRevision() {
@@ -181,7 +206,7 @@
     if (!catalogDocument) {
       const row = document.createElement("tr");
       const cell = element("td", "empty-row", "登录管理员账户后可读取功能目录。");
-      cell.colSpan = 6;
+      cell.colSpan = 7;
       row.appendChild(cell);
       tbody.appendChild(row);
       return;
@@ -226,6 +251,7 @@
       ));
       row.appendChild(typeCell);
       row.appendChild(element("td", "", app.version || "1.0.0"));
+      row.appendChild(element("td", "", hostingLabel(app)));
       row.appendChild(element("td", "", app.entry || "系统适配器"));
 
       const status = catalogStatus(app);
@@ -260,7 +286,7 @@
     if (!filtered.length) {
       const row = document.createElement("tr");
       const cell = element("td", "empty-row", "没有符合条件的功能。");
-      cell.colSpan = 6;
+      cell.colSpan = 7;
       row.appendChild(cell);
       tbody.appendChild(row);
     }
@@ -312,7 +338,9 @@
         width: "900px",
         height: "640px"
       },
-      catalog: { status: "published" }
+      catalog: { status: "published" },
+      publisher: { type: "system", authorName: "admin", companyName: "亚原软件" },
+      hosting: { dataCenterKey: "main", deliveryMode: "main-origin" }
     };
     definition.sourceType = definition.sourceType || "system";
     definition.releaseBinding = definition.releaseBinding || "system";
@@ -328,6 +356,16 @@
     setValue("functionStatus", catalogStatus(definition));
     setValue("functionEntry", definition.entry);
     setValue("functionIcon", definition.icon);
+    setValue("publisherAuthorName", definition.publisher?.authorName || (definition.type === "system" ? "admin" : ""));
+    setValue("publisherCompanyName", definition.publisher?.companyName || (definition.type === "system" ? "亚原软件" : ""));
+    const dataCenterSelect = document.getElementById("functionDataCenter");
+    const dataCenterKey = definition.hosting?.dataCenterKey || "main";
+    if (![...dataCenterSelect.options].some((option) => option.value === dataCenterKey)) {
+      const center = dataCenters.find((item) => item.repository_key === dataCenterKey);
+      const centerName = center ? center.name + " · " + dataCenterKey : dataCenterKey;
+      dataCenterSelect.add(new Option(centerName + "（历史登记；本期不分发）", dataCenterKey));
+    }
+    setValue("functionDataCenter", dataCenterKey);
     setValue("functionCategory", definition.category || "");
     setValue("windowMode", definition.window?.mode || "iframe");
     setValue("windowWidth", definition.window?.width || "900px");
@@ -368,6 +406,17 @@
     definition.entry = value("functionEntry");
     definition.icon = value("functionIcon");
     definition.type = system ? "system" : "application";
+    definition.publisher = {
+      ...(definition.publisher || {}),
+      type: "system",
+      authorName: value("publisherAuthorName") || "admin",
+      companyName: value("publisherCompanyName") || "亚原软件"
+    };
+    definition.hosting = {
+      ...(definition.hosting || {}),
+      dataCenterKey: value("functionDataCenter") || "main",
+      deliveryMode: "main-origin"
+    };
     definition.install = {
       ...(definition.install || {}),
       defaultState: distribution === "optional" ? "available" : "installed",

@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>开发者平台管理</title>
   <link rel="stylesheet" href="assets/css/developer-platform-admin.css?v=20260830-1">
-  <script defer src="assets/js/developer-platform-admin.js?v=20260830-2"></script>
+  <script defer src="assets/js/developer-platform-admin.js?v=20261029-distribution-1"></script>
   <script defer src="assets/js/developer-content-admin.js?v=20260926-1"></script>
 </head>
 <body>
@@ -79,5 +79,16 @@
     </form>
   </dialog>
   <dialog id="contentPreviewDialog"><form method="dialog"><h2 id="contentPreviewTitle">预览</h2><pre id="contentPreviewBody"></pre><footer><button value="close">关闭</button></footer></form></dialog>
+  <dialog id="releasePlacementDialog" class="small-dialog">
+    <form method="dialog">
+      <h2>发布功能归属</h2>
+      <p id="releasePlacementTitle"></p>
+      <label>资源归属数据中心
+        <select id="releaseDataCenter"><option value="main">主站</option></select>
+      </label>
+      <p>选择数据中心后，发布时会先将已审核 ZIP 同步并回读校验；运行时优先从该节点下载，节点不可用或哈希不符时回退主站副本。系统功能和用户云资料仍留在主站。</p>
+      <footer><button value="cancel">取消</button><button id="confirmReleasePublication" value="default" class="primary">确认发布</button></footer>
+    </form>
+  </dialog>
 </body>
 </html>

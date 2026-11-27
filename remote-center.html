@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>远程控制中心</title>
+  <link rel="stylesheet" href="assets/css/remote-center.css?v=20261027-remote-center-1">
+  <script defer src="assets/js/tw.js?v=20261025-language-residuals-1"></script>
+  <script defer src="assets/js/remote/i18n-remote.js?v=20261027-remote-center-1"></script>
+  <script defer src="assets/js/remote/remote-center.js?v=20261027-remote-center-1"></script>
+</head>
+<body>
+  <div class="rc-shell">
+    <header class="rc-header">
+      <div class="rc-header-main">
+        <div class="rc-header-mark" aria-hidden="true">
+          <img src="assets/icons/remote-center.svg" alt="">
+        </div>
+        <div class="rc-header-text">
+          <h1>远程控制中心</h1>
+          <p id="rc-subtitle">在这台设备上授权、发起和管理远程会话。</p>
+        </div>
+      </div>
+      <div class="rc-header-status">
+        <span class="rc-pill" id="rc-status-pill" data-tone="idle">检查中</span>
+      </div>
+    </header>
+
+    <div class="rc-scroll">
+      <div class="rc-notice" id="rc-notice" hidden></div>
+
+      <section class="rc-card" id="rc-device-card" aria-labelledby="rc-device-title">
+        <div class="rc-card-head">
+          <h2 id="rc-device-title">本设备</h2>
+          <button type="button" class="rc-link" id="rc-refresh">刷新</button>
+        </div>
+        <div class="rc-device-row">
+          <div class="rc-device-identity">
+            <span class="rc-dot" id="rc-device-dot" data-online="0" aria-hidden="true"></span>
+            <div>
+              <div class="rc-device-name" id="rc-device-name">未注册设备</div>
+              <div class="rc-device-meta" id="rc-device-meta">等待注册</div>
+            </div>
+          </div>
+          <label class="rc-switch">
+            <input type="checkbox" id="rc-enable-toggle">
+            <span class="rc-switch-track" aria-hidden="true"></span>
+            <span class="rc-switch-label">允许远程</span>
+          </label>
+        </div>
+        <p class="rc-hint" id="rc-device-hint">默认关闭。开启后本设备才会被其他会话请求，屏幕内容仍需你逐次确认。</p>
+        <div class="rc-actions">
+          <button type="button" class="rc-btn" id="rc-disconnect-all">断开所有连接</button>
+          <button type="button" class="rc-btn rc-btn-danger" id="rc-revoke-device">撤销本设备</button>
+        </div>
+      </section>
+
+      <section class="rc-card" aria-labelledby="rc-devices-title">
+        <div class="rc-card-head">
+          <h2 id="rc-devices-title">可连接的设备</h2>
+          <span class="rc-count" id="rc-devices-count">0</span>
+        </div>
+        <div class="rc-list" id="rc-devices-list"></div>
+        <p class="rc-empty" id="rc-devices-empty">还没有其他设备。请在另一台设备上用同一账号登录并开启远程控制。</p>
+      </section>
+
+      <section class="rc-card" aria-labelledby="rc-sessions-title">
+        <div class="rc-card-head">
+          <h2 id="rc-sessions-title">进行中的会话</h2>
+          <span class="rc-count" id="rc-sessions-count">0</span>
+        </div>
+        <div class="rc-list" id="rc-sessions-list"></div>
+        <p class="rc-empty" id="rc-sessions-empty">当前没有进行中的远程会话。</p>
+      </section>
+
+      <section class="rc-card" aria-labelledby="rc-pairing-title">
+        <div class="rc-card-head">
+          <h2 id="rc-pairing-title">跨账号配对</h2>
+        </div>
+        <p class="rc-hint">同账号设备无需配对。跨账号访问需要通过一次性配对码授权，授权 1 天后自动失效。</p>
+        <div class="rc-pairing-row">
+          <select id="rc-pairing-scope" class="rc-select" aria-label="配对码权限">
+            <option value="view">仅查看</option>
+            <option value="control">查看并控制</option>
+          </select>
+          <button type="button" class="rc-btn" id="rc-pairing-create">生成配对码</button>
+        </div>
+        <output class="rc-pairing-code" id="rc-pairing-code" hidden></output>
+        <div class="rc-pairing-row">
+          <input type="text" id="rc-pairing-input" class="rc-input" placeholder="输入对方提供的配对码" autocomplete="off" spellcheck="false">
+          <button type="button" class="rc-btn" id="rc-pairing-redeem">使用配对码</button>
+        </div>
+        <div class="rc-list" id="rc-grants-list"></div>
+      </section>
+
+      <section class="rc-card rc-card-muted" aria-labelledby="rc-limits-title">
+        <div class="rc-card-head">
+          <h2 id="rc-limits-title">能力与限制</h2>
+        </div>
+        <ul class="rc-limits" id="rc-limits-list">
+          <li>只有在本机明确开启远程并逐次确认共享后，屏幕内容才会发送。</li>
+          <li>选择“当前标签页”时可以精确控制；选择整屏或其他窗口时只能查看。</li>
+          <li>控制输入会经过授权令牌、单调序号与时钟校验，重放或伪造的输入会被丢弃。</li>
+          <li>密码框、文件选择器和标记为禁止远程输入的控件不接受远程输入。</li>
+          <li>Windows、Android、macOS、Linux 需要原生代理，当前版本只提供接口与明确的不支持状态。</li>
+        </ul>
+        <p class="rc-hint" id="rc-capability-line"></p>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

@@ -156,6 +156,7 @@ itemCount = subfolders.Count + visibleFileCount
   <title>WebWindows <%=CloudHtml(CloudDisplayName(CLOUD_PUBLIC_ROOT_NAME, language))%></title>
   <link rel="stylesheet" href="styles.css?v=20260928-selection-2">
   <link rel="stylesheet" href="file-search.css?v=20260809-search-1">
+  <link rel="stylesheet" href="archive-manager.css?v=20261024-archive-ui-polish-1">
   <script src="../../assets/js/locale-region.js?v=20260802-1"></script>
   <script defer src="../../assets/js/tw.js?v=20260802-device-experience-3"></script>
   <script defer src="../../assets/js/device-storage-provider.js?v=20260809-storage-2"></script>
@@ -288,15 +289,51 @@ itemCount = subfolders.Count + visibleFileCount
                 iconPath = "assets/presentation.svg": openMode = "app"
                 If extension = "ppt" Then mimeType = "application/vnd.ms-powerpoint"
                 If extension = "pptx" Then mimeType = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              Case "mp3"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "audio/mpeg"
+              Case "wav"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "audio/wav"
+              Case "ogg", "oga"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "audio/ogg"
+              Case "m4a"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "audio/mp4"
+              Case "aac"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "audio/aac"
+              Case "flac"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "audio/flac"
+              Case "opus"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "audio/opus"
+              Case "mp4", "m4v"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "video/mp4"
+              Case "webm"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "video/webm"
+              Case "mov"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "video/quicktime"
+              Case "ogv"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "video/ogg"
+              Case "mkv"
+                iconPath = "assets/file.svg": openMode = "app": mimeType = "video/x-matroska"
               Case "zip"
                 iconPath = "assets/archive.svg": mimeType = "application/zip"
+              Case "7z"
+                iconPath = "assets/archive.svg": mimeType = "application/x-7z-compressed"
+              Case "rar"
+                iconPath = "assets/archive.svg": mimeType = "application/vnd.rar"
+              Case "tar"
+                iconPath = "assets/archive.svg": mimeType = "application/x-tar"
+              Case "gz", "tgz"
+                iconPath = "assets/archive.svg": mimeType = "application/gzip"
+              Case "bz2"
+                iconPath = "assets/archive.svg": mimeType = "application/x-bzip2"
+              Case "xz"
+                iconPath = "assets/archive.svg": mimeType = "application/x-xz"
             End Select
             If pickerMode And pickerAction = "open" And PickerAccepts(extension, pickerAccept) Then pickerEligible = "true"
             filePath = CloudJoinPath(relativePath, fileItem.Name)
             resourceUrl = "openResource.asp?path=" & Server.URLEncode(filePath)
         %>
           <button type="button" class="file-item file" data-kind="file"
-                  data-path="<%=CloudHtml(filePath)%>" data-name="<%=CloudHtml(fileItem.Name)%>"
+                  data-path="<%=CloudHtml(filePath)%>" data-name="<%=CloudHtml(CloudDisplayFileName(fileItem.Name, language))%>"
                   data-open-mode="<%=openMode%>" data-scope="public"
                   data-size="<%=fileItem.Size%>" data-mime-type="<%=CloudHtml(mimeType)%>"
                   data-picker-eligible="<%=pickerEligible%>"
@@ -306,7 +343,7 @@ itemCount = subfolders.Count + visibleFileCount
                     End If
                   %>>
             <img src="<%=iconPath%>" alt="">
-            <span class="file-name" data-file-physical-name="<%=CloudHtml(fileItem.Name)%>"><%=CloudHtml(CloudDisplayFileName(fileItem.Name, language))%></span>
+            <span class="file-name" data-file-physical-name="<%=CloudHtml(CloudDisplayFileName(fileItem.Name, language))%>"><%=CloudHtml(CloudDisplayFileName(fileItem.Name, language))%></span>
             <% If viewMode = "detail" Then %>
               <span class="file-meta"><%=FormatFileSize(fileItem.Size)%></span>
               <span class="file-meta"><%=CloudHtml(CStr(fileItem.DateLastModified))%></span>
@@ -408,8 +445,9 @@ itemCount = subfolders.Count + visibleFileCount
 
   <script src="file-selection.js?v=20260928-selection-3"></script>
   <script src="open-with.js?v=20260930-openwith-1"></script>
-  <script src="toolbar.js?v=20260928-selection-3"></script>
-  <% If Not pickerMode Then %><script src="device-locations.js?v=20260809-device-1"></script><% End If %>
+  <script src="toolbar.js?v=20261009-folder-selection-1"></script>
+  <script type="module" src="archive-manager.mjs?v=20261024-archive-ui-polish-1"></script>
+  <% If Not pickerMode Then %><script src="device-locations.js?v=20261007-picker-1"></script><% End If %>
 </body>
 </html>
 <%

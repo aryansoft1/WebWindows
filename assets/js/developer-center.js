@@ -172,10 +172,17 @@
     const description = document.getElementById("profileDescription");
     const enroll = document.getElementById("enrollDeveloper");
     const rotate = document.getElementById("rotateDeveloperKey");
+    const profileName = document.getElementById("developerProfileName");
+    const companyName = document.getElementById("developerCompanyName");
+    const saveProfile = document.getElementById("saveDeveloperProfile");
     if (!profile) {
       description.textContent = "尚未申请开发者资格。";
       enroll.disabled = false;
       rotate.disabled = true;
+      saveProfile.disabled = true;
+      if (profileName && !profileName.value) {
+        profileName.value = document.getElementById("developerDisplayName").value;
+      }
       return;
     }
     const labels = {
@@ -185,6 +192,9 @@
     };
     description.textContent = labels[profile.status] || `当前状态：${profile.status}`;
     document.getElementById("developerDisplayName").value = profile.displayName || "";
+    profileName.value = profile.displayName || "";
+    companyName.value = profile.companyName || "";
+    saveProfile.disabled = false;
     enroll.disabled = profile.status !== "suspended";
     rotate.disabled = profile.status !== "approved";
   }
@@ -206,13 +216,166 @@
 
   async function enroll() {
     const body = new URLSearchParams();
-    body.set("displayName", document.getElementById("developerDisplayName").value.trim());
+    const displayName = document.getElementById("developerProfileName").value.trim() ||
+      document.getElementById("developerDisplayName").value.trim();
+    body.set("displayName", displayName);
+    body.set("companyName", document.getElementById("developerCompanyName").value.trim());
     try {
       await request("enroll", { method: "POST", body });
       await loadProfile();
+      await loadMyApps();
       setStatus("开发者申请已提交，等待管理员审核。", "success");
     } catch (error) {
       setStatus(error.message, "error");
+    }
+  }
+
+  async function saveDeveloperProfile() {
+    if (!profile) {
+      setStatus("请先登录并申请开发者资格。", "error");
+      return;
+    }
+    const displayName = document.getElementById("developerProfileName").value.trim();
+    const companyName = document.getElementById("developerCompanyName").value.trim();
+    if (!displayName) {
+      setStatus("作者或团队名称不能为空。", "error");
+      return;
+    }
+    const body = new URLSearchParams({ displayName, companyName });
+    const button = document.getElementById("saveDeveloperProfile");
+    button.disabled = true;
+    try {
+      await request("profile", { method: "POST", body });
+      await loadProfile();
+      setStatus("作者与公司资料已保存。", "success");
+      await loadMyApps();
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      button.disabled = !profile;
+    }
+  }
+
+  function appStatusLabel(status) {
+    return ({
+      submitted: "等待审核",
+      approved: "审核通过",
+      rejected: "已驳回",
+      published: "已发布",
+      revoked: "已撤销"
+    })[String(status || "").toLowerCase()] || status || "未知";
+  }
+
+  function releaseStatusLabel(status) {
+    return ({ active: "在线", delisted: "已下架", revoked: "已撤销" })[
+      String(status || "").toLowerCase()
+    ] || "未发布";
+  }
+
+  function renderMyApps(submissions, ratings) {
+    const list = document.getElementById("myAppsList");
+    list.replaceChildren();
+    const grouped = new Map();
+    submissions.forEach((submission) => {
+      if (!grouped.has(submission.appId)) grouped.set(submission.appId, []);
+      grouped.get(submission.appId).push(submission);
+    });
+    if (!grouped.size) {
+      const empty = document.createElement("p");
+      empty.className = "developer-app-empty";
+      empty.textContent = profile
+        ? "还没有提交过功能包。准备好 ZIP 后，可在“提交功能包”中登记第一个版本。"
+        : "登录并申请开发者资格后，这里会显示你提交的功能与版本状态。";
+      list.appendChild(empty);
+      return;
+    }
+    grouped.forEach((versions, appId) => {
+      const card = document.createElement("article");
+      card.className = "developer-app-card";
+      const heading = document.createElement("header");
+      const title = document.createElement("h3");
+      title.textContent = appId;
+      const rating = ratings[appId];
+      const ratingLabel = document.createElement("span");
+      ratingLabel.className = "developer-app-rating";
+      ratingLabel.textContent = rating && Number(rating.count)
+        ? `★ ${Number(rating.average).toFixed(1)} · ${Number(rating.count)} 条评价`
+        : "暂无评分";
+      heading.append(title, ratingLabel);
+      card.appendChild(heading);
+
+      const versionList = document.createElement("ul");
+      versionList.className = "developer-app-versions";
+      versions.forEach((submission) => {
+        const row = document.createElement("li");
+        const summary = document.createElement("div");
+        summary.className = "developer-app-version-heading";
+        const version = document.createElement("strong");
+        version.textContent = `v${submission.version}`;
+        const state = document.createElement("span");
+        state.className = `developer-app-state ${String(submission.status || "").toLowerCase()}`;
+        state.textContent = appStatusLabel(submission.status);
+        summary.append(version, state);
+        const release = document.createElement("small");
+        const center = submission.dataCenterKey === "main" ? "主站" : submission.dataCenterKey;
+        release.textContent = `${releaseStatusLabel(submission.releaseStatus)} · 资源归属：${center || "主站"}`;
+        row.append(summary, release);
+        if (submission.reviewNote) {
+          const note = document.createElement("small");
+          note.className = "developer-app-review-note";
+          note.textContent = `审核说明：${submission.reviewNote}`;
+          row.appendChild(note);
+        }
+        versionList.appendChild(row);
+      });
+      card.appendChild(versionList);
+      list.appendChild(card);
+    });
+  }
+
+  async function loadMyAppRatings(appIds) {
+    const summaries = {};
+    for (let offset = 0; offset < appIds.length; offset += 100) {
+      const query = new URLSearchParams({ appIds: appIds.slice(offset, offset + 100).join(",") });
+      const response = await fetch(`/api/function-reviews.asp?${query}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "X-WebWindows-Request": "function-review" }
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload?.ok) throw new Error(payload?.message || "评分读取失败。");
+      Object.assign(summaries, payload.summaries || {});
+    }
+    return summaries;
+  }
+
+  async function loadMyApps() {
+    const status = document.getElementById("myAppsStatus");
+    status.textContent = "正在读取我的功能与版本状态……";
+    status.className = "status";
+    try {
+      const payload = await request("my-apps");
+      const submissions = Array.isArray(payload.submissions) ? payload.submissions : [];
+      const appIds = Array.from(new Set(submissions.map((item) => item.appId).filter(Boolean)));
+      let ratings = {};
+      if (appIds.length) {
+        try {
+          ratings = await loadMyAppRatings(appIds);
+        } catch (error) {
+          console.warn("[DeveloperCenter] 功能评分读取失败。", error);
+        }
+      }
+      renderMyApps(submissions, ratings);
+      const appCount = new Set(submissions.map((item) => item.appId)).size;
+      status.textContent = submissions.length
+        ? `${appCount} 个功能 · ${submissions.length} 个提交版本；已发布版本不可原地替换，请提交新版本。`
+        : "";
+    } catch (error) {
+      renderMyApps([], {});
+      status.textContent = error.code === "LOGIN_REQUIRED"
+        ? "请先登录 WebWindows，再查看我的功能。"
+        : error.message || "我的功能读取失败。";
+      status.className = "status error";
     }
   }
 
@@ -269,6 +432,7 @@
         `功能包已进入隔离审核区（${Math.ceil(uploaded.packageSize / 1024)} KB），可在后台开发者平台查看。`,
         "success"
       );
+      await loadMyApps();
     } catch (error) {
       setStatus(error.message, "error");
     } finally {
@@ -376,6 +540,7 @@
     document.getElementById("submissionManifest").value = JSON.stringify(exampleManifest, null, 2);
     document.getElementById("enrollDeveloper").addEventListener("click", enroll);
     document.getElementById("rotateDeveloperKey").addEventListener("click", rotateKey);
+    document.getElementById("saveDeveloperProfile").addEventListener("click", saveDeveloperProfile);
     document.getElementById("chooseCloudPackage").addEventListener("click", openCloudPackagePicker);
     document.getElementById("manifestSubmissionForm").addEventListener("submit", submitManifest);
     document.getElementById("copyApiKey").addEventListener("click", async () => {
@@ -383,5 +548,6 @@
       setStatus("API Key 已复制。", "success");
     });
     loadProfile();
+    loadMyApps();
   });
 })();

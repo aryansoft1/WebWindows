@@ -6,6 +6,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$canonicalRoot = [IO.Path]::GetFullPath("E:\Work\aryansoft-ai\YayuanWebsite_Win11").TrimEnd('\')
+$repoPath = [IO.Path]::GetFullPath($repo).TrimEnd('\')
+$withinCanonicalRoot = $repoPath.Equals($canonicalRoot, [StringComparison]::OrdinalIgnoreCase) -or
+  $repoPath.StartsWith($canonicalRoot + '\', [StringComparison]::OrdinalIgnoreCase)
+if (-not $withinCanonicalRoot) {
+  throw "Deployment preflight blocked: use the E: WebWindows workspace, not a C: worktree."
+}
 Push-Location $repo
 try {
   if (-not $UseExistingRemoteRefs) {

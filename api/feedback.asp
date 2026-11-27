@@ -47,9 +47,9 @@ Dim userId
 userId = Null
 If IsNumeric(Session("webwindows_user_id")) Then userId = CLng(Session("webwindows_user_id"))
 cmd.Parameters.Append cmd.CreateParameter("user", 3, 1, , userId)
-cmd.Parameters.Append cmd.CreateParameter("submitter", 200, 1, 100, submitter)
-cmd.Parameters.Append cmd.CreateParameter("contact", 200, 1, 255, contact)
-cmd.Parameters.Append cmd.CreateParameter("subject", 200, 1, 200, subject)
+cmd.Parameters.Append cmd.CreateParameter("submitter", 201, 1, 100, submitter)
+cmd.Parameters.Append cmd.CreateParameter("contact", 201, 1, 255, contact)
+cmd.Parameters.Append cmd.CreateParameter("subject", 201, 1, 200, subject)
 cmd.Parameters.Append cmd.CreateParameter("urgency", 200, 1, 12, urgency)
 cmd.Execute
 If Err.Number = 0 Then

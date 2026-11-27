@@ -82,8 +82,8 @@ Set cmd = Server.CreateObject("ADODB.Command")
 Set cmd.ActiveConnection = conn
 cmd.CommandType = 1
 cmd.CommandText = "UPDATE webwindows_datacenters SET status=?,last_check_detail=?,last_check_time=NOW() WHERE id=?"
-cmd.Parameters.Append cmd.CreateParameter("status", 200, 1, 20, statusText)
-cmd.Parameters.Append cmd.CreateParameter("detail", 200, 1, 255, detail)
+cmd.Parameters.Append cmd.CreateParameter("status", 201, 1, 20, statusText)
+cmd.Parameters.Append cmd.CreateParameter("detail", 201, 1, 255, detail)
 cmd.Parameters.Append cmd.CreateParameter("id", 3, 1, , centerId)
 cmd.Execute
 AdminSecurityAudit "check-datacenter", "success", "valid", AdminSecurityOriginCategory()

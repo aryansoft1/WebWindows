@@ -27,6 +27,8 @@ logs/
 
 # Local deployment backups (may contain production copies incl. credentials)
 .deployment-backups/
+.deployment-baselines/
+deploy/backups/
 deploy/production-backups/
 
 # Generated build output (existing tracked dist files remain tracked)

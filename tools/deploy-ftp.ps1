@@ -8,6 +8,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$canonicalRoot = [IO.Path]::GetFullPath("E:\Work\aryansoft-ai\YayuanWebsite_Win11").TrimEnd('\')
+$repoPath = [IO.Path]::GetFullPath($repo).TrimEnd('\')
+$withinCanonicalRoot = $repoPath.Equals($canonicalRoot, [StringComparison]::OrdinalIgnoreCase) -or
+  $repoPath.StartsWith($canonicalRoot + '\', [StringComparison]::OrdinalIgnoreCase)
+if (-not $withinCanonicalRoot) {
+  throw "FTP deployment blocked: run from the E: WebWindows workspace, not a C: worktree."
+}
 $ftpHost = [Environment]::GetEnvironmentVariable("WEBWINDOWS_FTP_HOST")
 $ftpUser = [Environment]::GetEnvironmentVariable("WEBWINDOWS_FTP_USER")
 $ftpPassword = [Environment]::GetEnvironmentVariable("WEBWINDOWS_FTP_PASSWORD")
@@ -15,7 +22,9 @@ if (-not $ftpHost -or -not $ftpUser -or -not $ftpPassword) {
   throw "Set WEBWINDOWS_FTP_HOST, WEBWINDOWS_FTP_USER and WEBWINDOWS_FTP_PASSWORD for this process. Credentials must not be committed."
 }
 
-$productionManifestProbe = Join-Path $env:TEMP ("webwindows-production-manifest-" + [guid]::NewGuid().ToString("N") + ".json")
+$deploymentTempRoot = Join-Path $repo ".deployment-backups\.tmp"
+New-Item -ItemType Directory -Path $deploymentTempRoot -Force | Out-Null
+$productionManifestProbe = Join-Path $deploymentTempRoot ("webwindows-production-manifest-" + [guid]::NewGuid().ToString("N") + ".json")
 $productionManifestHash = $null
 try {
   $manifestUrl = "ftp://" + $ftpHost + "/wwwroot/deploy/ftp-manifest.json"
@@ -159,7 +168,7 @@ foreach ($relative in $ordered) { Invoke-FtpUpload $relative }
 
 foreach ($relative in $uploadFiles) {
   if ($relative -eq "deploy/ftp-manifest.json") { continue }
-  $probe = Join-Path $env:TEMP ("webwindows-deploy-" + [guid]::NewGuid().ToString("N"))
+  $probe = Join-Path $deploymentTempRoot ("webwindows-deploy-" + [guid]::NewGuid().ToString("N"))
   try {
     Invoke-FtpDownload $relative $probe
     $actual = (Get-FileHash -LiteralPath $probe -Algorithm SHA256).Hash.ToLowerInvariant()

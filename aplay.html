@@ -6,6 +6,9 @@
 <title>APlay · 你的音乐与媒体空间</title>
 <script src="assets/vendor/tailwindcss/3.4.17/tailwindcss.js"></script>
 <script src="assets/vendor/lucide/0.475.0/lucide.min.js" defer></script>
+<link rel="stylesheet" href="assets/css/aplay-listen.css">
+<script src="assets/js/aplay-listen-core.js" defer></script>
+<script src="assets/js/aplay-listen.js" defer></script>
 
 <!-- ===== APlay 图标（SVG + favicon，供开始菜单/PWA 图标导出） ===== -->
 <!-- 1) 头部 favicon（直接使用 data:svg） -->
@@ -119,6 +122,11 @@ href="data:image/svg+xml;utf8,
   .player-lyric-line{display:block;width:100%;border:0;border-radius:10px;background:transparent;padding:8px 10px;color:#a09bab;font-size:clamp(16px,1.7vw,21px);font-weight:600;line-height:1.55;text-align:left;white-space:pre-line;transition:color .22s ease,background .22s ease,transform .22s ease;cursor:pointer}
   .player-lyric-line:hover{color:#6252a5;background:rgba(109,74,255,.045)}
   .player-lyric-line.is-active{color:#6443e8;background:rgba(109,74,255,.075);transform:translateX(3px);font-size:clamp(18px,2vw,24px);font-weight:800}
+  .aplay-search-form{flex:1;min-width:120px;max-width:470px;margin-inline:clamp(8px,2vw,28px)}
+  .aplay-search-form input{min-width:0}
+  .aplay-search-result{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(110px,.8fr) minmax(110px,.8fr) 92px;align-items:center;gap:12px}
+  .aplay-search-result + .aplay-search-result{border-top:1px solid #f0edf4}
+  @media(max-width:540px){.aplay-search-form{min-width:44px;width:44px;max-width:44px;margin-inline:0;padding-inline:0;justify-content:center}.aplay-search-form input,.aplay-search-form>button{display:none}.aplay-search-form:focus-within{position:absolute;z-index:10;left:12px;right:12px;width:auto;max-width:none;margin:0;padding:5px 10px;justify-content:flex-start;background:#fff;border:1px solid var(--line);border-radius:999px;box-shadow:0 8px 24px rgba(40,30,70,.12)}.aplay-search-form:focus-within input{display:block;width:100%;padding-inline:8px}.aplay-search-form:focus-within>button{display:grid}.aplay-search-result{grid-template-columns:minmax(0,1fr) auto;gap:8px}.aplay-search-result .search-result-artist,.aplay-search-result .search-result-album{display:none}}
   #player-view-empty:not(.hidden){min-height:360px;display:grid;place-content:center;justify-items:center;gap:12px;color:#858091;text-align:center}
   #btn-play{background:linear-gradient(135deg,#7658ff,#6541ee);box-shadow:0 8px 20px rgba(101,65,238,.28)}
   #btn-prev,#btn-next{border:0;background:transparent}
@@ -135,10 +143,12 @@ href="data:image/svg+xml;utf8,
     body>div.h-full>main{min-width:0;position:relative}
     body>div.h-full>main>aside{position:fixed;left:0;right:0;bottom:0;z-index:60;width:100%;height:66px;padding:7px 8px;background:rgba(255,255,255,.94);border:0;border-top:1px solid var(--line);backdrop-filter:blur(22px);overflow:hidden}
     body>div.h-full>main>aside>div{display:none}
-    body>div.h-full>main>aside nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
-    body>div.h-full>main>aside .nav-btn{width:100%;height:52px;min-width:0;padding:4px;flex-direction:column;justify-content:center;gap:2px;border-radius:11px;font-size:10px}
-    body>div.h-full>main>aside .nav-btn:hover{transform:none}
-    body>div.h-full>main>aside .nav-btn i{width:18px;height:18px}
+    body>div.h-full>main>aside #nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+    body>div.h-full>main>aside #nav .nav-btn{width:100%;height:52px;min-width:0;padding:4px 1px;margin:0;flex-direction:column;justify-content:center;gap:4px;border-radius:11px;font-size:10px}
+    body>div.h-full>main>aside #nav .nav-btn span{width:auto;flex:none;max-width:none;font-size:9px;line-height:12px;white-space:nowrap;overflow:visible}
+    body>div.h-full>main>aside #nav .nav-btn svg{width:18px;height:18px;flex:none}
+    body>div.h-full>main>aside #nav .nav-btn:hover{transform:none}
+    body>div.h-full>main>aside #nav .nav-btn i{width:18px;height:18px}
     body>div.h-full>main>section{min-width:0;padding:14px 14px 84px}
     .aplay-hero{min-height:220px;padding:28px 24px}.hero-copy{max-width:100%}.hero-title{font-size:32px;max-width:75%}.hero-desc{max-width:78%}.hero-art{width:105px;height:105px;right:20px;top:28px;border-radius:22px;opacity:.88}.hero-secondary{display:none}
     #audio-footer{height:76px;padding:4px 10px;margin-bottom:66px;overflow:hidden}
@@ -151,6 +161,26 @@ href="data:image/svg+xml;utf8,
     .player-page-heading{margin-bottom:12px}.player-view-grid{grid-template-columns:1fr;min-height:0;gap:20px}.player-cover-art{width:min(58vw,280px);margin-inline:auto;border-radius:20px}.player-track-details{text-align:center}.player-track-meta{justify-content:center}.player-lyrics-panel{min-height:260px;max-height:42vh;padding:14px}
   }
   @media(max-width:540px){body>div.h-full>header #btn-open-media span{display:none}.hero-art{opacity:.55}.hero-title{max-width:100%;font-size:29px}.hero-desc{max-width:100%}.discover-card{min-height:100px!important}}
+  #caption-settings{width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:28px;border:1px solid #e8e2f2;border-radius:24px;color:var(--ink);background:#fbfaff;box-shadow:0 24px 80px #21133338}
+  #caption-settings::backdrop{background:#21172d66;backdrop-filter:blur(5px)}
+  .caption-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+  .caption-option{position:relative;display:block;padding:14px;border:1px solid #e5dfed;border-radius:16px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .caption-option:has(input:checked){border-color:#7955e9;box-shadow:0 0 0 2px #7955e91a;background:#f7f3ff}
+  .caption-option:has(input:focus-visible){outline:2px solid #6d4aff;outline-offset:3px}
+  .caption-option input{position:absolute;right:14px;top:14px;accent-color:#6d4aff;width:16px;height:16px}
+  .caption-option strong{display:block;margin:12px 0 5px;font-size:14px}
+  .caption-option p{margin:0;color:#81788e;font-size:12px;line-height:1.6}
+  .caption-preview{position:relative;display:block;height:90px;margin-top:15px;overflow:hidden;border:1px solid #eee7f5;border-radius:10px;background:linear-gradient(135deg,#dfddfa,#ece7fb 55%,#e7f1ff)}
+  .caption-preview:after{content:'';position:absolute;bottom:0;left:0;right:0;height:14px;background:rgba(255,255,255,.42);border-top:1px solid rgba(255,255,255,.3)}
+  .caption-preview-content{position:absolute;z-index:1;bottom:17px;left:8px;right:8px;display:flex;align-items:center;height:34px;padding:4px 6px;gap:6px;border:1px solid rgba(255,255,255,.55);border-radius:10px;background:rgba(248,246,255,.68);box-shadow:0 3px 9px rgba(48,35,74,.16);color:#312c3c;backdrop-filter:blur(12px) saturate(1.2)}
+  .caption-preview-cover{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:6px;background:linear-gradient(145deg,#51406f,#c9949f 60%,#e3c3b5);color:#fff;font:14px/1 sans-serif}
+  .caption-preview-lines{display:flex;flex:1;flex-direction:column;min-width:0;gap:2px}
+  .caption-preview-lines b,.caption-preview-lines i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:10px/1.2 sans-serif}
+  .caption-preview-lines b{font-weight:600}
+  .caption-preview-lines i{color:#8b8794;font-style:normal}
+  .caption-preview-controls{display:flex;align-items:center;flex:0 0 auto;gap:4px;color:#605778;font:11px/1 sans-serif}
+  .caption-preview.island .caption-preview-content{left:50%;right:auto;bottom:20px;width:min(94%,300px);height:38px;transform:translateX(-50%);padding:5px 8px;border-radius:16px;box-shadow:0 6px 16px #30234a36}
+  @media(max-width:440px){#caption-settings{padding:20px}.caption-options{grid-template-columns:1fr}.caption-preview{height:64px}}
 </style>
 </head>
 <body class="h-full bg-gray-50 text-gray-800 no-select">
@@ -185,7 +215,13 @@ href="data:image/svg+xml;utf8,
       <div class="text-lg font-bold tracking-tight">APlay</div>
       <div id="subtitle" class="text-gray-400 text-sm">· 发现好声音</div>
     </div>
+    <form id="aplay-search-form" class="aplay-search-form flex items-center h-10 rounded-full border border-gray-200 bg-gray-50/90 px-3 shadow-inner" role="search">
+      <i data-lucide="search" class="w-4 h-4 shrink-0 text-gray-400"></i>
+      <input id="aplay-search-input" class="flex-1 bg-transparent px-2 text-sm outline-none" type="search" maxlength="180" placeholder="搜索歌曲、歌手或专辑" aria-label="搜索歌曲、歌手或专辑" autocomplete="off">
+      <button class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-white" type="submit" title="搜索" aria-label="搜索"><i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+    </form>
     <div class="flex items-center gap-2">
+      <button id="btn-caption-settings" type="button" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gray-200 bg-white/70 hover:bg-white" title="桌面歌词设置" aria-label="桌面歌词设置" aria-haspopup="dialog" aria-controls="caption-settings"><i data-lucide="settings-2" class="w-4 h-4"></i></button>
       <button id="btn-open-media" class="h-10 px-4 rounded-full border border-gray-200 bg-white/70 hover:bg-white flex items-center gap-2 shadow-sm" title="从 WebWindows 资料打开媒体">
         <i data-lucide="folder-open" class="w-4 h-4"></i><span class="hidden sm:inline text-sm font-medium">打开媒体</span>
       </button>
@@ -203,6 +239,7 @@ href="data:image/svg+xml;utf8,
       <div class="px-3 text-[11px] font-bold uppercase tracking-[.18em] text-gray-400 mb-3">浏览</div>
       <nav id="nav" class="space-y-1">
         <button data-route="home"  class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl nav-active"><i data-lucide="home" class="w-4 h-4"></i><span>首页</span></button>
+        <button data-route="listen" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-gray-50"><i data-lucide="audio-lines" class="w-4 h-4"></i><span>随心听</span></button>
         <button data-route="music" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-gray-50"><i data-lucide="music" class="w-4 h-4"></i><span>音乐馆</span></button>
         <button data-route="video" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-gray-50"><i data-lucide="clapperboard" class="w-4 h-4"></i><span>视频</span></button>
         <button data-route="tv"    class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-gray-50"><i data-lucide="tv" class="w-4 h-4"></i><span>直播</span></button>
@@ -222,7 +259,7 @@ href="data:image/svg+xml;utf8,
             <h1 class="hero-title">让喜欢的声音，<br/>一直陪着你</h1>
             <p class="hero-desc">发现热门榜单、自由音乐、视频与全球电台。一个更像音乐应用的 APlay，也依然保留熟悉的媒体能力。</p>
             <div class="hero-actions">
-              <a href="#/music" class="hero-primary"><i data-lucide="play" class="w-4 h-4 fill-current"></i>开始听歌</a>
+              <a href="#/listen" class="hero-primary"><i data-lucide="play" class="w-4 h-4 fill-current"></i>开始听歌</a>
               <a href="#/radio" class="hero-secondary"><i data-lucide="radio" class="w-4 h-4"></i>随心电台</a>
             </div>
           </div>
@@ -236,6 +273,37 @@ href="data:image/svg+xml;utf8,
             <a href="#/radio" class="discover-card rounded-2xl p-5 flex gap-3"><i data-lucide="radio" class="w-6 h-6"></i><div><div class="font-bold">全球电台</div><div class="text-xs text-white/70 mt-1">打开世界的声音</div></div></a>
             <a href="#/tv" class="discover-card rounded-2xl p-5 flex gap-3"><i data-lucide="tv" class="w-6 h-6"></i><div><div class="font-bold">直播频道</div><div class="text-xs text-white/70 mt-1">正在播出的精彩</div></div></a>
           </div>
+        </section>
+      </div>
+
+      <div id="view-listen" class="hidden listen-page" data-i18n-ignore="true">
+        <header class="listen-heading"><div><p class="listen-eyebrow">APLAY · DISCOVERY</p><h1 data-listen-text="随心听">随心听</h1></div><button type="button" id="listen-sources" class="listen-text-button"><span aria-hidden="true">☷</span> <span data-listen-text="音源管理">音源管理</span></button></header>
+        <section class="listen-hero">
+          <div class="listen-hero-copy"><span class="listen-label" data-listen-text="为此刻，选一首">为此刻，选一首</span><h2 data-listen-text="好音乐，不用一直找。">好音乐，不用一直找。</h2><p data-listen-text="从独立音乐出发。喜欢就留下，听完还有下一首。">从独立音乐出发。喜欢就留下，听完还有下一首。</p><div class="listen-hero-actions"><button type="button" id="listen-start" class="listen-primary"><span aria-hidden="true">▶</span> <span data-listen-text="开始随心听">开始随心听</span></button><button type="button" id="listen-refresh" class="listen-ghost" data-listen-text="换一批">换一批</button></div><p class="listen-hero-note" data-listen-text="仅播放免费开放曲目 · 不包含付费歌曲解锁">仅播放免费开放曲目 · 不包含付费歌曲解锁</p></div>
+          <div class="listen-record" aria-hidden="true"><div class="listen-record-label">A<br><small>PLAY</small></div></div>
+        </section>
+        <div class="listen-filters"><div id="listen-genres" class="listen-chips" role="group" aria-label="音乐风格"></div><label class="listen-source-filter"><span data-listen-text="音源">音源</span><select id="listen-provider"><option value="mix" data-listen-text="全部可用">全部可用</option><option value="audius">Audius</option><option value="jamendo">Jamendo</option><option value="library" data-listen-text="授权音乐">授权音乐</option></select></label></div>
+        <div class="listen-status-row"><p id="listen-status" role="status" aria-live="polite"></p><button id="listen-queue-toggle" type="button" class="listen-text-button" aria-expanded="true" aria-controls="listen-queue" data-listen-text="播放队列">播放队列</button></div>
+        <div class="listen-content-grid"><section><div class="listen-section-heading"><h2 data-listen-text="接下来，为你播放">接下来，为你播放</h2><span id="listen-count"></span></div><div id="listen-cards" class="listen-cards"></div><div id="listen-empty" class="listen-empty" hidden><span aria-hidden="true">♫</span><h3 data-listen-text="暂时没有更多可播放曲目">暂时没有更多可播放曲目</h3><p data-listen-text="换个风格或音源再试，也可以打开自己的云端音乐。">换个风格或音源再试，也可以打开自己的云端音乐。</p><button id="listen-open-media" type="button" class="listen-secondary" data-listen-text="打开我的媒体">打开我的媒体</button></div></section><aside id="listen-queue" class="listen-queue"><div class="listen-section-heading"><h2 data-listen-text="播放队列">播放队列</h2><span id="listen-queue-count"></span></div><div id="listen-current"></div><ol id="listen-queue-list"></ol><p class="listen-queue-note" data-listen-text="按喜欢与风格发现新曲；播放时自动补充，当前批次不重复。">按喜欢与风格发现新曲；播放时自动补充，当前批次不重复。</p></aside></div>
+      </div>
+      <!-- Search -->
+      <div id="view-search" class="hidden space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="min-w-0"><h1 class="text-2xl font-bold"><span id="search-heading-label">搜索</span> <span id="search-query-label" class="text-violet-600"></span></h1><p class="mt-1 text-sm text-gray-500" id="search-description">搜索歌曲、歌手或专辑名称；试听由当前地区的 Apple Music 目录提供。</p></div>
+          <div class="flex items-center gap-2 rounded-xl bg-gray-100 p-1" role="tablist" aria-label="搜索分类">
+            <button type="button" class="search-mode-tab rounded-lg px-3 py-1.5 text-sm" data-search-mode="all" role="tab" aria-selected="true">综合</button>
+            <button type="button" class="search-mode-tab rounded-lg px-3 py-1.5 text-sm" data-search-mode="songs" role="tab" aria-selected="false">歌曲</button>
+          </div>
+        </div>
+        <div id="search-status" class="min-h-5 text-sm text-gray-500" aria-live="polite"></div>
+        <section id="search-related-section" class="hidden rounded-2xl border border-gray-200 bg-white p-5">
+          <div class="mb-3"><h2 class="font-semibold">相关歌手与专辑</h2><p class="mt-1 text-xs text-gray-500">点击名称可继续搜索相关曲目</p></div>
+          <div id="search-related-items" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+        </section>
+        <section id="search-songs-section" class="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white">
+          <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4"><h2 class="font-semibold">歌曲</h2><span id="search-result-count" class="text-xs text-gray-400"></span></div>
+          <div class="aplay-search-result bg-gray-50 px-4 py-2 text-xs text-gray-500"><span>歌曲</span><span class="search-result-artist">艺术家</span><span class="search-result-album">专辑</span><span class="text-right">操作</span></div>
+          <div id="search-song-list"></div>
         </section>
       </div>
 
@@ -455,9 +523,23 @@ href="data:image/svg+xml;utf8,
   </footer>
 </div>
 
+<dialog id="caption-settings" aria-labelledby="caption-settings-title" aria-describedby="caption-settings-description">
+  <div class="flex items-start justify-between gap-4">
+    <div><div class="mb-1 text-xs font-semibold tracking-widest text-violet-500">APlay</div><h2 id="caption-settings-title" class="text-xl font-bold">桌面歌词</h2><p id="caption-settings-description" class="mt-2 text-sm text-gray-500">让歌词出现在适合你的地方</p></div>
+    <form method="dialog"><button class="grid h-8 w-8 place-items-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200" aria-label="关闭" autofocus>×</button></form>
+  </div>
+  <fieldset class="mt-5 min-w-0">
+    <legend class="text-xs font-semibold text-gray-500">歌词显示位置</legend>
+    <div class="caption-options">
+      <label class="caption-option"><input type="radio" name="caption-placement" value="taskbar"><span class="caption-preview taskbar" aria-hidden="true"><span class="caption-preview-content"><span class="caption-preview-cover">♫</span><span class="caption-preview-lines"><b>当前歌词显示在这里</b><i>下一句歌词</i></span><span class="caption-preview-controls">‹　Ⅱ　›　♡</span></span></span><strong>任务栏</strong><p>固定在任务栏左侧，融入桌面，不遮挡窗口。</p></label>
+      <label class="caption-option"><input type="radio" name="caption-placement" value="island"><span class="caption-preview island" aria-hidden="true"><span class="caption-preview-content"><span class="caption-preview-cover">♫</span><span class="caption-preview-lines"><b>当前歌词显示在这里</b><i>下一句歌词</i></span><span class="caption-preview-controls">‹　Ⅱ　›　♡</span></span></span><strong>灵动岛</strong><p>悬浮在任务栏上方，不占任务栏空间。</p></label>
+    </div>
+  </fieldset>
+  <div class="rounded-xl bg-violet-50 px-4 py-3 text-xs leading-relaxed text-gray-500"><p>切换立即生效并自动保存</p><p class="mt-1">歌词保留原文；点击歌词可返回播放器。</p></div>
+</dialog>
 <script>
 /* ===== 小工具 ===== */
-const ROUTES=['home','music','video','tv','radio','history','fav','player'];
+const ROUTES=['home','listen','search','music','video','tv','radio','history','fav','player'];
 const $=s=>document.querySelector(s);
 function refreshIcons(){ if(window.lucide?.createIcons) window.lucide.createIcons(); }
 function fmtTime(s){ if(!isFinite(s)) return '00:00'; const m=Math.floor(s/60),x=Math.floor(s%60); return String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'); }
@@ -508,6 +590,18 @@ const I18N_TEXT={
   }
 };
 let aplayLanguage='zh';
+Object.assign(I18N_TEXT.tw, {'随心听':'隨心聽'});
+Object.assign(I18N_TEXT.en, {'随心听':'Discover'});
+Object.assign(I18N_TEXT.jp, {'随心听':'おまかせ再生'});
+Object.assign(I18N_TEXT.tw, {'桌面歌词设置':'桌面歌詞設定','桌面歌词':'桌面歌詞','让歌词出现在适合你的地方':'讓歌詞出現在適合你的地方','固定在任务栏左侧，融入桌面，不遮挡窗口。':'固定在工作列左側，融入桌面，不遮擋視窗。','悬浮在任务栏上方，不占任务栏空间。':'懸浮在工作列上方，不佔工作列空間。','切换立即生效并自动保存':'切換立即生效並自動儲存','歌词保留原文；点击歌词可返回播放器。':'歌詞保留原文；點擊歌詞可返回播放器。','关闭':'關閉'});
+Object.assign(I18N_TEXT.en, {'桌面歌词设置':'Desktop lyrics settings','桌面歌词':'Desktop lyrics','让歌词出现在适合你的地方':'Find the right place for your lyrics','固定在任务栏左侧，融入桌面，不遮挡窗口。':'Along the left of the taskbar, without covering your windows.','悬浮在任务栏上方，不占任务栏空间。':'Floating just above the taskbar, leaving it clear.','切换立即生效并自动保存':'Changes apply instantly and save automatically','歌词保留原文；点击歌词可返回播放器。':'Lyrics stay in their original language. Select them to return to the player.','关闭':'Close'});
+Object.assign(I18N_TEXT.jp, {'桌面歌词设置':'デスクトップ歌詞の設定','桌面歌词':'デスクトップ歌詞','让歌词出现在适合你的地方':'歌詞を見やすい場所に','固定在任务栏左侧，融入桌面，不遮挡窗口。':'タスクバー左側に表示。ウィンドウを遮りません。','悬浮在任务栏上方，不占任务栏空间。':'タスクバーのすぐ上に表示し、タスクバーを空けます。','切换立即生效并自动保存':'変更はすぐに反映され、自動保存されます','歌词保留原文；点击歌词可返回播放器。':'歌詞は原文のまま表示。クリックするとプレーヤーに戻ります。','关闭':'閉じる'});
+Object.assign(I18N_TEXT.tw, {'歌词显示位置':'歌詞顯示位置','任务栏':'工作列','灵动岛':'動態島'});
+Object.assign(I18N_TEXT.en, {'歌词显示位置':'Lyrics placement','任务栏':'Taskbar','灵动岛':'Lyrics island'});
+Object.assign(I18N_TEXT.jp, {'歌词显示位置':'歌詞の表示位置','任务栏':'タスクバー','灵动岛':'歌詞アイランド'});
+Object.assign(I18N_TEXT.tw, {'搜索':'搜尋','搜索歌曲、歌手或专辑':'搜尋歌曲、歌手或專輯','搜索歌曲、歌手或专辑名称；试听由当前地区的 Apple Music 目录提供。':'搜尋歌曲、歌手或專輯名稱；試聽由目前地區的 Apple Music 目錄提供。','搜索分类':'搜尋分類','综合':'綜合','歌曲':'歌曲','正在搜索…':'正在搜尋…','请输入关键词，按 Enter 搜索':'請輸入關鍵字並按 Enter 搜尋','没有找到相关歌曲':'找不到相關歌曲','搜索结果暂不可用，请稍后重试':'搜尋結果暫時無法使用，請稍後再試','相关歌手与专辑':'相關歌手與專輯','点击名称可继续搜索相关曲目':'點選名稱可繼續搜尋相關曲目','首歌曲':'首歌曲','试听':'試聽','不可试听':'無法試聽','搜索歌曲、歌手或专辑名称':'搜尋歌曲、歌手或專輯名稱'});
+Object.assign(I18N_TEXT.en, {'搜索':'Search','搜索歌曲、歌手或专辑':'Search songs, artists or albums','搜索歌曲、歌手或专辑名称；试听由当前地区的 Apple Music 目录提供。':'Search song, artist or album names. Previews come from the current Apple Music storefront.','搜索分类':'Search categories','综合':'All','歌曲':'Songs','正在搜索…':'Searching…','请输入关键词，按 Enter 搜索':'Enter a search term and press Enter','没有找到相关歌曲':'No matching songs found','搜索结果暂不可用，请稍后重试':'Search is temporarily unavailable. Try again later.','相关歌手与专辑':'Related artists and albums','点击名称可继续搜索相关曲目':'Select a name to search for related tracks','首歌曲':'songs','试听':'Preview','不可试听':'Unavailable','搜索歌曲、歌手或专辑名称':'Search songs, artists or albums'});
+Object.assign(I18N_TEXT.jp, {'搜索':'検索','搜索歌曲、歌手或专辑':'曲・アーティスト・アルバムを検索','搜索歌曲、歌手或专辑名称；试听由当前地区的 Apple Music 目录提供。':'曲名、アーティスト名、アルバム名で検索します。試聴は現在の Apple Music ストアフロントから取得します。','搜索分类':'検索カテゴリー','综合':'すべて','歌曲':'曲','正在搜索…':'検索中…','请输入关键词，按 Enter 搜索':'検索語を入力して Enter キーを押してください','没有找到相关歌曲':'該当する曲が見つかりません','搜索结果暂不可用，请稍后重试':'検索を一時的に利用できません。後でもう一度お試しください','相关歌手与专辑':'関連アーティスト・アルバム','点击名称可继续搜索相关曲目':'名前を選択して関連する曲を検索','首歌曲':'曲','试听':'試聴','不可试听':'試聴不可','搜索歌曲、歌手或专辑名称':'曲・アーティスト・アルバムを検索'});
 Object.assign(I18N_TEXT.tw, {
   '完整曲目（CC BY 4.0）':'完整曲目（CC BY 4.0）','授权音乐 · 完整曲目':'授權音樂 · 完整曲目','本曲采用 CC BY 4.0；请署名 Kevin MacLeod，曲名链接至官方来源页。':'本曲採用 CC BY 4.0；請標註 Kevin MacLeod，曲名連結至官方來源頁。',
   '自由音乐 · 轻松':'自由音樂 · 輕鬆','自由音乐 · 电子':'自由音樂 · 電子','自由音乐 · 古典':'自由音樂 · 古典','CC BY 4.0 · 需署名':'CC BY 4.0 · 需標註','电台源暂不可用':'電台來源暫時無法使用','请使用视频画面内的播放和音量控制':'請使用影片畫面內的播放和音量控制','播放器加载失败，请刷新或稍后重试':'播放器載入失敗，請重新整理或稍後再試','播放器正在连接，请稍候':'播放器正在連線，請稍候'
@@ -598,18 +692,23 @@ function localizeTree(root=document){
   });
 }
 function routeLabel(route){
-  const labels={home:'发现好声音',music:'音乐馆',video:'精选视频',tv:'直播',radio:'全球电台',history:'最近播放',fav:'我喜欢',player:'正在播放'};
+  const labels={home:'发现好声音',listen:'随心听',search:'搜索',music:'音乐馆',video:'精选视频',tv:'直播',radio:'全球电台',history:'最近播放',fav:'我喜欢',player:'正在播放'};
   return '· '+tx(labels[route]||labels.home);
+}
+function parseAPlayHash(){
+  const value=location.hash.replace(/^#\/?/,'');
+  const separator=value.indexOf('?');
+  return {route:(separator<0?value:value.slice(0,separator))||'home',params:new URLSearchParams(separator<0?'':value.slice(separator+1))};
 }
 function openNowPlayingPage(){
   if(!$('#audio')?.src)return;
-  const current=(location.hash.replace('#/','')||'home').split('?')[0];
-  if(current!=='player')PLAYER_RETURN_ROUTE=['home','music','radio','history','fav'].includes(current)?current:'music';
+  const current=parseAPlayHash().route;
+  if(current!=='player'){PLAYER_RETURN_ROUTE=['home','listen','search','music','radio','history','fav'].includes(current)?current:'music';PLAYER_RETURN_HASH=location.hash;}
   if(current==='player')setRoute('player');else location.hash='#/player';
 }
 function closeNowPlayingPage(){
   const route=ROUTES.includes(PLAYER_RETURN_ROUTE)&&PLAYER_RETURN_ROUTE!=='player'?PLAYER_RETURN_ROUTE:'music';
-  location.hash=`#/${route}`;
+  location.hash=route==='search'&&PLAYER_RETURN_HASH.startsWith('#/search')?PLAYER_RETURN_HASH:`#/${route}`;
 }
 function applyLanguage(language=hostLanguage()){
   aplayLanguage=normalizeLanguage(language);
@@ -617,8 +716,10 @@ function applyLanguage(language=hostLanguage()){
   document.title=`APlay · ${tx('你的音乐与媒体空间')}`;
   localizeTree(document);
   if(typeof CURRENT_AUDIO_META!=='undefined'&&!CURRENT_AUDIO_META&&$('#now-title')) $('#now-title').textContent=tx('选择一首歌开始播放');
-  const route=(location.hash.replace('#/','')||'home').split('?')[0];
+  const route=parseAPlayHash().route;
   if($('#subtitle')) $('#subtitle').textContent=routeLabel(route);
+  if($('#aplay-search-input')){ $('#aplay-search-input').placeholder=tx('搜索歌曲、歌手或专辑名称'); $('#aplay-search-input').setAttribute('aria-label',tx('搜索歌曲、歌手或专辑名称')); }
+  if(typeof renderAPlaySearchResults==='function'&&typeof SEARCH_QUERY!=='undefined') renderAPlaySearchResults();
   if(typeof CURRENT_FEED!=='undefined'&&$('#rss-title')?.textContent!=='—') $('#rss-title').textContent=`${tx(CURRENT_FEED.label)} · ${tx('热门歌曲（真实榜单）')}`;
   if(typeof PD_CURRENT_CAT!=='undefined'&&$('#pd-title')?.textContent!=='—') $('#pd-title').textContent=`${tx(PD_CURRENT_CAT)} · ${tx('全量列表')}`;
   if(typeof updateSubtitleControls==='function') updateSubtitleControls();
@@ -660,13 +761,19 @@ function setRoute(route){
   if(isAV){ enterAVMode(); pauseAudio(); } else { exitAVMode(true); stopInlinePlayers(); }
   if(route==='history')renderPlaybackHistory();
   if(route==='player')renderNowPlayingView();
+  if(route==='search')loadAPlaySearch(parseAPlayHash().params.get('q')||'');
+  window.APlayListen?.onRoute(route);
   refreshIcons();
 }
 function initRouter(){
   document.querySelectorAll('#nav .nav-btn').forEach(btn=>btn.addEventListener('click',()=>location.hash='#/'+btn.dataset.route));
   $('#player-back')?.addEventListener('click',closeNowPlayingPage);
-  window.addEventListener('hashchange',()=>{ const r=(location.hash.replace('#/','')||'').split('?')[0]||'home'; setRoute(r); });
-  const r=(location.hash.replace('#/','')||'').split('?')[0]||'home'; setRoute(r);
+  $('#aplay-search-form')?.addEventListener('submit',event=>{event.preventDefault();openAPlaySearch($('#aplay-search-input')?.value||'');});
+  $('#aplay-search-form')?.addEventListener('click',event=>{if(window.matchMedia?.('(max-width: 540px)').matches&&!$('#aplay-search-input')?.matches(':focus'))$('#aplay-search-input')?.focus();});
+  document.querySelectorAll('[data-search-mode]').forEach(button=>button.addEventListener('click',()=>setAPlaySearchMode(button.dataset.searchMode)));
+  setAPlaySearchMode(SEARCH_MODE);
+  window.addEventListener('hashchange',()=>setRoute(parseAPlayHash().route));
+  setRoute(parseAPlayHash().route);
 }
 
 /* ===== 最近播放 ===== */
@@ -680,6 +787,7 @@ let CURRENT_AUDIO_META=null;
 let AUDIO_METADATA_GENERATION=0;
 let CURRENT_AUDIO_ARTWORK_BLOB_URL='';
 let PLAYER_RETURN_ROUTE='music';
+let PLAYER_RETURN_HASH='#/music';
 let PLAYER_LYRICS_SOURCE=null;
 let PLAYER_ACTIVE_LYRIC_INDEX=-1;
 const LAST_HISTORY_PROGRESS_WRITE=new Map();
@@ -818,7 +926,7 @@ function playHistoryItem(item){
   const route=item.kind==='radio'?'radio':'music';setRoute(route);location.hash=`#/${route}`;stopInlinePlayers();exitAVMode(true);
   const isCloud=['public','private'].includes(item.source);
   const playbackKind=item.source==='apple-preview'?'preview':item.source==='licensed-open'?'licensed':item.kind==='radio'?'stream':['private','device'].includes(item.source)?'personal':'full';
-  const sourceName=item.source==='apple-preview'?'Apple Music':item.source==='licensed-open'?'Incompetech':item.kind==='radio'?item.title:['public','private','device'].includes(item.source)?sourceLabel(item.source):'';
+  const sourceName=item.source==='audius'?'Audius':item.source==='jamendo'?'Jamendo':item.source==='apple-preview'?'Apple Music':item.source==='licensed-open'?'Incompetech':item.kind==='radio'?item.title:['public','private','device'].includes(item.source)?sourceLabel(item.source):'';
   playAudio(url,{title:item.title,sub:item.subtitle,cover:item.cover,source:item.source,sourceName,playbackKind,historyKind:item.kind,resumePosition:start,
     subtitleScope:isCloud?item.source:undefined,subtitleUrl:isCloud?url:undefined});
 }
@@ -860,6 +968,108 @@ function allowedApplePreview(value) {
     if (url.protocol !== 'https:' || !/(^|\.)itunes\.apple\.com$/i.test(url.hostname)) return '';
     return url.href;
   } catch { return ''; }
+}
+let SEARCH_QUERY='';
+let SEARCH_MODE='all';
+let SEARCH_STATUS='';
+let SEARCH_TRACKS=[];
+let SEARCH_REQUEST_ID=0;
+function normalizeAPlaySearchResults(payload){
+  const results=Array.isArray(payload?.results)?payload.results:[];
+  return results.map((item,index)=>({
+    id:String(item?.trackId||`${item?.trackName||'track'}-${index}`),
+    title:String(item?.trackName||'').trim(),
+    artist:String(item?.artistName||'').trim(),
+    album:String(item?.collectionName||'').trim(),
+    cover:safePlayerCoverUrl(item?.artworkUrl100||''),
+    previewUrl:allowedApplePreview(item?.previewUrl||''),
+    duration:Number(item?.trackTimeMillis)>0?Number(item.trackTimeMillis):0
+  })).filter(track=>track.title);
+}
+function safeSearchCover(container,url){
+  const icon=document.createElement('i');icon.dataset.lucide='music-2';icon.className='h-5 w-5 text-violet-500';container.appendChild(icon);
+  if(!url)return;
+  const image=document.createElement('img');image.className='absolute inset-0 h-full w-full object-cover';image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';
+  image.addEventListener('load',()=>icon.classList.add('hidden'),{once:true});
+  image.addEventListener('error',()=>image.remove(),{once:true});
+  image.src=url;container.appendChild(image);
+}
+function renderAPlaySearchResults(){
+  const queryLabel=$('#search-query-label'),status=$('#search-status'),relatedSection=$('#search-related-section'),relatedItems=$('#search-related-items'),songsSection=$('#search-songs-section'),songList=$('#search-song-list'),count=$('#search-result-count');
+  if(!queryLabel||!status||!relatedSection||!relatedItems||!songsSection||!songList)return;
+  queryLabel.textContent=SEARCH_QUERY?`“${SEARCH_QUERY}”`:'';
+  status.textContent=tx(SEARCH_STATUS);
+  relatedItems.replaceChildren();songList.replaceChildren();
+  const hasResults=SEARCH_TRACKS.length>0;
+  const showRelated=hasResults&&SEARCH_MODE==='all';
+  relatedSection.classList.toggle('hidden',!showRelated);
+  songsSection.classList.toggle('hidden',!hasResults);
+  count.textContent=hasResults?`${SEARCH_TRACKS.length} ${tx('首歌曲')}`:'';
+  if(showRelated){
+    const choices=[];
+    for(const track of SEARCH_TRACKS){
+      if(track.artist&&!choices.some(item=>item.kind==='artist'&&normalizeTrackText(item.query)===normalizeTrackText(track.artist)))choices.push({kind:'artist',query:track.artist,track});
+      if(track.album&&!choices.some(item=>item.kind==='album'&&normalizeTrackText(item.query)===normalizeTrackText(track.album)))choices.push({kind:'album',query:track.album,track});
+      if(choices.length>=4)break;
+    }
+    choices.forEach(choice=>{
+      const button=document.createElement('button');button.type='button';button.className='flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3 text-left transition hover:border-violet-200 hover:bg-violet-50';
+      const cover=document.createElement('span');cover.className='relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-violet-100';safeSearchCover(cover,choice.track.cover);
+      const copy=document.createElement('span');copy.className='min-w-0';
+      const kind=document.createElement('span');kind.className='block text-xs text-gray-400';kind.textContent=tx(choice.kind==='artist'?'艺术家':'专辑');
+      const name=document.createElement('span');name.className='block truncate text-sm font-semibold text-gray-800';name.textContent=choice.query;
+      copy.append(kind,name);button.append(cover,copy);button.addEventListener('click',()=>openAPlaySearch(choice.query));relatedItems.appendChild(button);
+    });
+  }
+  SEARCH_TRACKS.forEach(track=>{
+    const row=document.createElement('article');row.className='aplay-search-result px-4 py-3 transition hover:bg-violet-50/40';
+    const main=document.createElement('div');main.className='flex min-w-0 items-center gap-3';
+    const cover=document.createElement('span');cover.className='relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-violet-50';safeSearchCover(cover,track.cover);
+    const copy=document.createElement('span');copy.className='min-w-0';
+    const title=document.createElement('span');title.className='block truncate text-sm font-semibold text-gray-800';title.textContent=track.title;
+    const artist=document.createElement('span');artist.className='block truncate text-xs text-gray-500';artist.textContent=track.artist||'—';
+    copy.append(title,artist);main.append(cover,copy);
+    const artistCell=document.createElement('span');artistCell.className='search-result-artist truncate text-sm text-gray-600';artistCell.textContent=track.artist||'—';
+    const albumCell=document.createElement('span');albumCell.className='search-result-album truncate text-sm text-gray-600';albumCell.textContent=track.album||'—';
+    const actions=document.createElement('span');actions.className='flex items-center justify-end gap-3';
+    const duration=document.createElement('span');duration.className='text-xs text-gray-400';duration.textContent=track.duration?fmtTime(Math.floor(track.duration/1000)):'—';
+    const preview=document.createElement('button');preview.type='button';preview.className='h-8 min-w-16 rounded-lg border border-gray-200 px-3 text-sm transition hover:border-violet-300 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-50';preview.textContent=tx(track.previewUrl?'试听':'不可试听');preview.disabled=!track.previewUrl;
+    if(track.previewUrl)preview.addEventListener('click',()=>playAudio(track.previewUrl,{title:track.title,artist:track.artist,sub:track.artist,album:track.album,cover:track.cover,source:'apple-preview',sourceName:'Apple Music',playbackKind:'preview'}));
+    actions.append(duration,preview);row.append(main,artistCell,albumCell,actions);songList.appendChild(row);
+  });
+  refreshIcons();
+}
+async function loadAPlaySearch(query){
+  const normalized=String(query||'').trim().slice(0,180).replace(/[\uD800-\uDBFF]$/,'');
+  SEARCH_QUERY=normalized;SEARCH_TRACKS=[];
+  const requestId=++SEARCH_REQUEST_ID;
+  const input=$('#aplay-search-input');if(input)input.value=normalized;
+  if(!normalized){SEARCH_STATUS='请输入关键词，按 Enter 搜索';renderAPlaySearchResults();return;}
+  SEARCH_STATUS='正在搜索…';renderAPlaySearchResults();
+  try{
+    const country=CURRENT_FEED?.code||'cn';
+    const response=await fetchAPlaySource('apple-search',{country,term:normalized});
+    const payload=await response.json();
+    if(requestId!==SEARCH_REQUEST_ID)return;
+    SEARCH_TRACKS=normalizeAPlaySearchResults(payload);
+    SEARCH_STATUS=SEARCH_TRACKS.length?'': '没有找到相关歌曲';
+  }catch(_){if(requestId!==SEARCH_REQUEST_ID)return;SEARCH_STATUS='搜索结果暂不可用，请稍后重试';}
+  renderAPlaySearchResults();
+}
+function openAPlaySearch(query){
+  const normalized=String(query||'').trim().slice(0,180).replace(/[\uD800-\uDBFF]$/,'');
+  const target=normalized?`#/search?q=${encodeURIComponent(normalized)}`:'#/search';
+  if(location.hash===target)loadAPlaySearch(normalized);else location.hash=target;
+}
+function setAPlaySearchMode(mode){
+  SEARCH_MODE=mode==='songs'?'songs':'all';
+  document.querySelectorAll('[data-search-mode]').forEach(button=>{
+    const active=button.dataset.searchMode===SEARCH_MODE;
+    button.setAttribute('aria-selected',String(active));
+    button.classList.toggle('bg-white',active);button.classList.toggle('text-gray-900',active);button.classList.toggle('shadow-sm',active);
+    button.classList.toggle('text-gray-500',!active);
+  });
+  renderAPlaySearchResults();
 }
 function applePreviewCacheKey(title, artist) {
   const source = normalizeTrackText(`${title} ${artist}`);
@@ -1571,6 +1781,14 @@ let SUBTITLE_GENERATION=0;
 let TASKBAR_CAPTION_BUTTON=null;
 let TASKBAR_CAPTION_TEXT=null;
 let TASKBAR_CAPTION_LABEL=null;
+let TASKBAR_CAPTION_NEXT_LABEL=null;
+let TASKBAR_CAPTION_META=null;
+let TASKBAR_CAPTION_COVER=null;
+let TASKBAR_CAPTION_COVER_IMAGE=null;
+let TASKBAR_CAPTION_COVER_FALLBACK=null;
+let TASKBAR_CAPTION_PREVIOUS_BUTTON=null;
+let TASKBAR_CAPTION_NEXT_BUTTON=null;
+let TASKBAR_CAPTION_LIKE_BUTTON=null;
 let TASKBAR_PLAY_BUTTON=null;
 let TASKBAR_CAPTION_ANIMATION=null;
 let TASKBAR_CAPTION_RESIZE_HOST=null;
@@ -1798,6 +2016,7 @@ async function loadEmbeddedAudioMetadata(url,generation){
     updatePlaybackHistoryMetadata(CURRENT_AUDIO_HISTORY_ID,{title,subtitle:artist||current.albumArtist||current.album||current.sourceName||current.sub});
     setMiniPlayerCover(current.cover);
     renderNowPlayingView();
+    renderSubtitleAtTime($('#audio')?.currentTime||0);
   }catch(_){}
 }
 function renderPlayerLyrics(time){
@@ -1987,124 +2206,206 @@ function restoreTaskbarCaptionLayout(){
   if(TASKBAR_CAPTION_RESIZE_HOST&&TASKBAR_CAPTION_RESIZE_HANDLER)TASKBAR_CAPTION_RESIZE_HOST.removeEventListener('resize',TASKBAR_CAPTION_RESIZE_HANDLER);
   TASKBAR_CAPTION_RESIZE_HOST=null;TASKBAR_CAPTION_RESIZE_HANDLER=null;
 }
-function updateTaskbarCaption(text,paused=false,isLyric=!paused){
+const CAPTION_PLACEMENT_KEY='aplay.caption-placement';
+let CAPTION_PLACEMENT='taskbar';
+let CAPTION_ISLAND_STYLE=null;
+function ensureCaptionStyle(doc){
+  if(CAPTION_ISLAND_STYLE)return;
+  CAPTION_ISLAND_STYLE=doc.createElement('style');
+  CAPTION_ISLAND_STYLE.textContent=`
+    #webwindows-aplay-live-caption{container-name:aplay-caption-slot;container-type:inline-size;box-sizing:border-box;gap:5px;padding:3px 6px}
+    #webwindows-aplay-live-caption *{box-sizing:border-box}
+    #webwindows-aplay-live-caption [hidden]{display:none!important}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-cover{position:relative;display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;overflow:hidden;border-radius:8px;background:linear-gradient(145deg,#51406f,#c9949f 60%,#e3c3b5);color:#fff;font:17px/1 "Segoe UI Symbol",sans-serif}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-cover-fallback{display:grid;place-items:center;width:100%;height:100%}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+    #webwindows-aplay-live-caption .webwindows-aplay-live-caption-text{display:flex;align-items:center;justify-content:flex-start;flex:1 1 auto;min-width:0;height:36px;padding:0 5px;border:0;border-radius:8px;background:transparent;color:inherit;font:600 13px/1.25 Inter,"Segoe UI",sans-serif;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-music-mark{display:inline-block;flex:0 0 auto;margin-right:5px;font:15px/1 "Segoe UI Emoji",sans-serif}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-lyrics{display:flex;flex:1 1 auto;flex-direction:column;justify-content:center;min-width:0;overflow:hidden;gap:2px}
+    #webwindows-aplay-live-caption .webwindows-aplay-live-caption-lyric,#webwindows-aplay-live-caption .webwindows-aplay-live-caption-next{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:none}
+    #webwindows-aplay-live-caption .webwindows-aplay-live-caption-lyric{font-size:13px;font-weight:700}
+    #webwindows-aplay-live-caption .webwindows-aplay-live-caption-next{color:rgba(55,50,67,.76);font-size:11px;font-weight:500}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-track{display:none;overflow:hidden;color:rgba(72,67,87,.64);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-controls{display:flex;align-items:center;flex:0 0 auto;gap:1px}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-controls button{display:grid;place-items:center;flex:0 0 28px;width:28px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:600 13px/1 "Segoe UI Symbol","Segoe UI",sans-serif;cursor:pointer}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-controls button:hover{background:rgba(120,98,165,.13)}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-controls button:disabled{opacity:.35;cursor:default}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-controls .webwindows-aplay-caption-play{flex-basis:32px;width:32px;height:32px;border-radius:50%;background:#6941ed;color:#fff;font-size:15px;box-shadow:0 2px 8px rgba(75,50,175,.34)}
+    #webwindows-aplay-live-caption .webwindows-aplay-caption-controls .webwindows-aplay-caption-like[aria-pressed="true"]{color:#df4b7a}
+    #webwindows-aplay-live-caption button:focus-visible{outline:2px solid #8d70ff;outline-offset:1px}
+    @container aplay-caption-slot (max-width:196px){#webwindows-aplay-live-caption .webwindows-aplay-caption-skip,#webwindows-aplay-live-caption .webwindows-aplay-caption-like{display:none!important}}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"]{left:50%;right:auto;top:auto;bottom:52px;transform:translateX(-50%);z-index:10000;width:min(420px,calc(100vw - 24px));min-width:0;max-width:none;height:auto;min-height:66px;margin:0;padding:8px 10px;border:1px solid rgba(255,255,255,.52);border-radius:20px;background:rgba(250,247,255,.74);color:#302c3b;box-shadow:0 8px 24px rgba(27,29,68,.18),0 1px 2px rgba(255,255,255,.4) inset;backdrop-filter:blur(22px) saturate(1.25);gap:8px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-caption-cover{flex-basis:40px;width:40px;height:40px;border-radius:10px;font-size:19px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-live-caption-text{height:auto;min-height:48px;padding:0 3px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-caption-track{display:block;order:-1;color:rgba(54,48,68,.72);font-size:10px;font-weight:500}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-live-caption-lyric{font-size:12px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-live-caption-next{font-size:11px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-caption-controls button{flex-basis:30px;width:30px;height:34px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-caption-controls .webwindows-aplay-caption-play{flex-basis:36px;width:36px;height:36px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"][data-expanded]{min-height:76px;padding-top:9px;padding-bottom:9px;border-radius:22px}
+    #webwindows-aplay-live-caption[data-aplay-placement="island"]:is(:hover,:focus-within,[data-expanded]){box-shadow:0 10px 30px rgba(27,29,68,.23),0 1px 2px rgba(255,255,255,.4) inset}
+    @media(max-width:520px){#webwindows-aplay-live-caption[data-aplay-placement="island"]{width:calc(100vw - 16px);bottom:50px;padding:6px;gap:5px}#webwindows-aplay-live-caption[data-aplay-placement="island"] .webwindows-aplay-caption-controls{gap:0}}
+    body:has(:fullscreen) > #webwindows-aplay-live-caption[data-aplay-placement="island"]{display:none!important}
+  `;
+  doc.head.appendChild(CAPTION_ISLAND_STYLE);
+}
+function positionCaptionIsland(button,doc){
+  if(button.dataset.aplayPlacement!=='island'){
+    restoreTaskbarCaptionLayout();
+    TASKBAR_CAPTION_ANIMATION?.cancel();TASKBAR_CAPTION_ANIMATION=null;
+    LAST_TASKBAR_CAPTION_FLOW=false;
+    button.dataset.aplayPlacement='island';
+    doc.body.appendChild(button);
+  }
+  ensureCaptionStyle(doc);
+  const taskbar=doc.querySelector('.taskbar');
+  const viewportHeight=Number(doc.defaultView?.innerHeight)||Number(doc.documentElement?.clientHeight)||0;
+  const taskbarTop=Number(taskbar?.getBoundingClientRect?.().top);
+  const bottom=viewportHeight>0&&Number.isFinite(taskbarTop)?Math.max(8,Math.ceil(viewportHeight-taskbarTop+8)):52;
+  Object.assign(button.style,{position:'fixed',top:'auto',bottom:`${bottom}px`,left:'50%',right:'auto',transform:'translateX(-50%)',zIndex:'10000',width:'min(420px, calc(100vw - 16px))',minWidth:'0',maxWidth:'none',height:'auto',minHeight:'66px',margin:'0',padding:'8px 10px',border:'1px solid rgba(255,255,255,.52)',background:'rgba(250,247,255,.74)',color:'#302c3b',borderRadius:'20px',boxShadow:'0 8px 24px rgba(27,29,68,.18), 0 1px 2px rgba(255,255,255,.4) inset',backdropFilter:'blur(22px) saturate(1.25)',gap:'8px'});
+  button.hidden=false;button.style.display='flex';
+}
+function restoreCaptionTaskbarStyle(button){
+  if(button.dataset.aplayPlacement!=='island')return;
+  delete button.dataset.aplayPlacement;
+  delete button.dataset.expanded;
+  Object.assign(button.style,{position:'relative',top:'auto',bottom:'auto',left:'auto',right:'auto',transform:'none',zIndex:'2',height:'38px',minHeight:'38px',background:'rgba(249,248,255,.72)',color:'#302c3b',border:'1px solid rgba(255,255,255,.64)',borderRadius:'12px',boxShadow:'0 2px 8px rgba(24,25,52,.16)',backdropFilter:'blur(14px) saturate(1.2)',padding:'0 5px',gap:'5px'});
+}
+function initializeTaskbarCaption(button,doc,host){
+  const oldCaption=button.querySelector('.webwindows-aplay-live-caption-text');
+  const oldCover=button.querySelector('.webwindows-aplay-caption-cover');
+  const oldPlay=button.querySelector('.webwindows-aplay-caption-play');
+  if(!oldCaption||!oldCover||!oldPlay){button.replaceChildren();}
+  if(!button.querySelector('.webwindows-aplay-live-caption-text')){
+    const cover=doc.createElement('span');cover.className='webwindows-aplay-caption-cover';cover.setAttribute('aria-hidden','true');
+    const fallback=doc.createElement('span');fallback.className='webwindows-aplay-caption-cover-fallback';fallback.textContent='♫';fallback.setAttribute('aria-hidden','true');
+    const image=doc.createElement('img');image.alt='';image.draggable=false;image.referrerPolicy='no-referrer';image.hidden=true;
+    image.addEventListener('load',()=>{if(image.dataset.captionCoverUrl===image.src)fallback.hidden=true;});
+    image.addEventListener('error',()=>{image.hidden=true;image.removeAttribute('src');fallback.hidden=false;});
+    cover.append(fallback,image);
+
+    const caption=doc.createElement('button');caption.type='button';caption.className='webwindows-aplay-live-caption-text';
+    caption.setAttribute('data-no-i18n','true');caption.setAttribute('data-i18n-ignore','true');caption.setAttribute('aria-live','polite');caption.setAttribute('aria-atomic','true');
+    caption.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      if(button.dataset.aplayPlacement==='island'&&event.detail>0&&host.matchMedia?.('(hover: none)').matches&&!button.hasAttribute('data-expanded')){button.dataset.expanded='';return;}
+      delete button.dataset.expanded;focusAPlaySong();
+    });
+    const musicMark=doc.createElement('span');musicMark.className='webwindows-aplay-caption-music-mark';musicMark.textContent='🎵';musicMark.setAttribute('data-aplay-caption-icon','true');musicMark.setAttribute('data-no-i18n','true');musicMark.setAttribute('data-i18n-ignore','true');musicMark.setAttribute('aria-hidden','true');
+    const lyrics=doc.createElement('span');lyrics.className='webwindows-aplay-caption-lyrics';
+    const lyric=doc.createElement('span');lyric.className='webwindows-aplay-live-caption-lyric';lyric.setAttribute('data-no-i18n','true');lyric.setAttribute('data-i18n-ignore','true');
+    const nextLyric=doc.createElement('span');nextLyric.className='webwindows-aplay-live-caption-next';nextLyric.setAttribute('data-no-i18n','true');nextLyric.setAttribute('data-i18n-ignore','true');nextLyric.hidden=true;
+    const trackMeta=doc.createElement('span');trackMeta.className='webwindows-aplay-caption-track';trackMeta.setAttribute('data-no-i18n','true');trackMeta.setAttribute('data-i18n-ignore','true');
+    lyrics.append(lyric,nextLyric,trackMeta);caption.append(musicMark,lyrics);
+
+    const controls=doc.createElement('span');controls.className='webwindows-aplay-caption-controls';controls.setAttribute('aria-label',tx('播放或暂停'));
+    const makeControl=(name,label,glyph,extraClass='')=>{const control=doc.createElement('button');control.type='button';control.className=`webwindows-aplay-caption-${name}${extraClass?' '+extraClass:''}`;control.textContent=glyph;control.title=tx(label);control.setAttribute('aria-label',control.title);control.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();});controls.appendChild(control);return control;};
+    const previous=makeControl('skip','上一首','◂|','webwindows-aplay-caption-previous');
+    previous.addEventListener('click',()=>{if(!previous.disabled)$('#btn-prev')?.click();});
+    const play=makeControl('play','播放', 'Ⅱ');
+    play.addEventListener('click',()=>{const audio=$('#audio');if(!audio?.src)return;if(audio.paused)audio.play().catch(()=>{});else audio.pause();});
+    const next=makeControl('skip','下一首','|▸','webwindows-aplay-caption-next-button');
+    next.addEventListener('click',()=>{if(!next.disabled)$('#btn-next')?.click();});
+    const like=makeControl('like','我喜欢','♡');like.setAttribute('aria-pressed','false');
+    like.addEventListener('click',()=>{$('#listen-current [data-listen-action="like"]')?.click();updateTaskbarCaptionControls(button);});
+    button.append(cover,caption,controls);
+  }
+  TASKBAR_CAPTION_COVER=button.querySelector('.webwindows-aplay-caption-cover');
+  TASKBAR_CAPTION_COVER_FALLBACK=button.querySelector('.webwindows-aplay-caption-cover-fallback');
+  TASKBAR_CAPTION_COVER_IMAGE=button.querySelector('.webwindows-aplay-caption-cover img');
+  TASKBAR_CAPTION_TEXT=button.querySelector('.webwindows-aplay-live-caption-text');
+  TASKBAR_CAPTION_LABEL=button.querySelector('.webwindows-aplay-live-caption-lyric');
+  TASKBAR_CAPTION_NEXT_LABEL=button.querySelector('.webwindows-aplay-live-caption-next');
+  TASKBAR_CAPTION_META=button.querySelector('.webwindows-aplay-caption-track');
+  TASKBAR_CAPTION_PREVIOUS_BUTTON=button.querySelector('.webwindows-aplay-caption-previous');
+  TASKBAR_CAPTION_NEXT_BUTTON=button.querySelector('.webwindows-aplay-caption-next-button');
+  TASKBAR_PLAY_BUTTON=button.querySelector('.webwindows-aplay-caption-play');
+  TASKBAR_CAPTION_LIKE_BUTTON=button.querySelector('.webwindows-aplay-caption-like');
+}
+function updateTaskbarCaptionControls(button=TASKBAR_CAPTION_BUTTON){
+  if(!button)return;
+  const currentLike=$('#listen-current [data-listen-action="like"]');
+  const queueActive=!!currentLike;
+  const island=button.dataset.aplayPlacement==='island';
+  for(const control of [TASKBAR_CAPTION_PREVIOUS_BUTTON,TASKBAR_CAPTION_NEXT_BUTTON])if(control){control.hidden=!queueActive||!island;control.disabled=!queueActive;}
+  if(TASKBAR_CAPTION_LIKE_BUTTON){TASKBAR_CAPTION_LIKE_BUTTON.hidden=!queueActive||!island;TASKBAR_CAPTION_LIKE_BUTTON.disabled=!queueActive;const liked=currentLike?.getAttribute('aria-pressed')==='true';TASKBAR_CAPTION_LIKE_BUTTON.textContent=liked?'♥':'♡';TASKBAR_CAPTION_LIKE_BUTTON.setAttribute('aria-pressed',String(liked));}
+}
+function updateTaskbarCaption(text,paused=false,isLyric=!paused,meta={},nextText=''){
   const host=sameOriginParent();
   if(!host)return;
   try{
-    const doc=host.document;
-    const taskbar=doc.querySelector('.taskbar');
+    const doc=host.document,taskbar=doc.querySelector('.taskbar');
     let button=doc.getElementById('webwindows-aplay-live-caption');
-    if(!taskbar){button?.remove();restoreTaskbarCaptionLayout();TASKBAR_CAPTION_ANIMATION?.cancel();TASKBAR_CAPTION_BUTTON=null;TASKBAR_CAPTION_TEXT=null;TASKBAR_CAPTION_LABEL=null;TASKBAR_PLAY_BUTTON=null;LAST_TASKBAR_CAPTION='';LAST_TASKBAR_CAPTION_FLOW=false;return;}
-    if(!text){if(button)button.__aplayHasCaptionText=false;hideTaskbarCaption(button);sizeTaskbarAppStrip(taskbar);return;}
-    if(!button){
-      button=doc.createElement('div');
-      button.id='webwindows-aplay-live-caption';
-      Object.assign(button.style,{position:'relative',left:'auto',right:'auto',top:'auto',transform:'none',zIndex:'2',display:'flex',alignItems:'center',flex:'0 0 auto',width:'180px',minWidth:'128px',maxWidth:'220px',height:'34px',margin:'0 8px',padding:'0 4px',border:'1px solid rgba(255,255,255,.3)',borderRadius:'9px',background:'rgba(255,255,255,.07)',color:'inherit',boxShadow:'none',backdropFilter:'blur(8px)',boxSizing:'border-box',gap:'3px'});
-      const caption=doc.createElement('button');
-      caption.type='button';
-      caption.className='webwindows-aplay-live-caption-text';
-      caption.setAttribute('data-no-i18n','true');
-      caption.setAttribute('aria-live','polite');
-      caption.setAttribute('aria-atomic','true');
-      caption.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();focusAPlaySong();});
-      Object.assign(caption.style,{display:'flex',alignItems:'center',justifyContent:'flex-start',flex:'1 1 auto',minWidth:'0',height:'30px',padding:'0 8px',border:'0',borderRadius:'6px',background:'transparent',color:'rgba(255,255,255,.96)',font:'600 13px/1.25 Inter, Segoe UI, sans-serif',textShadow:'0 1px 2px rgba(0,0,0,.3)',textAlign:'left',whiteSpace:'nowrap',overflow:'hidden',cursor:'pointer',transition:'background .15s ease'});
-      caption.addEventListener('mouseenter',()=>{caption.style.background='rgba(255,255,255,.13)';});
-      caption.addEventListener('mouseleave',()=>{caption.style.background='transparent';});
-      caption.addEventListener('focus',()=>{caption.style.background='rgba(255,255,255,.16)';caption.style.outline='2px solid rgba(255,255,255,.72)';caption.style.outlineOffset='1px';});
-      caption.addEventListener('blur',()=>{caption.style.background='transparent';caption.style.outline='none';});
-      const musicMark=doc.createElement('span');
-      musicMark.textContent='🎵';
-      musicMark.setAttribute('data-aplay-caption-icon','true');
-      musicMark.setAttribute('data-no-i18n','true');
-      musicMark.setAttribute('data-i18n-ignore','true');
-      musicMark.setAttribute('aria-hidden','true');
-      Object.assign(musicMark.style,{display:'inline-block',flex:'0 0 auto',marginRight:'6px',font:'14px/1 "Segoe UI Emoji",sans-serif'});
-      const lyric=doc.createElement('span');
-      lyric.className='webwindows-aplay-live-caption-lyric';
-      lyric.setAttribute('data-no-i18n','true');
-      lyric.setAttribute('data-i18n-ignore','true');
-      Object.assign(lyric.style,{display:'inline-block',width:'max-content',whiteSpace:'nowrap',willChange:'transform'});
-      caption.append(musicMark,lyric);
-      const toggle=doc.createElement('button');
-      toggle.type='button';
-      toggle.addEventListener('click',event=>{
-        event.preventDefault();event.stopPropagation();
-        const audio=$('#audio');
-        if(!audio?.src)return;
-        if(audio.paused)audio.play().catch(()=>{});else audio.pause();
-      });
-      Object.assign(toggle.style,{display:'grid',placeItems:'center',flex:'0 0 28px',width:'28px',height:'28px',padding:'0',border:'0',borderRadius:'50%',background:'transparent',color:'rgba(239,233,255,.96)',font:'700 12px/1 Arial, sans-serif',cursor:'pointer',transition:'background .15s ease,color .15s ease'});
-      toggle.addEventListener('mouseenter',()=>{toggle.style.background='rgba(255,255,255,.16)';toggle.style.color='#fff';});
-      toggle.addEventListener('mouseleave',()=>{toggle.style.background='transparent';toggle.style.color='rgba(239,233,255,.96)';});
-      toggle.addEventListener('focus',()=>{toggle.style.background='rgba(255,255,255,.16)';toggle.style.outline='2px solid rgba(255,255,255,.72)';toggle.style.outlineOffset='1px';});
-      toggle.addEventListener('blur',()=>{toggle.style.background='transparent';toggle.style.outline='none';});
-      button.append(caption,toggle);
-      TASKBAR_CAPTION_TEXT=caption;
-      TASKBAR_CAPTION_LABEL=lyric;
-      TASKBAR_PLAY_BUTTON=toggle;
+    if(!taskbar){
+      button?.remove();restoreTaskbarCaptionLayout();TASKBAR_CAPTION_ANIMATION?.cancel();
+      TASKBAR_CAPTION_BUTTON=null;TASKBAR_CAPTION_TEXT=null;TASKBAR_CAPTION_LABEL=null;TASKBAR_CAPTION_NEXT_LABEL=null;TASKBAR_CAPTION_META=null;TASKBAR_CAPTION_COVER=null;TASKBAR_CAPTION_COVER_IMAGE=null;TASKBAR_CAPTION_COVER_FALLBACK=null;TASKBAR_CAPTION_PREVIOUS_BUTTON=null;TASKBAR_CAPTION_NEXT_BUTTON=null;TASKBAR_CAPTION_LIKE_BUTTON=null;TASKBAR_PLAY_BUTTON=null;LAST_TASKBAR_CAPTION='';LAST_TASKBAR_CAPTION_FLOW=false;return;
     }
-    const caption=TASKBAR_CAPTION_TEXT||button.querySelector('button:first-child');
-    const toggle=TASKBAR_PLAY_BUTTON||button.querySelector('button:last-child');
-    const lyric=TASKBAR_CAPTION_LABEL||caption?.querySelector('.webwindows-aplay-live-caption-lyric')||caption?.querySelector('span');
-    const musicMark=caption?.querySelector('[data-aplay-caption-icon]');
-    if(!caption||!lyric||!toggle)return;
-    lyric.setAttribute('data-no-i18n','true');
-    lyric.setAttribute('data-i18n-ignore','true');
-    musicMark?.setAttribute('data-no-i18n','true');
-    musicMark?.setAttribute('data-i18n-ignore','true');
-    TASKBAR_CAPTION_TEXT=caption;
-    TASKBAR_CAPTION_LABEL=lyric;
-    TASKBAR_PLAY_BUTTON=toggle;
+    if(!text){if(button){button.__aplayHasCaptionText=false;delete button.dataset.expanded;}hideTaskbarCaption(button);if(CAPTION_PLACEMENT==='taskbar')sizeTaskbarAppStrip(taskbar);return;}
+    ensureCaptionStyle(doc);
+    if(!button){
+      button=doc.createElement('div');button.id='webwindows-aplay-live-caption';
+       Object.assign(button.style,{position:'relative',left:'auto',right:'auto',top:'auto',bottom:'auto',transform:'none',zIndex:'2',display:'flex',alignItems:'center',flex:'0 0 auto',width:'180px',minWidth:'128px',maxWidth:'220px',height:'38px',minHeight:'38px',margin:'0 8px',padding:'0 5px',border:'1px solid rgba(255,255,255,.64)',borderRadius:'12px',background:'rgba(249,248,255,.72)',color:'#302c3b',boxShadow:'0 2px 8px rgba(24,25,52,.16)',backdropFilter:'blur(14px) saturate(1.2)',boxSizing:'border-box',gap:'5px'});
+    }
+    initializeTaskbarCaption(button,doc,host);
+    const caption=TASKBAR_CAPTION_TEXT,lyric=TASKBAR_CAPTION_LABEL,nextLyric=TASKBAR_CAPTION_NEXT_LABEL,toggle=TASKBAR_PLAY_BUTTON,musicMark=caption?.querySelector('[data-aplay-caption-icon]');
+    if(!caption||!lyric||!nextLyric||!toggle)return;
+    caption.setAttribute('data-no-i18n','true');caption.setAttribute('data-i18n-ignore','true');
+    lyric.setAttribute('data-no-i18n','true');lyric.setAttribute('data-i18n-ignore','true');
+    nextLyric.setAttribute('data-no-i18n','true');nextLyric.setAttribute('data-i18n-ignore','true');
+    musicMark?.setAttribute('data-no-i18n','true');musicMark?.setAttribute('data-i18n-ignore','true');
+    const trackTitle=String(meta?.title||'').trim(),trackArtist=String(meta?.artist||'').trim();
+    if(TASKBAR_CAPTION_META)TASKBAR_CAPTION_META.textContent=[trackTitle,trackArtist].filter(Boolean).join(' · ');
+    const coverUrl=safePlayerCoverUrl(meta?.cover||'');
+    if(TASKBAR_CAPTION_COVER_IMAGE&&TASKBAR_CAPTION_COVER_FALLBACK){
+      if(coverUrl){
+        TASKBAR_CAPTION_COVER_FALLBACK.hidden=false;
+        if(TASKBAR_CAPTION_COVER_IMAGE.dataset.captionCoverUrl!==coverUrl){TASKBAR_CAPTION_COVER_IMAGE.dataset.captionCoverUrl=coverUrl;TASKBAR_CAPTION_COVER_IMAGE.hidden=false;TASKBAR_CAPTION_COVER_IMAGE.src=coverUrl;}
+      }else{TASKBAR_CAPTION_COVER_IMAGE.hidden=true;TASKBAR_CAPTION_COVER_IMAGE.removeAttribute('src');TASKBAR_CAPTION_COVER_IMAGE.dataset.captionCoverUrl='';TASKBAR_CAPTION_COVER_FALLBACK.hidden=false;}
+    }
     const captionLabel=tx('点击歌词返回歌曲播放界面');
-    caption.title=captionLabel;
+    caption.title=trackTitle?`${trackTitle}${trackArtist?` · ${trackArtist}`:''} — ${captionLabel}`:captionLabel;
     caption.setAttribute('aria-label',captionLabel);
-    toggle.textContent=paused?'▶':'Ⅱ';
-    toggle.title=tx(paused?'播放':'暂停');
-    toggle.setAttribute('aria-label',toggle.title);
+    toggle.textContent=paused?'▶':'Ⅱ';toggle.title=tx(paused?'播放':'暂停');toggle.setAttribute('aria-label',toggle.title);
     button.__aplayHasCaptionText=true;
+    const island=CAPTION_PLACEMENT==='island';
+    if(island)positionCaptionIsland(button,doc);else restoreCaptionTaskbarStyle(button);
     if(TASKBAR_CAPTION_RESIZE_HOST!==host){
       if(TASKBAR_CAPTION_RESIZE_HOST&&TASKBAR_CAPTION_RESIZE_HANDLER)TASKBAR_CAPTION_RESIZE_HOST.removeEventListener('resize',TASKBAR_CAPTION_RESIZE_HANDLER);
       TASKBAR_CAPTION_RESIZE_HOST=host;
       TASKBAR_CAPTION_RESIZE_HANDLER=()=>{
         const currentTaskbar=host.document.querySelector('.taskbar'),currentButton=TASKBAR_CAPTION_BUTTON||button;
-        if(currentButton?.__aplayHasCaptionText)positionTaskbarCaption(currentTaskbar,currentButton,host);
-        else sizeTaskbarAppStrip(currentTaskbar);
+        if(!currentButton?.__aplayHasCaptionText)return;
+        if(currentButton.dataset.aplayPlacement==='island')positionCaptionIsland(currentButton,host.document);
+        else if(!positionTaskbarCaption(currentTaskbar,currentButton,host))sizeTaskbarAppStrip(currentTaskbar);
       };
       host.addEventListener?.('resize',TASKBAR_CAPTION_RESIZE_HANDLER);
     }
-    if(!positionTaskbarCaption(taskbar,button,host))return;
+    if(!island&&!positionTaskbarCaption(taskbar,button,host))return;
+    updateTaskbarCaptionControls(button);
     const displayText=String(text).replace(/\s*\n\s*/g,'　/　');
-    const shouldFlow=!!isLyric&&!paused;
+    const nextDisplayText=String(nextText||'').replace(/\s*\n\s*/g,'　/　');
+    const shouldFlow=!island&&!!isLyric&&!paused;
     if(displayText!==LAST_TASKBAR_CAPTION||shouldFlow!==LAST_TASKBAR_CAPTION_FLOW){
-      TASKBAR_CAPTION_ANIMATION?.cancel();
-      TASKBAR_CAPTION_ANIMATION=null;
-      lyric.textContent=displayText;
-      LAST_TASKBAR_CAPTION=displayText;
-      LAST_TASKBAR_CAPTION_FLOW=shouldFlow;
+      TASKBAR_CAPTION_ANIMATION?.cancel();TASKBAR_CAPTION_ANIMATION=null;lyric.textContent=displayText;LAST_TASKBAR_CAPTION=displayText;LAST_TASKBAR_CAPTION_FLOW=shouldFlow;
       if(shouldFlow&&typeof lyric.animate==='function'){
         const lyricViewportWidth=Math.max(0,caption.clientWidth-(musicMark?.offsetWidth||0)-(musicMark?6:0)-16);
         const overflow=Math.ceil(lyric.scrollWidth-lyricViewportWidth);
-        if(overflow>12){
-          const duration=Math.max(6500,Math.min(18000,overflow*36));
-          TASKBAR_CAPTION_ANIMATION=lyric.animate([
-            {transform:'translateX(0)',offset:0},
-            {transform:'translateX(0)',offset:.12},
-            {transform:`translateX(-${overflow}px)`,offset:.9},
-            {transform:`translateX(-${overflow}px)`,offset:1}
-          ],{duration,iterations:Infinity,easing:'linear'});
-        }
+        if(overflow>12){const duration=Math.max(6500,Math.min(18000,overflow*36));TASKBAR_CAPTION_ANIMATION=lyric.animate([{transform:'translateX(0)',offset:0},{transform:'translateX(0)',offset:.12},{transform:`translateX(-${overflow}px)`,offset:.9},{transform:`translateX(-${overflow}px)`,offset:1}],{duration,iterations:Infinity,easing:'linear'});}
       }
     }
+    nextLyric.textContent=nextDisplayText;nextLyric.hidden=!nextDisplayText;
     TASKBAR_CAPTION_BUTTON=button;
   }catch(_){TASKBAR_CAPTION_BUTTON=null;}
 }
 function renderSubtitleAtTime(time){
   renderPlayerLyrics(time);
   const audio=$('#audio');
-  if(!audio?.src||audio.ended){updateTaskbarCaption('');return;}
-  const cue=!audio.paused?subtitleAtTime(SUBTITLE_CUES,time):null;
+  if(!audio?.src||audio.ended||!Number.isFinite(time)||document.fullscreenElement){updateTaskbarCaption('');return;}
+  const cue=subtitleAtTime(SUBTITLE_CUES,time);
   const trackTitle=$('#now-title')?.textContent||tx('媒体');
-  updateTaskbarCaption(cue?.text||trackTitle,audio.paused,!!cue);
+  const cueIndex=cue?SUBTITLE_CUES.indexOf(cue):-1;
+  const nextCue=cueIndex>=0?SUBTITLE_CUES[cueIndex+1]:null;
+  updateTaskbarCaption(cue?.text||trackTitle,audio.paused,!!cue,CURRENT_AUDIO_META||{title:trackTitle},nextCue?.text||'');
 }
 function updateSubtitleControls(){
   const load=$('#btn-subtitle-load');
@@ -2112,6 +2413,10 @@ function updateSubtitleControls(){
   const controls=$('#subtitle-controls');if(controls)controls.setAttribute('aria-label',tx('字幕控制'));
   if(TASKBAR_CAPTION_TEXT){const label=tx('点击歌词返回歌曲播放界面');TASKBAR_CAPTION_TEXT.title=label;TASKBAR_CAPTION_TEXT.setAttribute('aria-label',label);}
   if(TASKBAR_PLAY_BUTTON){const label=tx($('#audio')?.paused?'播放':'暂停');TASKBAR_PLAY_BUTTON.title=label;TASKBAR_PLAY_BUTTON.setAttribute('aria-label',label);}
+  if(TASKBAR_CAPTION_PREVIOUS_BUTTON){const label=tx('上一首');TASKBAR_CAPTION_PREVIOUS_BUTTON.title=label;TASKBAR_CAPTION_PREVIOUS_BUTTON.setAttribute('aria-label',label);}
+  if(TASKBAR_CAPTION_NEXT_BUTTON){const label=tx('下一首');TASKBAR_CAPTION_NEXT_BUTTON.title=label;TASKBAR_CAPTION_NEXT_BUTTON.setAttribute('aria-label',label);}
+  if(TASKBAR_CAPTION_LIKE_BUTTON){const label=tx('我喜欢');TASKBAR_CAPTION_LIKE_BUTTON.title=label;TASKBAR_CAPTION_LIKE_BUTTON.setAttribute('aria-label',label);}
+  TASKBAR_CAPTION_BUTTON?.querySelector('.webwindows-aplay-caption-controls')?.setAttribute('aria-label',tx('播放或暂停'));
   refreshIcons();
 }
 function clearSubtitleCues(){SUBTITLE_GENERATION++;SUBTITLE_CUES=[];renderSubtitleAtTime(NaN);updateSubtitleControls();}
@@ -2151,6 +2456,18 @@ async function loadAutomaticSubtitle(media,generation){
   }
 }
 function bindSubtitleControls(){
+  const settings=$('#caption-settings');
+  const choices=document.querySelectorAll('input[name="caption-placement"]');
+  try{CAPTION_PLACEMENT=localStorage.getItem(CAPTION_PLACEMENT_KEY)==='island'?'island':'taskbar';}catch(_){}
+  choices.forEach(choice=>choice.checked=choice.value===CAPTION_PLACEMENT);
+  $('#btn-caption-settings')?.addEventListener('click',()=>{if(!settings.open)settings.showModal();});
+  choices.forEach(choice=>choice.addEventListener('change',()=>{
+    if(!choice.checked)return;
+    CAPTION_PLACEMENT=choice.value==='island'?'island':'taskbar';
+    try{localStorage.setItem(CAPTION_PLACEMENT_KEY,CAPTION_PLACEMENT);}catch(_){}
+    renderSubtitleAtTime($('#audio')?.currentTime);
+  }));
+  document.addEventListener('fullscreenchange',()=>renderSubtitleAtTime($('#audio')?.currentTime));
   $('#btn-subtitle-load')?.addEventListener('click',async()=>{
     try{
       const host=window.parent!==window?window.parent:window;
@@ -2176,6 +2493,7 @@ function bindSubtitleControls(){
 /* ===== 全局 Audio 栏 ===== */
 function playAudio(url, meta){
   meta=meta||{};
+  window.APlayListen?.onPlay(meta.queueOwner);
   const metadataGeneration=++AUDIO_METADATA_GENERATION;
   if(CURRENT_AUDIO_ARTWORK_BLOB_URL){URL.revokeObjectURL(CURRENT_AUDIO_ARTWORK_BLOB_URL);CURRENT_AUDIO_ARTWORK_BLOB_URL='';}
   clearSubtitleCues();
@@ -2185,7 +2503,7 @@ function playAudio(url, meta){
   const coverUrl=safePlayerCoverUrl(meta.cover);
   const nonArtistSources=['public','private','device','radio'];
   const artist=String(meta.artist||(nonArtistSources.includes(meta.source)?'':meta.sub)||'');
-  CURRENT_AUDIO_META={title:String(title),artist,sub:String(meta.sub||''),album:String(meta.album||''),albumArtist:String(meta.albumArtist||''),composer:String(meta.composer||''),genre:String(meta.genre||''),year:String(meta.year||''),track:String(meta.track||''),disc:String(meta.disc||''),encodedBy:String(meta.encodedBy||''),copyright:String(meta.copyright||''),cover:coverUrl,source:['public','private','device','apple-preview','licensed-open','radio'].includes(meta.source)?meta.source:'',sourceName:String(meta.sourceName||''),playbackKind:normalizePlaybackKind(meta),license:String(meta.license||'')};
+  CURRENT_AUDIO_META={title:String(title),artist,sub:String(meta.sub||''),album:String(meta.album||''),albumArtist:String(meta.albumArtist||''),composer:String(meta.composer||''),genre:String(meta.genre||''),year:String(meta.year||''),track:String(meta.track||''),disc:String(meta.disc||''),encodedBy:String(meta.encodedBy||''),copyright:String(meta.copyright||''),cover:coverUrl,source:['public','private','device','apple-preview','licensed-open','radio','audius','jamendo'].includes(meta.source)?meta.source:'',sourceName:String(meta.sourceName||''),playbackKind:normalizePlaybackKind(meta),license:String(meta.license||'')};
   CURRENT_AUDIO_HISTORY_ID=recordPlaybackHistory({kind:meta.historyKind||'music',title,subtitle:artist||meta.sub||'',source:meta.source||'',url,cover:coverUrl,identity:meta.historyIdentity||''});
   const historyId=CURRENT_AUDIO_HISTORY_ID;
   const expectedUrl=new URL(url,location.href).href;
@@ -2199,18 +2517,21 @@ function playAudio(url, meta){
     };
     audio.addEventListener('loadedmetadata',restorePlaybackPosition);
   }
-  audio.src=url; audio.play().catch(()=>{});
+  audio.src=url; const playback=audio.play(); playback.catch(()=>{});
   $('#now-title').textContent=title;
   updateAPlayWindowTitle(title);
   $('#now-sub').textContent=artist||CURRENT_AUDIO_META.album||CURRENT_AUDIO_META.sourceName||meta.sub||'—';
   setMiniPlayerCover(coverUrl);
   renderNowPlayingView();
+  renderSubtitleAtTime(audio.currentTime||0);
   $('#btn-play').innerHTML='<i data-lucide="pause" class="w-5 h-5"></i>'; refreshIcons();
   if(['public','private','device'].includes(meta.source))void loadEmbeddedAudioMetadata(url,metadataGeneration);
+  return playback;
 }
 function pauseAudio(){ const a=$('#audio'); if(!a.paused) a.pause(); }
 function bindAudioBar(){
   const audio=$('#audio'), playBtn=$('#btn-play'), seek=$('#now-seek'), volume=$('#volume-range');
+  let isSeeking=false;
   audio.volume=.7;
   $('#now-cover')?.addEventListener('click',openNowPlayingPage);
   $('#now-title')?.addEventListener('click',openNowPlayingPage);
@@ -2226,8 +2547,7 @@ function bindAudioBar(){
   audio.addEventListener('timeupdate', ()=>{
     $('#now-time').textContent = fmtTime(audio.currentTime);
     const pct=Math.min(100,(audio.currentTime/(audio.duration||1))*100);
-    seek.value=pct;
-    seek.style.setProperty('--range-progress',pct+'%');
+    if(!isSeeking){seek.value=pct;seek.style.setProperty('--range-progress',pct+'%');}
     updatePlaybackHistoryProgress(CURRENT_AUDIO_HISTORY_ID,audio.currentTime,audio.duration);
     renderSubtitleAtTime(audio.currentTime);
   });
@@ -2235,9 +2555,29 @@ function bindAudioBar(){
   audio.addEventListener('ended',()=>{updatePlaybackHistoryProgress(CURRENT_AUDIO_HISTORY_ID,audio.currentTime,audio.duration,true);renderSubtitleAtTime(NaN);});
   audio.addEventListener('emptied',()=>renderSubtitleAtTime(NaN));
   seek.addEventListener('input',()=>{
-    const pct=Number(seek.value)||0;
+    isSeeking=true;
+    const pct=Math.min(100,Math.max(0,Number(seek.value)||0));
     seek.style.setProperty('--range-progress',pct+'%');
-    if(Number.isFinite(audio.duration)) audio.currentTime=audio.duration*pct/100;
+  });
+  const commitSeek=()=>{
+    if(!isSeeking)return;
+    isSeeking=false;
+    const pct=Math.min(100,Math.max(0,Number(seek.value)||0));
+    if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
+    audio.currentTime=audio.duration*pct/100;
+    $('#now-time').textContent=fmtTime(audio.currentTime);
+    updatePlaybackHistoryProgress(CURRENT_AUDIO_HISTORY_ID,audio.currentTime,audio.duration,true);
+    renderSubtitleAtTime(audio.currentTime);
+  };
+  seek.addEventListener('change',commitSeek);
+  seek.addEventListener('pointerup',commitSeek);
+  seek.addEventListener('blur',commitSeek);
+  seek.addEventListener('pointercancel',()=>{
+    if(!isSeeking)return;
+    isSeeking=false;
+    const pct=Math.min(100,(audio.currentTime/(audio.duration||1))*100);
+    seek.value=pct;
+    seek.style.setProperty('--range-progress',pct+'%');
   });
   volume.addEventListener('input',()=>{
     const pct=Number(volume.value)||0;
@@ -2341,8 +2681,15 @@ document.addEventListener('DOMContentLoaded', ()=>{
   // Audio bar
   bindSubtitleControls();
   bindAudioBar();
+  window.APlayListen?.mount({
+    play:track=>playAudio(track.stream,{title:track.title,artist:track.artist,album:track.album,genre:track.genre,cover:track.cover,source:track.provider==='library'?'licensed-open':track.provider,sourceName:track.provider==='library'?'Incompetech':track.provider==='audius'?'Audius':'Jamendo',playbackKind:'full',license:track.license,queueOwner:'listen',historyIdentity:track.id}),
+    library:()=>Object.entries(PD_CATALOG).flatMap(([category,tracks])=>tracks.map(track=>({id:'library:'+track.id,provider:'library',title:track.title,artist:track.artist,album:'',genre:category.includes('古典')?'classical':category.includes('电子')?'electronic':'chill',cover:'',duration:0,stream:track.src,sourceUrl:track.sourceUrl,license:'CC BY 4.0 · Kevin MacLeod (incompetech.com)'})))
+  });
+  $('#view-listen')?.addEventListener('click',event=>{
+    if(event.target?.closest?.('[data-listen-action="like"]'))queueMicrotask(()=>updateTaskbarCaptionControls());
+  });
 });
-window.addEventListener('pagehide',()=>{restoreTaskbarCaptionLayout();TASKBAR_CAPTION_ANIMATION?.cancel();TASKBAR_CAPTION_BUTTON?.remove();TASKBAR_CAPTION_BUTTON=null;TASKBAR_CAPTION_TEXT=null;TASKBAR_CAPTION_LABEL=null;TASKBAR_PLAY_BUTTON=null;LAST_TASKBAR_CAPTION='';LAST_TASKBAR_CAPTION_FLOW=false;},{once:true});
+window.addEventListener('pagehide',()=>{restoreTaskbarCaptionLayout();TASKBAR_CAPTION_ANIMATION?.cancel();CAPTION_ISLAND_STYLE?.remove();CAPTION_ISLAND_STYLE=null;TASKBAR_CAPTION_BUTTON?.remove();TASKBAR_CAPTION_BUTTON=null;TASKBAR_CAPTION_TEXT=null;TASKBAR_CAPTION_LABEL=null;TASKBAR_CAPTION_NEXT_LABEL=null;TASKBAR_CAPTION_META=null;TASKBAR_CAPTION_COVER=null;TASKBAR_CAPTION_COVER_IMAGE=null;TASKBAR_CAPTION_COVER_FALLBACK=null;TASKBAR_CAPTION_PREVIOUS_BUTTON=null;TASKBAR_CAPTION_NEXT_BUTTON=null;TASKBAR_CAPTION_LIKE_BUTTON=null;TASKBAR_PLAY_BUTTON=null;LAST_TASKBAR_CAPTION='';LAST_TASKBAR_CAPTION_FLOW=false;},{once:true});
 </script>
 </body>
 </html>
